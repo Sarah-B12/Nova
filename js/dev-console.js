@@ -801,16 +801,18 @@ async function devViderLog(){
 async function _devChargerProto(){
   const z=document.querySelector("#dev-proto"); if(!z) return;
   let def="?", actif=false, menace=null;
-  try{ const { data } = await sb.rpc("protocole_defense"); def=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "dev-console.js#1"); }
-  try{ const { data } = await sb.rpc("protocole_est_actif"); actif=(data===true); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "dev-console.js#2"); }
-  try{ const { data } = await sb.rpc("protocole_menace"); menace=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "dev-console.js#3"); }
+  /* v3.45 (v333) — protocole_defense / protocole_menace sont fermées au jeu (tout le monde lisait le secret de l'Ombre) :
+     la console passe par admin_protocole_etat, qui vérifie est_admin. */
+  let fort=false;
+  try{ const { data } = await sb.rpc("admin_protocole_etat"); if(data && data.ok){ def=data.defense; actif=(data.actif===true); menace=data.menace; fort=!!data.forteresse; } }
+  catch(e){ if(typeof _catchLog==="function") _catchLog(e, "dev-console.js#1"); }
   const etatTxt = actif
     ? `<b style="color:#ff5257">ATTAQUES ACTIVES</b>`
     : `<b style="color:#8b95a8">attaques désactivées</b>`;
   const mTxt = (menace && menace.active)
     ? `Offensive en préparation : <b>${menace.cible}</b>, puissance <b>${menace.puissance}</b>, dans <b>${menace.jours} j</b>.`
     : `Aucune offensive en préparation.`;
-  z.innerHTML = `<p class="dev-note">Défense de base aujourd'hui : <b>${def}</b> (varie 40–80/jour).<br>Défense effective = min(150, base + nb_attaquants×3).<br>Attaque = force moy. × √(nb attaquants) ; succès si Attaque > Défense × (0.85–1.15 aléa).<br>Butin réussite : <b>défense×10 ₡/joueur</b> + 5% chance de Cristal de Nyx.</p>
+  z.innerHTML = `<p class="dev-note">Défense de base aujourd'hui : <b>${def}</b>${fort?" — <b>jour de forteresse</b>":""} (40–80 par jour, 250 les 3 jours de forteresse du mois).<br>Défense effective = min(150, base + nb_attaquants×3) — 400 en forteresse — × (1 + Registre moyen de la faction ÷ 200).<br>Attaque = force moy. × √(nb attaquants) + 5 × mercenaires ; succès si Attaque > Défense × (0.85–1.15 aléa).<br>Butin réussite : <b>défense×15 ₡/joueur</b> + 5% chance de Cristal de Nyx.</p>
     <p class="dev-note">État des attaques du Protocole : ${etatTxt}<br>${mTxt}</p>
     <div class="dev-champ"><button class="mini" id="dev-proto-switch">${actif?"Désactiver les attaques":"Activer les attaques"}</button><button class="mini" id="dev-proto-test">Déclencher une attaque maintenant</button></div>`;
   const bsw=z.querySelector("#dev-proto-switch");

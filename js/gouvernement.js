@@ -421,7 +421,7 @@ async function _rendreDronesRegent(z){
     if(!ok) return;
     b.disabled = true;
     const { data:r } = await sb.rpc("regent_drone_acheter");
-    if(!r || !r.ok){ journal(r && r.err === "caisse" ? `La caisse de la faction n'y suffit pas (${r.prix} ₡).` : "Achat impossible.", "alerte", "faction"); }
+    if(!r || !r.ok){ journal(r && r.err === "caisse" ? `La caisse de la faction n'y suffit pas (${r.prix} ₡).` : (_gouvRefus(r) || "Achat impossible."), "alerte", "faction"); }
     else journal(`Drone de surveillance acheté (${r.prix} ₡) : ${r.actifs} actif${r.actifs > 1 ? "s" : ""}.`, "gain", "faction");
     _rendreDronesRegent(z);
   });
@@ -623,10 +623,20 @@ async function majExpeditions(el){
   const be=el.querySelector("#exp-enrole"); if(be) be.addEventListener("click", ()=>_expEnroler(!moiEnrole));
   const bp=el.querySelector("#exp-participer"); if(bp) bp.remove();
 }
+/* v3.45 (v333, K344 A) — mort, en pause ou en prison, aucun geste du gouvernement (charges, expéditions, défense,
+   renseignement, élection) : le serveur refuse, voici ses mots. Restent libres : lire, la Concertation, la
+   messagerie entre Régents, démissionner, retirer sa candidature, se désinscrire. */
+const GOUV_REFUS = {
+  non_connecte: "Session expirée — recharge la page.",
+  mort:   "Tu es au Couloir de la mort : il faut d'abord revenir.",
+  pause:  "Tu es en pause : sors de pause pour agir au gouvernement.",
+  prison: "Tu es en prison — impossible jusqu'à ta libération."
+};
+function _gouvRefus(res){ return (res && res.err && GOUV_REFUS[res.err]) || null; }
 async function _expEnroler(v){
   const { data:res, error } = await sb.rpc("enroler",{ p_enrole:v });
   if(!error && res && !res.ok && res.err==="energie"){ journal(`Il te faut ${res.requis} % d'énergie pour t'enrôler (tu en as ${Math.floor(res.energie)} %).`,"alerte"); return; }
-  if(error||!res||!res.ok){ journal("Action impossible.","alerte"); return; }
+  if(error||!res||!res.ok){ journal(_gouvRefus(res) || "Action impossible.","alerte"); return; }
   // v1.89 — K56 : l'énergie part (ou revient) tout de suite ; le serveur donne le nouveau niveau.
   if(typeof res.energie==="number"){ etat.energie = res.energie; if(typeof afficher==="function") afficher(); }
   journal(v ? (res.deja ? "Tu es déjà enrôlé." : `Tu es enrôlé pour l'expédition (−${res.cout} % d'énergie).`)
@@ -722,13 +732,13 @@ async function _mercEngager(cercle){
     else if(e==="rep") journal("Personne au gouvernement n'a 50 de réputation chez les Langues-violacées.","alerte");
     else if(e==="pas_stratege") journal("Réservé au Stratège.","alerte");
     else if(e==="pas_langues") journal("Seules les Langues-violacées louent des mercenaires.","alerte");   // v1.07
-    else journal("Engagement impossible.","alerte"); return; }
+    else journal(_gouvRefus(res) || "Engagement impossible.","alerte"); return; }
   journal(`Mercenaires engagés (−${res.prix} ₡ de la caisse).`,"gain"); if(typeof majCentre==="function") majCentre();
 }
 async function _mercRompre(cercle){
   if(!await confirmerJoli("Rompre le contrat", "Rompre le contrat avec ces mercenaires (sans remboursement) ?", "Rompre", true)) return;
   const { data:res, error } = await sb.rpc("mercenaires_rompre",{ p_cercle:cercle });
-  if(error || !res || !res.ok){ journal("Impossible.","alerte"); return; }
+  if(error || !res || !res.ok){ journal(_gouvRefus(res) || "Impossible.","alerte"); return; }
   journal("Contrat rompu.","alerte"); if(typeof majCentre==="function") majCentre();
 }
 async function _expCreer(el){
@@ -745,7 +755,9 @@ async function _expCreer(el){
        unique partiel `expeditions_cible_active` refuse la seconde (code 23505). */
     else if(error && (error.code==="23505" || /expeditions_cible_active/.test(error.message||""))) journal("Une autre faction prépare déjà une expédition contre cette cible. Attends qu'elle soit terminée.","alerte");
     else if(e==="pas_stratege") journal("Réservé au Stratège.","alerte");
-    else journal("Création impossible.","alerte"); return; }
+    else if(e==="cible") journal("Cible inconnue : le Protocole ou une autre faction.","alerte");                 // v3.45 (v333)
+    else if(e==="echeance") journal("L'échéance d'une expédition va de 1 à 5 jours.","alerte");                // v3.45 (v333)
+    else journal(_gouvRefus(res) || "Création impossible.","alerte"); return; }
   _expForm={ cible:"", obj:"", jours:"1", desc:"" };
   journal("Expédition créée.","gain"); if(typeof majCentre==="function") majCentre();
 }
@@ -1062,7 +1074,7 @@ async function _evenementsAppliquerFond(evs){
 async function _expSupprimer(){
   if(!await confirmerJoli("Annuler l'expédition", "Annuler l'expédition en cours ?", "Annuler l'expédition", true)) return;
   const { data:res, error } = await sb.rpc("supprimer_expedition");
-  if(error||!res||!res.ok){ journal("Impossible.","alerte"); return; }
+  if(error||!res||!res.ok){ journal(_gouvRefus(res) || "Impossible.","alerte"); return; }
   journal("Expédition annulée.","alerte"); if(typeof majCentre==="function") majCentre();
 }
 
@@ -1076,7 +1088,7 @@ async function _rendreBureauRegent(el, fac){
   h+=`<div id="reg-drones"></div>`;   // v1.66 : drones de surveillance (C15, C21), entre les plaintes et les annonces
   h+=`<div id="reg-nouveaux"></div>`;   // v1.49 : nouveaux arrivants (regent_nouveaux, v175), rempli juste après
   h+=`<h4 class="gsec">Annonce officielle (vue par tes membres)</h4>`;
-  h+=`<div class="mur-outils" id="reg-ann-outils"></div><textarea id="reg-annonce" class="gouv-textarea" rows="3" placeholder="Message à ta faction…">${((_regForm.annonce!=null?_regForm.annonce:(annonce||""))).replace(/</g,"&lt;")}</textarea><div><button class="mini" id="reg-ann-pub">Publier l'annonce</button></div>`;
+  h+=`<div class="mur-outils" id="reg-ann-outils"></div><textarea id="reg-annonce" class="gouv-textarea" rows="3" maxlength="2000" placeholder="Message à ta faction…">${((_regForm.annonce!=null?_regForm.annonce:(annonce||""))).replace(/</g,"&lt;")}</textarea><div><button class="mini" id="reg-ann-pub">Publier l'annonce</button></div>`;
   h+=`<div id="reg-epingles"></div>`;   // v1.50 : transmissions épinglées (rempli juste après)
   h+=`<h4 class="gsec" style="margin-top:16px">Messagerie entre Régents</h4>`;
   h+=`<div class="reg-compose"><select id="reg-dest" class="gouv-textarea" style="padding:8px"><option value="">📣 Comm à TOUS les Régents (les 5 factions la voient)</option>${facOpts}</select><p class="itip-gris" style="margin:2px 0 6px;font-size:12px">Choisir une faction = message <b>privé</b> : seule sa régence le lit, et il reste dans ton historique. Ton nom est joint dans les deux cas.</p><textarea id="reg-msg" class="gouv-textarea" rows="2" placeholder="Ton message aux Régents…">${(_regForm.msg||"").replace(/</g,"&lt;")}</textarea><button class="mini" id="reg-envoyer">Envoyer</button></div>`;
@@ -1107,7 +1119,7 @@ async function _rendreBureauRegent(el, fac){
     if(refusPrison("publier une annonce")) return;
     const t=(el.querySelector("#reg-annonce").value||"").trim();
     const { data:res, error } = await sb.rpc("publier_annonce",{ p_texte:t });
-    if(error || !res || !res.ok){ journal("Publication impossible.","alerte"); return; }
+    if(error || !res || !res.ok){ journal(res && res.err==="trop_long" ? "2 000 caractères au plus." : (_gouvRefus(res) || "Publication impossible."),"alerte"); return; }
     journal("Annonce publiée pour ta faction.","gain");
   });
   el.querySelector("#reg-envoyer").addEventListener("click", async()=>{
@@ -1193,7 +1205,7 @@ async function _rendreGuet(zone, fac){
       const e = r && r.err;
       journal(e==="caisse" ? `La caisse n'a pas les ${r.prix} ₡.` :
               e==="deja_paye" ? "Un guetteur est déjà posté aujourd'hui." :
-              e==="pas_stratege" ? "Réservé au Stratège." : "Impossible pour l'instant.", "alerte");
+              e==="pas_stratege" ? "Réservé au Stratège." : (_gouvRefus(r) || "Impossible pour l'instant."), "alerte");
       b.disabled = false; return;
     }
     journal(`Guetteur posté : −${r.prix} ₡ de la caisse. Les horaires sont relevés.`, "gain", "faction");
@@ -1289,7 +1301,8 @@ function _actionDefense(o,d,enDefense){
       if(e==="defense_pleine") journal("Défense pleine (4 max).","alerte");
       else if(e==="doublon") journal("Tu as déjà ce type d'objet en défense.","alerte");
       else if(e==="coffre_plein") journal("Coffre plein — libère de la place.","alerte");
-      else journal("Action impossible.","alerte"); return; }
+      else if(e==="perime") journal("Cet objet est périmé : il ne protège plus rien.","alerte");               // v3.45 (v333)
+      else journal(_gouvRefus(res) || "Action impossible.","alerte"); return; }
     m.hidden=true; journal("Défense mise à jour.","gain"); if(typeof majCentre==="function") majCentre();
   }));
 }
@@ -1342,7 +1355,7 @@ async function _fabriquerDefense(id){
     if(e==="composants") journal("Composants insuffisants dans la réserve.","alerte");
     else if(e==="pas_architecte") journal("Réservé à l'Architecte.","alerte");
     else if(e==="pas_ta_faction") journal("Cet objet n'est pas disponible pour ta faction.","alerte");
-    else journal("Fabrication impossible.","alerte");
+    else journal(_gouvRefus(res) || "Fabrication impossible.","alerte");
     return;
   }
   journal("Objet de défense fabriqué et rangé dans la réserve.","gain");
@@ -1377,7 +1390,7 @@ function _regentTransmettre(){
       else if(e==="mort")         journal(`${res.nom} est mort — impossible de lui confier la charge.`,"alerte");
       else if(e==="en_pause")     journal(`${res.nom} est en pause — impossible de lui confier la charge.`,"alerte");
       else if(e==="introuvable")  journal("Pseudo introuvable.","alerte");
-      else journal("Transmission impossible.","alerte");
+      else journal(_gouvRefus(res) || "Transmission impossible.","alerte");
       return; }
     m.hidden=true;
     journal(`Tu as transmis la charge de Régent à ${res.nom}.`,"alerte");
@@ -1405,7 +1418,7 @@ function _regentNommer(role){
     if(error || !res || !res.ok){ const e=res&&res.err;
       if(e==="pas_meme_faction") journal("Ce joueur n'est pas de ta faction.","alerte");
       else if(e==="pas_regent") journal("Tu n'es pas Régent.","alerte");
-      else journal("Nomination impossible.","alerte"); return; }
+      else journal(_gouvRefus(res) || "Nomination impossible.","alerte"); return; }
     m.hidden=true; journal(`${nom} nommé ${roleNom}.`,"gain"); if(typeof majCentre==="function") majCentre();
   };
   m.querySelector("#nom-valider").addEventListener("click", go);
@@ -1414,13 +1427,13 @@ function _regentNommer(role){
 async function _regentDemettre(role){
   if(!await confirmerJoli("Démettre", "Démettre ce rôle ?", "Démettre", true)) return;
   const { data:res, error } = await sb.rpc("regent_nommer",{ p_role:role, p_profil:null });
-  if(error || !res || !res.ok){ journal("Impossible.","alerte"); return; }
+  if(error || !res || !res.ok){ journal(_gouvRefus(res) || "Impossible.","alerte"); return; }
   journal("Rôle démis.","alerte"); if(typeof majCentre==="function") majCentre();
 }
 async function _demissionner(role){
   if(!await confirmerJoli("Démissionner", "Démissionner de ce rôle ?", "Démissionner", true)) return;
   const { data:res, error } = await sb.rpc("demissionner",{ p_role:role });
-  if(error || !res || !res.ok){ journal("Impossible.","alerte"); return; }
+  if(error || !res || !res.ok){ journal(res && res.err==="regent" ? "Le Régent ne démissionne pas : il transmet sa charge à un membre de sa faction." : "Impossible.","alerte"); return; }
   journal("Tu as démissionné de ton rôle.","alerte"); if(typeof majCentre==="function") majCentre();
 }
 
@@ -1445,8 +1458,12 @@ async function faireDon(){
 }
 
 /* ---------- Élection du Régent (5.2.b : candidatures & programmes) ---------- */
-function _cycleActuel(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
-function _phaseElection(){ const j=new Date().getDate(); if(j<3) return "depot"; if(j<5) return "vote"; return "resultat"; }
+/* v3.45 (v333) — le mois et le jour de l'élection à l'heure de Paris, comme le serveur (avant : l'heure de l'appareil). */
+function _paris(){ const p={}; try{ new Intl.DateTimeFormat("fr-FR",{ timeZone:"Europe/Paris", year:"numeric", month:"2-digit", day:"2-digit" })
+  .formatToParts(new Date()).forEach(x=>{ p[x.type]=x.value; }); }catch(e){ const d=new Date(); p.year=String(d.getFullYear()); p.month=String(d.getMonth()+1).padStart(2,"0"); p.day=String(d.getDate()); }
+  return p; }
+function _cycleActuel(){ const p=_paris(); return p.year+"-"+p.month; }
+function _phaseElection(){ const j=parseInt(_paris().day,10); if(j<3) return "depot"; if(j<5) return "vote"; return "resultat"; }
 async function _chargerPhase(){ try{ const { data } = await sb.rpc("phase_election"); if(data) return data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#19"); } return _phaseElection(); }
 async function _chargerCandidatures(fac){
   try{
@@ -1478,18 +1495,31 @@ async function majElections(el){
   const vinfos = (phase==="vote"||phase==="resultat") ? await _chargerVotes(fac) : {decompte:{},monVote:null,total:0};
 
   let h = `<h3>Élections — ${_gouvFacNom(fac)}</h3>`;
-  h += `<p class="itip-gris">Cycle mensuel : <b>candidatures du 1 au 3</b>, <b>votes du 3 au 5</b>, <b>résultat le 5</b>. Voter rapporte <b>+2 réputation</b>.</p>`;
+  h += `<p class="itip-gris">Cycle mensuel (heure de Paris) : <b>candidatures du 1 au 3</b>, <b>votes du 3 au 5</b>, <b>résultat le 5</b>. Égalité : <b>second tour de 24 h</b> entre les ex-æquo, puis le hasard. Sans candidat, <b>pas de Régent</b> jusqu'à l'élection suivante. Voter rapporte <b>+2 réputation</b>.</p>`;
+  const t2 = !!(resultat && resultat.second_tour);   // v3.45 (K347)
   const phaseTxt = phase==="depot" ? "<b>Dépôt des candidatures</b> ouvert."
     : phase==="vote" ? "<b>Votes en cours</b> — candidatures closes (tu peux te retirer)."
+    : t2 ? "<b>Second tour</b> : égalité entre les candidats ci-dessous."
     : "<b>Résultat de l'élection</b>.";
   h += `<p>${phaseTxt}</p>`;
 
-  if(phase==="resultat"){
+  if(phase==="resultat" && t2){
+    /* v3.45 (K347) — second tour : seuls ceux qui n'ont pas encore voté votent, et seulement pour un ex-æquo. */
+    const ex = new Set(resultat.candidats || []);
+    let fin = ""; try{ fin = new Date(resultat.fin).toLocaleString("fr-FR",{ timeZone:"Europe/Paris", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }); }catch(e){}
+    h += `<p class="itip-gris">Jusqu'au <b>${fin}</b> (heure de Paris). Si l'égalité tient encore, le hasard tranchera.</p>`;
+    h += cands.filter(c=>ex.has(c.profil_id)).map(c=>{
+      const jaiVoteLui = vinfos.monVote===c.profil_id;
+      const btn = vinfos.monVote ? (jaiVoteLui?`<span class="itip-gris">✓ ton vote</span>`:"") : `<button class="mini" data-voter="${c.profil_id}" data-nom="${echapper(c.nom||"")}">Voter</button>`;
+      return `<div class="gouv-role"><button class="comm-nom" data-profil="${c.nom}">${c.nom}${c.profil_id===moiId?" (toi)":""} <span class="itip-gris">· ${vinfos.decompte[c.profil_id]||0} voix</span></button><span class="comm-btns">${btn}<button class="mini" data-prog="${c.profil_id}">Voir le programme</button></span></div>`;
+    }).join("");
+    h += `<p class="itip-gris" style="margin-top:6px">${vinfos.monVote ? "Tu as déjà voté ce mois-ci : ta voix compte déjà." : "Tu n'as pas encore voté : une voix, définitive (+2 réputation)."}</p>`;
+  } else if(phase==="resultat"){
     if(resultat && resultat.gagnant){
       let nomG="?"; try{ const { data:pub } = await sb.from("profils_publics").select("nom").eq("id",resultat.gagnant).maybeSingle(); if(pub) nomG=pub.nom; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#21"); }
       h += `<div class="gouv-caisse"><span>Régent élu</span><b class="or">${nomG}${resultat.egalite?" (départage au hasard)":""}</b></div>`;
     } else {
-      h += `<p class="vide">Aucun candidat ou aucune voix : pas de Régent ce mois-ci.</p>`;
+      h += `<p class="vide">Aucun candidat, ou aucune voix valable : pas de Régent jusqu'à la prochaine élection.</p>`;
     }
     if(cands.length) h += cands.map(c=>`<div class="gouv-role"><button class="comm-nom" data-profil="${c.nom}">${c.nom}</button><span class="itip-gris">${vinfos.decompte[c.profil_id]||0} voix</span></div>`).join("");
   } else {
@@ -1537,7 +1567,7 @@ async function _soumettreCandidature(){
     else if(res && res.err==="deja_candidat"){ const f=(typeof FACTIONS!=="undefined")?FACTIONS.find(x=>x.id===res.faction):null;
       journal(f ? `Tu es déjà candidat ce cycle-ci, chez ${f.nom}. Retire cette candidature d'abord.` : "Tu es déjà candidat ce cycle-ci ailleurs.","alerte"); }
     else if(res && res.err==="hors_silene") journal("On ne gouverne pas de loin : redescends sur Silène pour te présenter.","alerte");
-    else journal("Candidature impossible.","alerte"); return; }
+    else journal(_gouvRefus(res) || "Candidature impossible.","alerte"); return; }
   const m=document.querySelector("#gouv-modal"); if(m) m.hidden=true;
   journal("Candidature enregistrée. Bonne chance !","gain");
   if(typeof majCentre==="function") majCentre();
@@ -1635,9 +1665,11 @@ async function _voter(candidatId, nom){
       const f = (res && res.faction && typeof FACTIONS!=="undefined") ? FACTIONS.find(x=>x.id===res.faction) : null;
       msg = f ? `Tu as déjà voté ce cycle-ci, chez ${f.nom}. Ta voix y reste.` : "Tu as déjà voté ce cycle-ci.";
     }
-    else if(e==="hors_vote") msg = "Les votes ne sont pas ouverts : on vote les 3 et 4 du mois (heure de Paris).";
+    else if(e==="hors_vote") msg = "Les votes ne sont pas ouverts : on vote les 3 et 4 du mois (heure de Paris), et pendant un second tour.";
     else if(e==="candidat")  msg = "Ce candidat n'est pas (ou plus) candidat dans ta faction ce mois-ci.";
     else if(e==="faction")   msg = "Il faut appartenir à une faction pour voter.";
+    else if(e==="pas_ex_aequo") msg = "Au second tour, on ne vote que pour l'un des ex-æquo.";               // v3.45 (K347)
+    else if(_gouvRefus(res)) msg = _gouvRefus(res);
     else msg = error ? "Le serveur n'a pas répondu : ton vote n'est PAS enregistré. Réessaie." : "Vote impossible : il n'est PAS enregistré.";
     journal(msg,"alerte");
     await confirmerJoli("Vote refusé", msg, "Compris", false, true);
@@ -1679,6 +1711,8 @@ async function _rendreNouveaux(z){
    sous la transmission du moment, pour guider les nouveaux ; visibles des seuls
    membres (choix A). Le Régent les épingle ici et les retire (v176). */
 const EPINGLE_REFUS = { pas_regent:"Seul le Régent peut épingler.", prison:"Impossible depuis la prison.",
+  mort:"Tu es au Couloir de la mort : il faut d'abord revenir.", pause:"Tu es en pause : sors de pause pour agir au gouvernement.",   // v3.45 (K344)
+  non_connecte:"Session expirée — recharge la page.",
   vide:"Le texte est vide.", trop_long:"2 000 caractères au plus.", plein:"Déjà 2 transmissions épinglées : retires-en une d'abord.",
   introuvable:"Cette transmission n'est plus épinglée." };
 async function _rendreEpingles(z){

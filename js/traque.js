@@ -136,7 +136,9 @@ async function rendrePlaintesRegent(el){
     if(r && r.ok) journal(`Prime de ${m} ₡ posée. Coffre : ${r.solde} ₡.`,"gain");
     else journal({ caisse:`Le coffre n'a que ${r&&r.solde} ₡.`, montant:`La prime va de ${PRIME_MIN} à ${PRIME_MAX} ₡.`,
                    deja:"Cette plainte est déjà tranchée (ou classée).", accuse_parti:"Le compte de l'accusé n'existe plus.",
-                   pas_regent:"Tu n'es plus Régent." }[err] || "Le serveur n'a pas enregistré la prime — réessaie.","alerte");
+                   pas_regent:"Tu n'es plus Régent.", mort:"Tu es au Couloir de la mort : il faut d'abord revenir.",
+                   pause:"Tu es en pause : sors de pause pour agir au gouvernement.", prison:"Tu es en prison — impossible jusqu'à ta libération." }[err]   // v3.45 (K344)
+                 || "Le serveur n'a pas enregistré la prime — réessaie.","alerte");
     if(typeof majCentre==="function" && document.querySelector("#bureau-caisse")) majCentre(); else rendrePlaintesRegent(el);
   }));
 }

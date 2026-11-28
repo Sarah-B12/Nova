@@ -19,6 +19,9 @@
    garde son terrain, sa maison est remplacée par la maison commune (même
    parcelle que chez l'autre ; ce qui l'occupe est détruit avec son accord).
    Au divorce, il garde son terrain et retrouve une Cabane. Plus de veille.
+   v3.46 (v334, K350 → K355) : mort, en pause ou en prison, les gestes sont refusés (`pause`, `prison`, `mort`) ; on demande
+   en mariage un ami (`amis`) ; la réserve se travaille dans sa cité ; les dépôts d'un conjoint en pause ne se retirent pas
+   (`gele`, `en_pause`) ; lots périmés (`perime`) ; la position de la cachette et des histoires est celle du serveur.
    =========================================================== */
 
 let _union = null;                 // réponse de union_lire
@@ -73,6 +76,11 @@ const UNION_REFUS = {
   aucune:"Aucune demande en cours.",
   pas_marie:"Tu n'es pas marié·e.",
   couple_en_pause:"Le couple est en pause : ta moitié est au Couloir.",
+  pause:"Impossible pendant une pause.",                                              // v3.46 (v334, K350)
+  amis:"On demande en mariage un ami : il faut d'abord être amis (Le Réseau).",       // v3.46 (v334)
+  perime:"Ces objets étaient périmés : ils ont quitté ton sac.",                      // v3.46 (v334)
+  en_pause:"Ces objets sont à ta moitié, en pause : ils attendent son retour.",       // v3.46 (v334, K352)
+  acces:"Seule la maison commune se travaille.",                                     // v3.46 (v334)
   deja:"Tu as déjà fait ton action de couple aujourd'hui.",
   action:"Cette action n'est pas disponible aujourd'hui.",
   drones:"Un hangar occupe la place de la maison : retire d'abord ses drones.",   // v2.60 : à l'emménagement
@@ -84,6 +92,7 @@ const UNION_REFUS = {
   faction_inconnue:"Faction inconnue.",
   fermee:"La réserve est fermée (Complicité sous 20 %).",
   objet_lie:"Un objet lié ne quitte pas le sac.",
+  objet_personnel:"Un objet personnel ne quitte pas le sac.",                          // v3.46 (refus v185, sans texte jusqu'ici)
   manque:"Tu n'en as plus assez.",
   pleine:"La réserve est pleine.",
   sac_plein:"Sac plein — fais de la place d'abord.",
@@ -104,7 +113,6 @@ const UNION_REFUS = {
   objet:"Il faut une ration chaude ou une plante comestible.",
   domaine:"Domaine inconnu.",
   // v1.39 — cachette de l'Éclaireur (v163)
-  aucune:"Il n'y a pas de cachette à fouiller en ce moment.",
   deja_fouillee:"La cachette a déjà été fouillée.",
   ailleurs:"La cachette est sur la carte de Silène.",
   sac:"Fais de la place dans ton sac : il faut 2 places libres."
@@ -128,9 +136,13 @@ function _uRefus(d){
   else if(e === "trop_recent" && d.jusqua) _jc(d.qui === "cible" ? `L'autre doit avoir 30 jours de jeu pour se marier : possible à partir du ${_uDate(d.jusqua)}.` : `Il faut 30 jours de jeu pour se marier : possible à partir du ${_uDate(d.jusqua)}.`, "alerte");
   else if(e === "attente" && d.forcable_le) _jc(`Le divorce pourra être prononcé le ${_uDate(d.forcable_le)}.`, "alerte");
   else if(e === "hote_sans_maison" && d.qui === "cible") _jc("L'autre doit d'abord poser l'emplacement de son logement.", "alerte");
-  else if((e === "regent" || e === "candidat") && d.qui === "cible") _jc("L'autre est Régent ou candidat : il doit d'abord transmettre ou se retirer.", "alerte");
+  else if((e === "regent" || e === "candidat") && d.qui === "cible") _jc("L'autre est Régent ou candidat : il faut d'abord transmettre la charge ou retirer la candidature.", "alerte");   // v3.46 (K351)
   else _jc(UNION_REFUS[e] || `Refusé par le serveur (${e || "réponse vide"}).`, "alerte");
+  // v3.46 (v334) : des lots périmés ont quitté le sac ; on relit les stocks.
+  if(e === "perime" && typeof chargerStocksServeur === "function") chargerStocksServeur();
 }
+// v3.46 — la cachette de l'Éclaireur a ses propres refus (« aucune » y veut dire « pas de cachette »).
+const FOUILLE_REFUS = { aucune:"Il n'y a pas de cachette à fouiller en ce moment.", loin:"Rien ici : la cachette est plus loin." };
 async function _uRpc(nom, args){
   if(typeof sb === "undefined"){ _jc("Serveur indisponible.","alerte"); return null; }
   try{
@@ -746,12 +758,13 @@ function _coupleFamille(c, u){
   // v1.39 — la cachette de l'Éclaireur (enfant_fouiller, v163).
   const bf = c.querySelector("#fa-fouiller");
   if(bf) bf.addEventListener("click", async () => {
+    if(typeof enPrison === "function" && enPrison()){ _jc(PARLOIR_TXT, "alerte"); return; }   // v3.46 (K350)
     const p = _posSilene(); if(!p){ _jc(UNION_REFUS.ailleurs, "alerte"); return; }
     bf.disabled = true;
     let d = null; try{ ({ data:d } = await sb.rpc("enfant_fouiller", { p_x:Math.round(p.x), p_y:Math.round(p.y) })); }catch(err){}
     bf.disabled = false;
     if(!d){ _jc("Le serveur n'a pas répondu — réessaie.", "alerte"); return; }
-    if(!d.ok){ _jc(d.err === "loin" ? "Rien ici : la cachette est plus loin." : (UNION_REFUS[d.err] || `Fouille refusée (${d.err}).`), "alerte"); return; }
+    if(!d.ok){ _jc(FOUILLE_REFUS[d.err] || UNION_REFUS[d.err] || `Fouille refusée (${d.err}).`, "alerte"); return; }
     const liste = Object.entries(d.gains || {}).map(([id, n]) => `${n}× ${_uNom(id)}`).join(", ");
     _jc(`Cachette de ${d.prenom || "votre enfant"} : ${liste || "rien"}.`, "gain");
     if(typeof chargerStocksServeur === "function") await chargerStocksServeur();
@@ -786,6 +799,7 @@ function _coupleReserve(c, u){
   }
   let h = "";
   if(!ici) h += `<p class="itip-gris">La réserve est à la maison : rentre chez toi pour y déposer ou y prendre.</p>`;
+  if(R.objets.some(o => o.gele)) h += `<p class="itip-gris">${echapper(u.nom || "Ta moitié")} est en pause : ses dépôts attendent son retour.</p>`;   // v3.46 (K352)
   if(R.utilise > R.place && R.place > 0) h += `<p class="itip-gris">Elle déborde : on peut seulement en retirer.</p>`;
   h += `<div class="rangee2" style="margin-top:6px">
       <div class="sous-carte" style="margin:0"><h3>Réserve commune <span class="qte">${R.utilise}/${R.place}</span></h3>
@@ -802,9 +816,9 @@ function _coupleReserve(c, u){
     const o = R.objets[i];
     if(o){
       t.className = "tuile utilisable"; t.dataset.item = o.item;
-      t.title = `${_uNom(o.item)} — ${o.a_moi ? "à toi" : "à " + (u.nom || "ta moitié")}`;
+      t.title = `${_uNom(o.item)} — ${o.a_moi ? "à toi" : "à " + (u.nom || "ta moitié")}${o.gele ? " (en pause)" : ""}`;   // v3.46 (K352)
       t.innerHTML = `<span class="icone">${(typeof iconeItem === "function") ? iconeItem(o.item) : ""}</span><span class="compte">${o.qte}</span>
-        <span class="co-proprio${o.a_moi ? " moi" : ""}">${o.a_moi ? "toi" : echapper((u.nom || "?").slice(0, 3))}</span>`;
+        <span class="co-proprio${o.a_moi ? " moi" : ""}">${o.a_moi ? "toi" : echapper((u.nom || "?").slice(0, 3))}${o.gele ? " · pause" : ""}</span>`;
       if(typeof montrerItemTip === "function"){ t.addEventListener("mouseenter", () => montrerItemTip(t, o.item)); t.addEventListener("mouseleave", cacherItemTip); }
       /* v1.36w — retour (tablette) : un toucher prenait l'objet sans qu'on sache
          ce que c'était, et l'appui long ouvrait le menu du navigateur
@@ -841,12 +855,13 @@ function _coupleReserve(c, u){
 function _ficheReserve(o, u, ici){
   if(typeof monterMenuObjet === "function") monterMenuObjet();
   const m = document.querySelector("#menu-objet"); if(!m) return;
-  const a = o.a_moi ? "à toi" : `à ${echapper(u.nom || "ta moitié")}`;
+  const a = o.a_moi ? "à toi" : `à ${echapper(u.nom || "ta moitié")}` + (o.gele ? ", en pause" : "");   // v3.46 (K352)
   let h = `<div class="menu-cadre"><div class="menu-tete"><span class="menu-ic">${(typeof iconeItem === "function") ? iconeItem(o.item) : ""}</span>
       <b>${echapper(_uNom(o.item))}</b> <span class="qte">×${o.qte}</span><button class="mini" data-fermer="1">✕</button></div>
       <p class="itip-gris" style="margin:4px 0 8px">Dans la réserve commune — ${a}.</p>`;
   if(typeof infoItemHTML === "function"){ const inf = infoItemHTML(o.item); if(inf) h += `<div class="menu-infos">${inf}</div>`; }
-  if(ici){
+  if(o.gele) h += `<p class="itip-gris">${UNION_REFUS.en_pause}</p>`;   // v3.46 (K352) : on ne les retire pas pendant sa pause
+  else if(ici){
     h += `<button class="menu-act" data-pr="1">Prendre 1</button>`;
     if(o.qte > 1) h += `<button class="menu-act" data-pr="${o.qte}">Tout prendre (${o.qte})</button>`;
   } else h += `<p class="itip-gris">La réserve est à la maison : rentre chez toi pour y prendre.</p>`;

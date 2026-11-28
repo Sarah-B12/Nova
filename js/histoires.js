@@ -8,6 +8,8 @@
    mini-jeux (Recoller, Le toit, Le signal, Les indices, Le four), pensés
    pour la souris ET le doigt. Le serveur vérifie tout sauf l'issue d'un
    mini-jeu (déclarée par le client, comme les quêtes).
+   v3.46 (v334) : l'étape « se rendre » est jugée sur la position que garde le serveur (p_x, p_y ne sont plus lus) ;
+   mort, en pause ou en prison, pas d'étape ; un objet périmé ne s'apporte pas (`perime`).
    =========================================================== */
 
 /* [X] = prénom de l'enfant ; [nom] = le texte écrit à l'étape 1. */
@@ -110,7 +112,11 @@ const INDICES_CITES = { ignis:"la montagne qui fume", cultivateurs:"les arbres p
 const HIST_REFUS = { pas_histoire:"L'histoire est finie (ou son délai est passé).", etape:"Cette étape a déjà été faite.",
   autre:"Cette étape revient à ta moitié.", texte:"Texte trop court ou trop long.", pas_le_soir:"Seulement le soir, entre 20 h et minuit (heure de Paris).",
   autre_jour:"Une étape par jour : la suite, demain.", ailleurs:"Il faut être sur la carte de Silène.",
-  loin:"Ce n'est pas ici : rapproche-toi du point.", gele:"Tout est figé : l'un de vous est en pause ou au Couloir." };
+  loin:"Ce n'est pas ici : rapproche-toi du point.", gele:"Tout est figé : l'un de vous est en pause ou au Couloir.",
+  // v3.46 (v334, K350) : mort, en pause ou en prison, pas d'étape ; un objet périmé ne s'apporte pas.
+  pause:"Impossible pendant une pause.", mort:"Impossible depuis le Couloir.",
+  prison:"En prison, on ne peut que parler : les gestes attendront ta sortie.",
+  perime:"Ces objets étaient périmés : ils ont quitté ton sac." };
 
 let _histJeuEnCours = false;      // la relecture de 45 s (couple.js) ne redessine pas pendant un mini-jeu
 function _hX(t, e, h){ const tx = h.textes || {}; return String(t || "").replace(/\[X\]/g, e.prenom || "?").replace(/\[nom\]/g, tx["1"] || tx["2"] || tx["3"] || "?"); }
@@ -215,11 +221,13 @@ function _brancherHistoire(c, e, u){
   });
 }
 async function _histFaire(args, st, b){
+  if(typeof enPrison === "function" && enPrison()){ _jc(HIST_REFUS.prison, "alerte"); return; }   // v3.46 (K350) : le parloir
   if(b) b.disabled = true;
   let d = null; try{ ({ data:d } = await sb.rpc("histoire_agir", args)); }catch(err){}
   if(b) b.disabled = false;
   if(!d){ _jc("Le serveur n'a pas répondu — réessaie.", "alerte"); return; }
   if(!d.ok){
+    if(d.err === "perime" && typeof chargerStocksServeur === "function") chargerStocksServeur();   // v3.46 (v334)
     if(d.err === "manque") _jc(`Il te faut ${d.qte}× ${_uNom(d.item)} dans ton sac.`, "alerte");
     else _jc(HIST_REFUS[d.err] || UNION_REFUS[d.err] || `Refusé (${d.err}).`, "alerte");
     return;
