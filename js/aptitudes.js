@@ -150,12 +150,40 @@ async function respecApt(){
 function gagnerPA(n=1){ aptEtat().pa += n; sauvegarder(); majAptitudes(); }
 /* v1.26 — DONS DE PA (console dev → admin_donner_pa). Le serveur ne peut pas
    écrire dans donnees : il dépose le don dans `dons_pa`, le client le retire
-   (consommer_dons_pa, qui l'efface) et l'ajoute lui-même. Relevé au
-   démarrage puis toutes les 2 minutes. */
+   et l'ajoute lui-même. Relevé au démarrage puis toutes les 2 minutes.
+   v3.50 (v339, K371 A) — AVEC ACCUSÉ DE RÉCEPTION. Avant : consommer_dons_pa effaçait le don en le
+   remettant ; une réponse perdue en route, et les PA étaient perdus (le serveur, lui, les comptait déjà).
+   Désormais dons_pa_recevoir renvoie les dons ({id, n}) tant que la dernière sauvegarde ACCEPTÉE ne
+   les déclare pas reçus : `aptitudes.donsVus`, leurs numéros, DANS les aptitudes — si le serveur corrige
+   la fiche, les aptitudes d'avant reviennent avec leur liste, et le don revient lui aussi. Même règle
+   d'oubli que les nouvelles (gouvernement.js, _evFiltrer, _accuseTrier) : un numéro qu'une relève ne
+   renvoie plus a été effacé par le serveur ; une relève en retard est écartée. Les PA du don
+   comptent dans la limite de la fiche dès que le staff le fait (admin_donner_pa). Serveur d'avant v339 :
+   consommer_dons_pa, comme avant. */
+let _donsReleve = 0, _donsTraitee = 0, _donsAncien = false;
+function _donsAppliquer(dons, releve){
+  if(releve < _donsTraitee) return; _donsTraitee = releve;
+  const a = aptEtat();
+  const r = _accuseTrier((Array.isArray(dons) ? dons : []).filter(d => d && (d.n|0) > 0), a.donsVus, d => d.id);
+  a.donsVus = r.liste;
+  const n = r.neufs.reduce((s, d) => s + (d.n|0), 0);
+  if(n > 0){
+    a.pa += n;
+    journal(`Tu reçois ${n} point${n>1?"s":""} d'Aptitude.`, "gain");
+    if(typeof majAptitudes==="function") majAptitudes();
+    if(typeof sauverMaintenant === "function") sauverMaintenant(); else sauvegarder();
+  } else if(r.change) sauvegarder();
+}
 async function aptConsommerDons(){
   if(typeof sb==="undefined" || !sb) return;
   try{
-    const { data, error } = await sb.rpc("consommer_dons_pa");
+    if(!_donsAncien && typeof _accuseTrier === "function"){   // _accuseTrier : gouvernement.js
+      const releve = ++_donsReleve;
+      const r = await sb.rpc("dons_pa_recevoir");
+      if(r && r.error && typeof _fnManque === "function" && _fnManque(r.error)) _donsAncien = true;
+      else { if(r && !r.error && r.data && r.data.ok) _donsAppliquer(r.data.dons, releve); return; }
+    }
+    const { data, error } = await sb.rpc("consommer_dons_pa");   // serveur d'avant v339
     if(error || !(data > 0)) return;
     aptEtat().pa += data;
     journal(`Tu reçois ${data} point${data>1?"s":""} d'Aptitude.`, "gain");

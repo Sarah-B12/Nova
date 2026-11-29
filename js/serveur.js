@@ -333,7 +333,10 @@ const CLES_SERVEUR = [
   /* ⚠ v3.47 (v335, K356) — LA FORMATION. Table `formations` : commencée, oubliée et comptée par le serveur
      (formation_commencer, formation_abandonner, atelier_fabriquer). Relue par chargerFormation()
      (formations.js), appelée par chargerTerrain() — sur les mêmes chemins que le terrain. */
-  "formation"
+  "formation",
+  /* ⚠ v3.49 (v338, K363 A) — LE CHARGEUR ENTAMÉ. Table `munitions_entamees`, décomptée par le serveur après chaque
+     combat (patrouille_agir, quete_combat). Relu par chargerMunitions() (equipement.js), appelée par chargerTerrain(). */
+  "munEntamees"
 ];
 /* ⚠ v0.95 — VALEURS DE TRAVAIL, jamais persistées. Ce ne sont pas des données
    serveur au sens de CLES_SERVEUR (certaines sont de simples drapeaux), mais

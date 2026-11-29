@@ -1,3 +1,5 @@
+// ⚠ v3.49 (v338, K363 A) : le serveur lit le chargeur entamé dans la table munitions_entamees (plus donnees.munEntamees). Pour rejouer
+//   les 600 cas, remplir cette table avec `munEntamees` de chaque cas (côté jeu, etat.munEntamees reste le reflet de munitions_lire).
 // v3.48 (v337, K360) — les patrouilles du Protocole tirées et réglées par le serveur. Produit :
 //   · `cfg` : ce que le serveur doit connaître (js/patrouille.js, js/actions.js, js/debris.js, js/equipement.js,
 //     js/aptitudes-effets.js, js/fleau.js) — copié dans `_patrouille_cfg()` ;

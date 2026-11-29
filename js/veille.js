@@ -5,10 +5,12 @@
    (effets + journal serveur), chargerStocksServeur (le sac). La veille les fait
    toutes côté serveur, dans une transaction, le joueur verrouillé (journal et sac
    du même instant), et ne renvoie le sac que s'il a changé (empreinte).
-   ⚠ RIEN N'EST PERDU EN CAS DE PANNE : si la veille échoue (réseau, serveur pas
-     encore à jour), le serveur n'a rien consommé, et on refait la minute avec les
-     appels d'avant (_veilleAncienne). Si la fonction n'existe pas (migration pas
-     passée), on reste sur les appels d'avant pour toute la session.
+   ⚠ SI LA VEILLE ÉCHOUE (réseau, serveur pas encore à jour) avant le serveur, il n'a rien
+     consommé, et on refait la minute avec les appels d'avant (_veilleAncienne). Si la fonction
+     n'existe pas (migration pas passée), on reste sur les appels d'avant pour toute la session.
+   ⚠ v3.50 (v339, K370 A) — « rien n'est perdu » n'était vrai qu'à moitié : si la RÉPONSE se perdait
+     après le passage du serveur, les nouvelles effacées l'étaient pour de bon. Désormais p_suivi :
+     le serveur ne les efface qu'une fois dans une sauvegarde acceptée (gouvernement.js, _evFiltrer).
    ⚠ Les relectures d'avant restent telles quelles pour tous leurs AUTRES usages
      (après une lecture de message, un duel, « Il te manque », la connexion…).
    ⚠ L'application suit l'ordre d'avant : prison, effets, journal, puis le sac.
@@ -23,8 +25,19 @@ async function veilleMinute(){
   if(_veilleHS) return _veilleAncienne();
   const gen0 = (typeof _stocksGen === "number") ? _stocksGen : 0;
   let r = null;
-  try{ r = await sb.rpc("veille", { p_faction: etat.faction || null, p_empreinte: _sacEmpreinte }); }
+  const releve = (typeof _evReleveNum === "function") ? _evReleveNum() : 0;   // v3.50 (K370 A)
+  const args = () => {
+    const a = { p_faction: etat.faction || null, p_empreinte: _sacEmpreinte };
+    if(typeof _evSuiviActif === "function" && _evSuiviActif()) a.p_suivi = true;
+    return a;
+  };
+  try{ r = await sb.rpc("veille", args()); }
   catch(e){ r = { error:e }; }
+  /* v3.50 : serveur encore en v338 (veille à 2 arguments) → on repasse sans p_suivi, pour la session. */
+  if(r && r.error && _veilleManque(r.error) && typeof _evSuiviActif === "function" && _evSuiviActif()){
+    _evSuiviHS = true;
+    try{ r = await sb.rpc("veille", args()); }catch(e){ r = { error:e }; }
+  }
   const d = r && r.data;
   if(!r || r.error || !d || !d.ok){
     if(r && r.error && _veilleManque(r.error)) _veilleHS = true;
@@ -34,7 +47,7 @@ async function veilleMinute(){
   if(d.banni && typeof compteSuspendu === "function"){ compteSuspendu(d.banni); return; }   // v2.22 (K139)
   if(typeof _prisonAppliquer === "function") _prisonAppliquer(d.prison);
   if(typeof _effetsAppliquer === "function") await _effetsAppliquer(d.effets);
-  if(typeof _evenementsAppliquer === "function") await _evenementsAppliquer(d.evenements);
+  if(typeof _evenementsAppliquer === "function") await _evenementsAppliquer(d.evenements, releve);
   let sacApplique = false;
   if(d.sac){
     if(((typeof _stocksGen === "number") ? _stocksGen : 0) === gen0){

@@ -307,7 +307,7 @@ async function _patrouilleAgir(choix, item){
       journal(`La patrouille a pris le dessus : −${d.sante|0} santé${(d.absorbe|0)>0?` (armure : −${d.absorbe|0})`:""}, −${d.moral|0} moral${d.esquive?" (esquive !)":""}${d.embuscade?" (embuscade !)":""}. +${d.xp|0} XP quand même.`,"alerte");
       if(d.mort && typeof ouvrirCouloirMort === "function") ouvrirCouloirMort();
     }
-    if(typeof consommerMunitions === "function") await consommerMunitions();   // v0.59 : 1 balle par arme à feu, gagné ou perdu
+    if(typeof appliquerMunitions === "function") appliquerMunitions(d.munitions);   // v3.49 (K363 A) : la balle est tirée par le serveur
   }
   if(d.issue === "victoire" || d.issue === "pirate") _registreApres(d);
   apresAction();

@@ -893,14 +893,15 @@ async function syncEffetsCombat(){
   let data = null, evs = null;
   try{ ({ data } = await sb.rpc("consommer_effets")); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#12"); }
   // Comptes rendus déposés par le serveur (expéditions résolues hors ligne, duels).
-  try{ ({ data:evs } = await sb.rpc("consommer_evenements")); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#13"); }
+  const releve = _evReleveNum();   // v3.50 (K370 A)
+  try{ ({ data:evs } = await _rpcEvenements()); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#13"); }
   if(Array.isArray(evs)){
     _xpDejaDit = evs.reduce((s, ev) => s + _xpDuDuel(ev && ev.texte), 0);
     evs = _taireDuelLocal(evs);
   }
   try{ await _effetsAppliquer(data); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#12"); }
   finally{ _xpDejaDit = 0; }
-  try{ await _evenementsAppliquer(evs); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#13"); }
+  try{ await _evenementsAppliquer(evs, releve); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#13"); }
 }
 /* v2.09 — ce que syncEffetsCombat faisait des effets et du journal serveur, inchangé, sorti en deux
    fonctions pour que la veille (veille.js) l'applique de la même façon. */
@@ -960,7 +961,65 @@ async function _effetsAppliquerFond(data){
     if(data && (data.cristaux_recus|0) > 0){ journal(`Butin du Protocole : +${data.cristaux_recus} Cristal de Nyx !`,"gain"); if(typeof afficher==="function") afficher(); }
     if(data && (data.cristaux_perdus|0) > 0) journal(`${data.cristaux_perdus} Cristal de Nyx perdu (sac plein).`,"alerte");
 }
-async function _evenementsAppliquer(evs){
+/* v3.50 (v339, K370 A) — LES NOUVELLES AVEC ACCUSÉ DE RÉCEPTION.
+   Avant : `consommer_evenements` EFFAÇAIT en lisant. Si la page ne les enregistrait pas — réponse perdue en route
+   (tablette en veille, réseau), ou onglet périmé dont la sauvegarde est refusée (conflit) mais qui relevait encore les
+   nouvelles chaque minute —, elles étaient perdues : le rapport d'expédition de Vortex (29/11), lu par la veille et
+   jamais retrouvé dans son journal.
+   Désormais (p_suivi), le serveur n'efface que les nouvelles que la dernière sauvegarde ACCEPTÉE déclare reçues :
+   `etat.evVus`, la liste de leurs numéros (`num`), sauvegardée avec le journal. La page :
+     · n'écrit au journal que les nouvelles dont le numéro n'est pas dans etat.evVus (une nouvelle revient à chaque
+       relève tant que la sauvegarde ne l'a pas : on ne l'écrit qu'une fois) ;
+     · ne traite que la relève la plus récente : une réponse lancée AVANT une autre déjà traitée arrive en retard, et
+       tout ce qu'elle porte a été vu dans la plus récente (ou effacé, donc déjà au journal) — on l'écarte ;
+     · oublie un numéro dès qu'une relève ne le renvoie plus : le serveur l'a effacé.
+   ⚠ Un ancien onglet (?v=452) efface encore tout en lisant : recharger les vieux onglets.
+   ⚠ Serveur pas encore en v339 (fonction à un argument inconnue) : appels d'avant pour la session ; sans `num`, les
+     nouvelles passent comme avant. */
+const EV_VUS_MAX = 500;
+let _evReleve = 0;               // numéro de chaque relève lancée (veille, syncEffetsCombat)
+let _evTraitee = 0;              // la relève la plus récente déjà traitée
+let _evSuiviHS = false;
+function _evReleveNum(){ return ++_evReleve; }
+function _evSuiviActif(){ return !_evSuiviHS; }
+function _fnManque(err){
+  const t = String((err && (err.message || err.hint)) || "");
+  return !!err && (err.code === "PGRST202" || /could not find the function|function .* does not exist/i.test(t));
+}
+async function _rpcEvenements(){
+  if(!_evSuiviHS){
+    const r = await sb.rpc("consommer_evenements", { p_suivi:true });
+    if(!(r && r.error && _fnManque(r.error))) return r;
+    _evSuiviHS = true;
+  }
+  return sb.rpc("consommer_evenements");
+}
+/* Garde les numéros vus (`liste`) qui reviennent encore dans la réponse ; renvoie { neufs, liste, change }. Commun aux
+   nouvelles (etat.evVus) et aux dons de PA (aptitudes.donsVus, aptitudes.js). */
+function _accuseTrier(elems, liste, num){
+  const avant = Array.isArray(liste) ? liste.filter(x => Number.isSafeInteger(x) && x > 0) : [];
+  const vus = new Set(avant), recus = new Set(), neufs = [];
+  for(const el of elems){
+    const id = el ? Number(num(el)) : NaN;
+    if(!Number.isSafeInteger(id) || id <= 0){ neufs.push(el); continue; }   // serveur d'avant v339 : pas de numéro
+    recus.add(id);
+    if(vus.has(id)) continue;                                                 // déjà reçu
+    vus.add(id); neufs.push(el);
+  }
+  const garde = [...vus].filter(id => recus.has(id)).sort((x, y) => x - y).slice(-EV_VUS_MAX);
+  const change = garde.length !== avant.length || garde.some((x, i) => x !== avant[i]);
+  return { neufs, liste:garde, change };
+}
+function _evFiltrer(evs, releve){
+  if(!Array.isArray(evs) || !etat) return evs;
+  if(releve){ if(releve < _evTraitee) return []; _evTraitee = releve; }   // réponse en retard : déjà vue dans une plus récente
+  const r = _accuseTrier(evs, etat.evVus, ev => ev.num);
+  etat.evVus = r.liste;
+  if(r.change && !r.neufs.length && typeof sauvegarder === "function") sauvegarder();   // s'il y a du neuf, la sauvegarde suit le journal
+  return r.neufs;
+}
+async function _evenementsAppliquer(evs, releve){
+  evs = _evFiltrer(evs, releve);   // v3.50 (K370 A) : seulement ce qui n'est pas déjà au journal
   evs = _taireDuelLocal(evs);   // v3.36 (K332) : idem pour la veille
   _journalServeur++; try{ return await _evenementsAppliquerFond(evs); } finally { _journalServeur--; }   // v2.21c (K138)
 }
@@ -985,6 +1044,14 @@ const _BATAILLE_MOTIFS = [
 function _estBataille(t){
   const s = _sansPicto(t);   // le serveur fait précéder les duels d'un pictogramme
   return _BATAILLE_MOTIFS.some(r => r.test(s));
+}
+/* v3.50 (K368 A) — les batailles de la FACTION (expéditions menées ou subies, contre une faction ou le Protocole, attaques
+   du Protocole contre la cité) vont dans l'onglet « Faction » du journal ; les duels de l'Arène restent dans « Combats ».
+   Avant : le serveur les dépose en `combat`, et une testeuse cherchait son compte rendu d'expédition dans « Faction ». */
+const _DUEL_MOTIFS = [/^Duel contre /, / te défie à l'arène/, / a décliné ton défi à l'arène/];
+function _estBatailleFaction(t){
+  const s = _sansPicto(t);
+  return _estBataille(s) && !_DUEL_MOTIFS.some(r => r.test(s));
 }
 /* v3.37 (K333 A, K334 A) — le ton de chaque nouvelle du serveur. Avant : `combat`/`alerte` en rouge, `economie` en
    bleu, TOUT le reste en jaune brillant (gain, quete, poste, social, voyage, couple, agri, faction). Désormais :
@@ -1026,6 +1093,7 @@ async function _evenementsAppliquerFond(evs){
          « ta vente est partie ». Le ton suit la catégorie déposée par le serveur. */
       evs.forEach(ev=>{ if(!ev || !ev.texte) return;
         const cat = ev.cat || "combat";
+        const brut = ev.texte;   // v3.50 : le texte avant rendreLibelles (les motifs lisent les marqueurs {fac:…} / {obj:…})
         const ton = _tonServeur(ev.texte, cat);   // v3.35 (K331), v3.37 (K333, K334) : AVANT rendreLibelles, qui remplace les marqueurs
         // v0.92 : le serveur dépose `{fac:id}`, les libellés vivent dans FACTIONS.
         if(typeof rendreLibelles==="function") ev.texte = rendreLibelles(ev.texte);
@@ -1050,6 +1118,7 @@ async function _evenementsAppliquerFond(evs){
              l'envoyaient dans Vols/hacks (retour de l'autrice). */
           if(cat !== "quete" && (auto==="vol" || auto==="couple" || !connu || (generique && auto!=="systeme"))) onglet = auto;
         }
+        if(ton === "bataille" && _estBatailleFaction(brut)) onglet = "faction";   // v3.50 (K368 A)
         // v0.91 : le serveur n'écrit que des identifiants, on les rend lisibles ici.
         // v0.94b : `quand` = l'heure réelle du fait (`evenements.cree_le`),
         // et non celle de cette lecture. Repli sur maintenant si le serveur
@@ -1057,7 +1126,9 @@ async function _evenementsAppliquerFond(evs){
         const q = ev.quand ? new Date(ev.quand).getTime() : null;
         journal((typeof joliserItems==="function") ? joliserItems(ev.texte) : ev.texte, ton, onglet,
                 (q && isFinite(q)) ? q : null); });
-      /* ⚠ v0.94 — `consommer_evenements` EFFACE côté serveur : ces lignes
+      /* ⚠ v3.50 (K370 A) — le serveur ne les efface plus qu'une fois cette sauvegarde acceptée (etat.evVus, posé par
+         _evFiltrer avant le journal) : la sauvegarde immédiate reste utile, elle fait partir la liste plus tôt.
+         ⚠ v0.94 — `consommer_evenements` EFFACE côté serveur : ces lignes
          n'existent plus que dans `donnees`. Un `sauvegarder()` différé de 2,5 s
          suffisait à les perdre si l'onglet se fermait — c'est ce qui a fait
          disparaître les comptes rendus de duel d'un testeur, alors que

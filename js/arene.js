@@ -263,6 +263,7 @@ function _areneFacNom(id){
    et surtout si son énergie a été prise. */
 const ARENE_ERREURS = {
   pas_acces:            "Tu n'as pas encore accès au Perchoir.",
+  pas_au_perchoir:      "On ne défie qu'à l'Arène, au Perchoir : il faut y être.",   // v3.49 (v338)
   indisponible:         "Tu n'es pas en état de combattre.",
   prison:               "On ne défie personne depuis une cellule.",
   cible_introuvable:    "Cet adversaire n'est plus éligible.",

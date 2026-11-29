@@ -1,3 +1,4 @@
+// ⚠ v3.50 (K368 A) — attendu changé : « Attaque du Protocole REPOUSSÉE » va désormais dans « faction » (batailles de faction), plus « combat ».
 // v1.36u — messages du serveur rangés par sujet (Agri., Vols, Couple…) ; Wanted : portrait visible
 (async function(){
   await new Promise(x=>setTimeout(x,1500));

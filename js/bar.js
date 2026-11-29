@@ -35,6 +35,12 @@ function barNom(fac){ return barStation() ? "La buvette du personnel" : (BAR_NOM
    y sont servies ; le serveur (boire, v205) vérifie la même chose. Les tables de jeu
    sont les mêmes qu'ailleurs, tenues par un automate.
    =========================================================== */
+/* v3.49 (v338) — les refus du serveur communs à tout le bar : mort, pause, prison, et la buvette de la station (K364 A :
+   le bar des cités est retiré du jeu depuis la v0.91 ; le serveur ne sert plus qu'à la station). */
+function _barRefus(er){
+  return ({ pause:"Tu es en pause : le bar attendra ton retour.", mort:"Impossible pour l'instant.", prison:"Tu es en prison.",
+            pas_sur_place:"Le bar ne sert qu'à la buvette de la station d'Ancolie : il faut y être." })[er] || null;
+}
 function barStation(){ return (typeof aLaStation === "function") && aLaStation() && !!(etat && etat.ancolie === true); }
 function _barQui(){ return barStation() ? "L'automate" : "Le tenancier"; }
 let _barEl = null;   // le conteneur courant (le Centre en ville, l'onglet Bar à la station)
@@ -393,7 +399,7 @@ async function majBarJeux(el, fid){
    mois en cours (heure de Paris), top 10 + ta place, podium du mois précédent ;
    le 1ᵉʳ du mois, 500 / 300 / 150 ₡ par classement (nova-missions). Deux classements :
    le « plus beau coup » a été écarté (avec les plafonds de mise, trop d'égalités).
-   Tous les bars comptent, la buvette de la station aussi. Le serveur classe tout
+   v3.49 (K364 A) : seule la buvette de la station sert encore (le bar des cités est retiré depuis la v0.91). Le serveur classe tout
    (bar_classements) ; le client ne fait qu'afficher.
    =========================================================== */
 const BAR_CLASSEMENTS = [
@@ -412,7 +418,7 @@ async function majBarClassements(el, fid){
   const med = r => r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : `${r}.`;
   const nb = (n, u) => `${Number(n || 0).toLocaleString("fr-FR")}${u}`;
   const tot = Number(d.total || 0);
-  let h = titre + `<p class="itip-gris" style="margin:0 0 10px">Classements de <b>${mois}</b>, tous les bars de Silène et la buvette de la station. Le 1ᵉʳ du mois, le podium de chaque classement est payé — 500, 300 et 150 ₡ — puis tout repart de zéro. À égalité, le premier à atteindre son total passe devant.</p>`;
+  let h = titre + `<p class="itip-gris" style="margin:0 0 10px">Classements de <b>${mois}</b>, à la buvette de la station. Le 1ᵉʳ du mois, le podium de chaque classement est payé — 500, 300 et 150 ₡ — puis tout repart de zéro. À égalité, le premier à atteindre son total passe devant.</p>`;
   h += `<p class="itip-gris" style="margin:0 0 12px">Ton bilan aux tables ce mois-ci : <b style="color:${tot > 0 ? "#8bd450" : (tot < 0 ? "#ff6b6b" : "inherit")}">${tot > 0 ? "+" : (tot < 0 ? "−" : "")}${nb(Math.abs(tot), " ₡")}</b>.</p>`;
   for(const C of BAR_CLASSEMENTS){
     const k = (d.classements || {})[C.id] || {};
@@ -478,12 +484,12 @@ function _tableDes(z){
     catch(e){ if(typeof _catchLog==="function") _catchLog(e, "bar.js#des"); }
     if(error || !d || !d.ok){
       const e=d&&d.err;
-      const msg = e==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.`
+      const msg = _barRefus(e) || (e==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.`
                 : e==="fonds" ? "Crédits insuffisants."
                 : e==="jeu_24h" ? "Tu as déjà joué aux dés aujourd'hui."
                 : e==="deux_par_jour" ? "Deux jeux par jour, pas plus."
                 : e==="prison" ? "Tu es en prison."
-                : `Partie refusée (${e||"erreur"}).`;
+                : `Partie refusée (${e||"erreur"}).`);
       res.textContent=msg; journal(msg,"alerte"); b.disabled=false; return;
     }
     if(typeof appliquerSoldeServeur==="function" && typeof d.solde==="number") appliquerSoldeServeur(d.solde);
@@ -507,7 +513,9 @@ async function boire(id, bouton){
     const e=res && res.err;
     if(e==="deja")              journal(`Tu as déjà bu — encore ${_barDuree((res.reste_s||0)*1000)} à tenir.`,"alerte");
     else if(e==="fonds")        journal(`Il te faut ${res.prix} ₡ pour cette boisson.`,"alerte");
-    else if(e==="pas_sur_place")journal("Cette boisson ne se sert que dans son bar : il faut y être.","alerte");
+    else if(e==="pas_sur_place")journal(_barRefus(e),"alerte");
+    else if(e==="hors_carte")   journal("Cette boisson n'est pas à la carte du jour de la buvette.","alerte");   // v3.49 (v338)
+    else if(e==="pause")        journal("Tu es en pause : le bar attendra ton retour.","alerte");
     else if(e==="prison")       journal("Tu es en prison — le bar attendra.","alerte");
     else if(e==="mort")         journal("Impossible pour l'instant.","alerte");
     else                        journal(`${_barQui()} refuse de servir (${e||"erreur"}).`,"alerte");
@@ -559,7 +567,7 @@ function _cuveCadre(z, st){
     bt.disabled=true; if(be) be.disabled=true;
     const rang=z.querySelector(".cuve-rang"); if(rang){ rang.classList.add("secoue"); await new Promise(r=>setTimeout(r,550)); }   // v1.88d
     let d,error; try{ ({data:d,error}=await sb.rpc("cuve_tirer")); }catch(e){ if(typeof _catchLog==="function") _catchLog(e,"bar.js#cuve"); }
-    if(error||!d||!d.ok){ journal("Tirage impossible.","alerte"); _tableCuve(z); return; }
+    if(error||!d||!d.ok){ journal(_barRefus(d && d.err) || "Tirage impossible.","alerte"); _tableCuve(z); return; }
     if(d.marque){
       if(typeof rechargerCredits==="function") rechargerCredits();
       _barRafraichirTables();   // v1.90
@@ -576,7 +584,7 @@ function _cuveCadre(z, st){
   if(be) be.addEventListener("click", async()=>{
     be.disabled=true; if(bt) bt.disabled=true;
     let d,error; try{ ({data:d,error}=await sb.rpc("cuve_encaisser")); }catch(e){ if(typeof _catchLog==="function") _catchLog(e,"bar.js#cuve2"); }
-    if(error||!d||!d.ok){ journal("Impossible de ramasser.","alerte"); _tableCuve(z); return; }
+    if(error||!d||!d.ok){ journal(_barRefus(d && d.err) || "Impossible de ramasser.","alerte"); _tableCuve(z); return; }
     if(typeof appliquerSoldeServeur==="function" && typeof d.solde==="number") appliquerSoldeServeur(d.solde);
     _barRafraichirTables();   // v1.90
     journal(`La cuve (mise ${st.mise} ₡) : tu ramasses après ${d.tours} tirage${d.tours>1?"s":""} et empoches ${d.gain} ₡. ${d.net>=0?`Gagné : +${d.net} ₡.`:`Perdu : ${d.net} ₡.`}`, d.net>=0?"gain":"alerte","eco");
@@ -605,9 +613,9 @@ async function _tableCuve(z){
     let d,error; try{ ({data:d,error}=await sb.rpc("cuve_ouvrir",{p_mise:mise})); }catch(err){ if(typeof _catchLog==="function") _catchLog(err,"bar.js#cuve1"); }
     if(error||!d||!d.ok){
       const er=d&&d.err;
-      const msg = er==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.` : er==="fonds" ? "Crédits insuffisants."
+      const msg = _barRefus(er) || (er==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.` : er==="fonds" ? "Crédits insuffisants."
                 : er==="jeu_24h" ? "Tu as déjà joué à la cuve aujourd'hui." : er==="deux_par_jour" ? "Deux jeux par jour, pas plus."
-                : er==="partie_en_cours" ? "Une partie est déjà ouverte." : `Refusé (${er||"erreur"}).`;
+                : er==="partie_en_cours" ? "Une partie est déjà ouverte." : `Refusé (${er||"erreur"}).`);
       z.querySelector("#cuve-res").textContent=msg; journal(msg,"alerte"); b.disabled=false; return;
     }
     _barRafraichirTables();   // v1.90 : la partie compte dès la mise
@@ -628,10 +636,10 @@ const BON_X = { 1:18, 2:50, 3:82 };   // centre de chaque place, en % de la tabl
 const _bonDort = ms => new Promise(r => setTimeout(r, ms));
 function _bonErreur(d){
   const er=d&&d.err;
-  return er==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.` : er==="fonds" ? "Crédits insuffisants."
+  return _barRefus(er) || (er==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.` : er==="fonds" ? "Crédits insuffisants."
        : er==="jeu_24h" ? "Tu as déjà joué au bonneteau aujourd'hui." : er==="deux_par_jour" ? "Deux jeux par jour, pas plus."
        : er==="partie_en_cours" ? "Une partie est déjà ouverte." : er==="prison" ? "Tu es en prison."
-       : `Refusé (${er||"erreur"}).`;
+       : `Refusé (${er||"erreur"}).`);
 }
 async function _tableBonneteau(z){
   if(!z) return;
@@ -711,7 +719,7 @@ async function _bonPlateau(z, d){
     if(table.classList.contains("fini")) return; table.classList.add("fini"); table.classList.remove("choix");
     const choix=+pos;
     let r,error; try{ ({data:r,error}=await sb.rpc("bonneteau_choisir",{p_gobelet:choix})); }catch(err){ if(typeof _catchLog==="function") _catchLog(err,"bar.js#bon2"); }
-    if(error||!r||!r.ok){ res.textContent="La main du croupier s'est figée. Réessaie."; table.classList.remove("fini"); table.classList.add("choix"); return; }
+    if(error||!r||!r.ok){ res.textContent=_barRefus(r && r.err) || "La main du croupier s'est figée. Réessaie."; table.classList.remove("fini"); table.classList.add("choix"); return; }
     if(typeof appliquerSoldeServeur==="function" && typeof r.solde==="number") appliquerSoldeServeur(r.solde);
     // La bille va sous le bon gobelet (ce que le serveur a rejoué), puis on soulève tout.
     /* v2.73 (K236) : une partie sur trois, le tenancier triche — la bille n'est sous aucun gobelet (r.bon = null). */
@@ -745,10 +753,10 @@ const QUATRE_NIVEAUX = [
 ];
 function _q4Erreur(d){
   const er = d && d.err;
-  return er==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.` : er==="fonds" ? "Crédits insuffisants."
+  return _barRefus(er) || (er==="mise" ? `Mise entre ${d.min} et ${d.max} ₡.` : er==="fonds" ? "Crédits insuffisants."
        : er==="jeu_24h" ? "Tu as déjà joué à Quatre alignés aujourd'hui." : er==="deux_par_jour" ? "Deux jeux par jour, pas plus."
        : er==="partie_en_cours" ? "Une partie est déjà ouverte." : er==="prison" ? "Tu es en prison." : er==="mort" ? "Impossible pour l'instant."
-       : er==="colonne_pleine" ? "Cette colonne est pleine." : `Refusé (${er||"erreur"}).`;
+       : er==="colonne_pleine" ? "Cette colonne est pleine." : `Refusé (${er||"erreur"}).`);
 }
 function _q4Ligne(g){   // les 4 cases alignées, s'il y en a (pour les mettre en valeur)
   for(let i=0;i<42;i++){ const p=g[i]; if(!p) continue; const x=i%7, y=(i-x)/7;
@@ -871,7 +879,9 @@ const RESERVES_ERREURS = {
   pas_sur_place:"Les réserves sont à la station d'Ancolie. Il faut y être.",
   stock:"Plus rien de ça aujourd'hui : trois par jour, c'est le règlement. Reviens demain.",
   credits:"Crédits insuffisants.", item:"Les réserves n'ont pas ça.",
-  sac_plein:"Sac plein : fais de la place d'abord.", manque:"Tu n'en as plus.", prison:"Impossible depuis la prison."
+  sac_plein:"Sac plein : fais de la place d'abord.", manque:"Tu n'en as plus.", prison:"Impossible depuis la prison.",
+  pause:"Tu es en pause : les réserves attendront ton retour.", mort:"Impossible pour l'instant.",   // v3.49 (v338)
+  perime:"Ce vivre a dépassé sa date : il part à la poubelle."   // v3.49 (v338)
 };
 async function majReserves(el){
   if(!el) el = _barEl; if(!el) return;

@@ -1,3 +1,5 @@
+// ⚠ PÉRIMÉ EN PARTIE depuis v3.49 (v338, K363 A) : le jeu ne décompte plus les balles (consommerMunitions retirée ; la balle part au
+//   serveur, quete_combat → _munitions_consommer). La vérification « munitions après le combat » de ce banc ne s'applique plus : voir o_v349.js.
 // v3.33 — vérification « quêtes » (node outils/o_banc.js . v333) : le combat de quête est décidé par le SERVEUR
 // (quete_combat, v329, K328) ; le jeu suit son issue, dit ses refus (pause, prison, tot, hors_quete), garde en attente un
 // gain de Cercle « tot » (K327). Et l'atout du jeu (_combatStats) = _quete_atout du serveur sur les mêmes cas (essais PG16).

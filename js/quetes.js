@@ -1203,7 +1203,7 @@ function _wireCombat(z,d){
     if(b.disabled) return; b.disabled=true;     // ⚠ double clic = deux combats, Cercle crédité deux fois
     /* v3.33 (v329, K328) — L'ISSUE EST DÉCIDÉE PAR LE SERVEUR (quete_combat) : même atout (_quete_atout = _combatStats :
        compétence + équipement porté + boisson, × moral), mêmes seuils, même santé perdue ; il note la victoire, et
-       quete_terminer l'exige. Le serveur lit les munitions AVANT qu'on les consomme. */
+       quete_terminer l'exige. Le serveur lit les munitions, puis tire la balle (v3.49, K363 A). */
     const a=queteActive(); if(!a){ b.disabled=false; return; }
     let r=null;
     try{ const rep = await sb.rpc("quete_combat", { p_quete:a.id, p_etape:a.etape|0 }); r = rep && rep.data; }
@@ -1215,7 +1215,7 @@ function _wireCombat(z,d){
     }
     if(r.jauges){ etat.jauges = etat.jauges || {}; etat.jauges.o2 = r.jauges.o2; etat.jauges.sante = r.jauges.sante; etat.jauges.moral = r.jauges.moral; }
     if(r.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(r.etat);
-    if(typeof consommerMunitions==="function") await consommerMunitions();
+    if(typeof appliquerMunitions==="function") appliquerMunitions(r.munitions);   // v3.49 (K363 A) : la balle est tirée par le serveur
     if(r.mort){ if(typeof afficher==="function") afficher(); if(typeof ouvrirCouloirMort==="function") ouvrirCouloirMort(); return; }
     const st = r.atout || _combatStats(); const perte = r.perte|0;
     if(r.issue === "echec"){

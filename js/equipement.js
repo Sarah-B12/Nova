@@ -67,9 +67,9 @@ const EQUIP_EFFETS = {
 /* ---------- MUNITIONS (v0.59) ----------
    Un objet « Munitions … ×10 » est UN CHARGEUR de 10 tirs : 1 place de sac,
    vendu, bradé ou envoyé entier. Une arme à feu tire 1 balle par combat
-   (patrouille, défi de quête). Le chargeur entamé vit dans
-   etat.munEntamees[munition] (0..9) ; vide, on en engage un neuf pris dans le
-   SAC (retiré côté serveur). Sans munition, l'arme ne donne AUCUN bonus de
+   (patrouille, défi de quête). Le chargeur entamé vit au serveur depuis la v3.49
+   (munitions_entamees, 0..9 balles ; etat.munEntamees en est le reflet) ; vide, le
+   serveur en engage un neuf pris dans le SAC. Sans munition, l'arme ne donne AUCUN bonus de
    compétence. En expédition, le serveur exige un chargeur plein au sac et en
    consomme un (equip_bonus.munition + trigger expedition_participant_apres).
    ⚠ Pourquoi pas « 10 unités = 1 place » : il aurait fallu réécrire agir(),
@@ -85,22 +85,28 @@ const MUNITION_ARME = {
 function munitionDe(id){ return (id && MUNITION_ARME[id]) || null; }
 function balles(mun){ return ((etat.munEntamees||{})[mun]||0) + CHARGEUR * ((etat.sac||{})[mun]||0); }
 function armeChargee(id){ const m=munitionDe(id); return !m || balles(m) > 0; }
-// Une balle par arme à feu portée. Appelée APRÈS le combat (la force a déjà été lue).
-async function consommerMunitions(){
-  if(!etat.equipement) return;
-  if(!etat.munEntamees || typeof etat.munEntamees!=="object") etat.munEntamees = {};
-  for(const slot of ["arme","arme2"]){
-    const id = etat.equipement[slot]; const m = munitionDe(id); if(!m) continue;
-    if((etat.munEntamees[m]||0) > 0) etat.munEntamees[m]--;
-    else if((etat.sac[m]||0) > 0){
-      const r = await agirServeur({ retirer:{ [m]:1 }, motif:"munitions" });
-      if(!r) continue;
-      etat.munEntamees[m] = CHARGEUR - 1;
-      journal(`Nouveau chargeur engagé : ${item(m).nom}.`);
-    } else continue;
-    if(balles(m) === 0) journal(`${item(id).nom} à vide — plus de ${item(m).nom} dans le sac : l'arme ne compte plus au combat.`,"alerte");
+/* v3.49 (v338, K363 A) — LE CHARGEUR ENTAMÉ EST TENU PAR LE SERVEUR (table munitions_entamees). Après un combat
+   (patrouille_agir, quete_combat), le serveur tire une balle par arme à feu portée, engage un chargeur du sac quand
+   il le faut (jamais un chargeur périmé) et renvoie {munitions, engages, vides}. Avant, la page décomptait les balles
+   et les écrivait dans la sauvegarde (munEntamees) : une sauvegarde retouchée gardait l'arme chargée pour toujours.
+   etat.munEntamees n'est plus que le reflet de munitions_lire (CLES_SERVEUR : jamais sauvegardé). */
+function appliquerMunitions(info){
+  if(!info || typeof info !== "object") return;
+  const m = info.munitions;
+  if(m && typeof m === "object") etat.munEntamees = Object.assign({}, m);
+  for(const mu of (Array.isArray(info.engages) ? info.engages : []))
+    journal(`Nouveau chargeur engagé : ${item(mu) ? item(mu).nom : mu}.`);
+  for(const id of (Array.isArray(info.vides) ? info.vides : [])){
+    const mu = munitionDe(id);
+    journal(`${item(id) ? item(id).nom : id} à vide — plus de ${mu && item(mu) ? item(mu).nom : "munitions"} dans le sac : l'arme ne compte plus au combat.`,"alerte");
   }
-  if(typeof sauvegarder==="function") sauvegarder();
+}
+async function chargerMunitions(){
+  if(typeof sb === "undefined" || !sb) return;
+  try{
+    const { data } = await sb.rpc("munitions_lire");
+    if(data && data.ok && data.munitions && typeof data.munitions === "object") etat.munEntamees = Object.assign({}, data.munitions);
+  }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "equipement.js#munitions"); }
 }
 
 /* ⚠ v0.64 — L'ÉQUIPEMENT VIEILLIT COMME LE RESTE. Avant, il s'usait depuis
