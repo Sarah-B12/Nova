@@ -27,7 +27,11 @@
   terrainRpc = async (nom, args) => {
     const rec = FORMATIONS[etat.formation.cle].recettes.find(x => x[0] === args.p_seuil);
     const serie = !!(serieOn && Math.random() < 0.10), x = xpAtelier(rec[1]) * (serie ? 2 : 1);
-    return { ok:true, serie, recup:null, xp:x, xp_total:xpTot + x };
+    // v3.47 (v335, K356) : le serveur compte aussi les points de formation et renvoie la formation à jour.
+    const f = etat.formation, gagne = Math.max(0, Math.min(ptsFab(rec[1]), CAP_RECETTE - (f.fait[args.p_seuil]||0)));
+    const fait = Object.assign({}, f.fait, gagne ? { [args.p_seuil]: (f.fait[args.p_seuil]||0) + gagne } : {});
+    return { ok:true, serie, recup:null, xp:x, xp_total:xpTot + x, points:gagne,
+             formation:{ cle:f.cle, points:f.points + gagne, fait, debutLe:f.debutLe || null } };
   };
   _remonterDuCoffre = async () => true;
   const garnir = nom => { const rec = Object.values(FORMATIONS).flatMap(f => f.recettes).find(x => x[1] === nom);

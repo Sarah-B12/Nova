@@ -76,6 +76,7 @@ const DELAIS = {
   v342: { profil: 50, sac: 50, jauges: 50 },        // v3.42 : piratage sans « rien à prendre », rapports d'expédition sans les forces (o_v342.js)
   v343: { profil: 50, sac: 50, jauges: 50 },        // v3.43 : le mot de la développeuse à la première quête (o_v343.js)
   v345: { profil: 50, sac: 50, jauges: 50 },        // v3.45 : vérification de la faction — refus dits, second tour, console (o_v345.js ; serveur v333)
+  fabpoints: { profil: 50, sac: 50, jauges: 50 },   // v3.47 : points de formation du serveur, K356 (o_fabpoints.js ; serveur v335)
   espace: { profil: 50, sac: 50, jauges: 50 },      // v3.01 : vols, sauts, plein et carburant par le serveur, v303 (o_espace.js)
   volvide: { profil: 50, sac: 50, jauges: 50 },   // v2.86 : vol/hack réussi mais vide, en couleur normale (o_volvide.js)
   missions: { profil: 50, sac: 50, jauges: 50 },  // v1.61 : client des missions (o_missions.js)

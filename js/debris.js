@@ -136,6 +136,7 @@ async function debrisFouiller(){
       else if(err === "fini")  { _debris.fini = true; }
       else if(err === "aucun") { _debris = { actif:false }; }
       else if(err === "prison")  journal("Tu es en prison — impossible d'agir jusqu'à ta libération.", "alerte");
+      else if(err === "pause")   journal("Tu es en pause : les débris attendent ton retour.", "alerte");   // v3.47 (v335, K358)
       else if(err === "mort"){ if(typeof ouvrirCouloirMort === "function") ouvrirCouloirMort(); }
       else journal(`Fouille refusée par le serveur (${err || "réponse vide"}).`, "alerte");
       majDebris(); return;

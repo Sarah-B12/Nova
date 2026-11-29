@@ -129,21 +129,13 @@ function aptCombatBonusVictoire(){
 function aptCombatDegats(d){ let m = 1; if(_apt("sv3")) m *= 0.75; return Math.max(1, Math.round(d * m)); } // Métabolisme (v2.54, K188 : Trempe retirée)
 // (Discrétion agit désormais sur le taux de patrouille dans patrouille.js — voir chancePatrouille().)
 
-/* ---------- Minerai / rareté ---------- */
-function aptMoinsCendrite(){ return _apt("pr3") ? 16 : 0; }                                                            // Œil du mineur (v1.86) : Cendrite 40 → 24
-
-/* ---------- Minage en zone thermique (v0.59) ---------- */
-/* v3.25 (v321, K301) — Fournaise : minage +15 % (était +25 %). Le serveur borne le lot à l'identique
-   (terrain_miner : 1.15). La mine est toujours chez soi : pour Ignis, la Forge, en pleine zone chaude. */
-const APT_FOURNAISE_MINE = 1.15;
-function aptMineLot(n){ const m=(_apt("ig2") && typeof enZoneChaude==="function" && enZoneChaude()) ? APT_FOURNAISE_MINE : 1;
-  return Math.max(1, Math.round(n * m * _boi("mine"))); }                                                          // Fournaise +15 % · boisson
-function aptGivriteForcee(){ return _apt("to1") && typeof enZoneFroide==="function" && enZoneFroide() && Math.random() < 0.15; }    // Isolation : +Givrite
-/* v2.52 (K184) — la Veine de cristal donne un Cristal de SÉLÉNITE (la Sélénite vient du froid ; était : Cristal de
-   Nyx), à 2,5 % (était 5 %) : même valeur en crédits qu'avant. ⚠ Le serveur (terrain_miner, v271) n'accepte plus
-   que `selenite` comme cristal de mine, hors réserve et jamais doublé (K179). */
-const APT_VEINE_ITEM = "selenite", APT_VEINE_CHANCE = 0.025;
-function aptVeineCristal(){ return _apt("to4") && typeof enZoneFroide==="function" && enZoneFroide() && Math.random() < APT_VEINE_CHANCE; }     // Veine de cristal
+/* ---------- Mine (v3.47, v335, K357) ----------
+   Le minage est TIRÉ PAR LE SERVEUR (_mine_tirer) : lot 3 à 6, Surrégime (ro4) × 1,5, Fournaise (ig2, zone chaude)
+   × 1,15, boisson « mine » ; chaque minerai : Isolation (to1, zone froide) 15 % de Givrite, sinon Cendrite 40 (24 avec
+   l'Œil du mineur, pr3), Voltane 30, Silite 18, Givrite 9 ; Veine de cristal (to4, zone froide) 2,5 % d'un Cristal de
+   Sélénite, hors réserve et jamais doublé (K179, K184). aptMoinsCendrite, aptMineLot, aptGivriteForcee et
+   aptVeineCristal sont retirées (plus rien ne les lisait). Changer une de ces règles = changer _mine_tirer. */
+const APT_VEINE_ITEM = "selenite";   // le Cristal de la Veine, à part dans le compte rendu du minage
 
 /* ---------- Soin (consommables) ---------- */
 /* ⚠ v2.92 (v294) — RÉFÉRENCE : le soin des objets est appliqué par le SERVEUR (`soin_consommer`) avec ce coefficient
@@ -171,16 +163,17 @@ function aptBoutiqueSurcout(prix){ return Math.round(prix * 1.1); }             
 /* ⚠ v1.35 — trois effets n'existent plus QUE côté serveur (BACKEND_PLAN §51-52),
    car c'est lui qui les applique : réserve de mine (pr1 ×1,5, terrain_batir ; ro1 ×1,3 jusqu'à la v2.55, K189 : ro1
    rend maintenant la RÉPARATION moins chère, integrite.js / reparer_structure), recyclage (ro3 50 %, terrain_demolir), croissance (pr2
-   ×1,25, terrain_arroser et terrain_drones). Les tirages ci-dessous restent
-   ici et sont BORNÉS par le serveur avec les mêmes formules. */
+   ×1,25, terrain_arroser et terrain_drones). v3.47 (v335, K357) : les TIRAGES (mine, récolte, tonte, drones)
+   sont faits par le serveur (_mine_tirer, _recolte_tirer, _tonte_tirer : mêmes formules) ; les fonctions
+   ci-dessous ne servent plus qu'à l'affichage (prix, étiquettes). */
 function aptCoutStructure(prix){ return Math.round(prix * (_apt("ro2") ? 0.75 : 1)); }                             // Chantier −25 %
 function aptStructureLot(n){ return Math.round(n * (_apt("ro4") ? 1.5 : 1)); }                                     // Surrégime +50 % (mine, bio-dôme, enclos)
-function aptBiodomeRecolte(){ const b=_apt("cu2") ? { min:7, max:11 } : { min:5, max:9 }; const m=_boi("recolte");
-  return { min:Math.max(1,Math.round(b.min*m)), max:Math.max(1,Math.round(b.max*m)) }; }                            // Verger · boisson
-function aptTonteBonus(){ const m=_boi("recolte"); return (_apt("pr2") ? 1 : 0) + (m>1 ? Math.round((m-1)*4) : (m<1 ? -1 : 0)); }                                                            // Cultures vivaces : +1 produit à la tonte
+// v3.47 (v335, K357) : aptBiodomeRecolte (Verger, boisson) et aptTonteBonus (Cultures vivaces, boisson) sont retirées —
+//   la récolte et la tonte sont tirées par le serveur (_recolte_tirer, _tonte_tirer : mêmes formules).
 
 /* ---------- Atelier (fabrication) ---------- */
 /* v2.88 (v290) — Récup d'atelier (ar1, 20 % : 1 unité du plus gros lot rendue) et Production en série (ar2,
    10 % : 2 objets) sont tirées par le SERVEUR (`atelier_fabriquer`) : aptFabSkip / aptFabSerie retirées. */
-function aptFabPoints(){ return 0; }   // v2.04 (K117) : l'Apprentissage (+1 point) est remplacé par l'Entretien (usure.js, dureeViePerso)
+// v3.47 : aptFabPoints (0 depuis la v2.04, K117 : l'Apprentissage remplacé par l'Entretien) est retirée ; les points de
+//   formation sont comptés par le serveur (_fab_points, produit par outils/o_fabpoints.js).
 function aptFabMaitre(){ return _apt("ar4"); }           // Maître-artisan : −1 matière première sur le plus gros lot

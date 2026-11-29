@@ -329,7 +329,11 @@ const CLES_SERVEUR = [
      `terrain_cases` (BACKEND_PLAN §50-55) : chaque action passe par sa RPC,
      qui renvoie l'état. Relus par chargerTerrain() (terrain-serveur.js),
      appelée par chargerIntegrite() dans syncApresConnexion(). */
-  "terrain", "maison"
+  "terrain", "maison",
+  /* ⚠ v3.47 (v335, K356) — LA FORMATION. Table `formations` : commencée, oubliée et comptée par le serveur
+     (formation_commencer, formation_abandonner, atelier_fabriquer). Relue par chargerFormation()
+     (formations.js), appelée par chargerTerrain() — sur les mêmes chemins que le terrain. */
+  "formation"
 ];
 /* ⚠ v0.95 — VALEURS DE TRAVAIL, jamais persistées. Ce ne sont pas des données
    serveur au sens de CLES_SERVEUR (certaines sont de simples drapeaux), mais
@@ -561,8 +565,8 @@ async function _sauverMaintenantInterne(){
     // qu'elle a une valeur. La repousser ferait échouer TOUTE la sauvegarde.
     // Seule exception laissée par le trigger : old.faction IS NULL, c'est-à-dire
     // l'attribution initiale — traitée par _premiereFaction() ci-dessous.
-    formation: _nomFormation(),
     mur_public: (etat.murOuvertA==='tous'),
+    // v3.47 (v335, K356) : `formation` n'est plus poussée — la colonne est écrite par le serveur seul.
     /* v0.86 : le secteur est une POSITION, au même titre que pos_x/pos_y.
        C'est lui qui dit au serveur qu'un joueur parti en orbite n'est plus
        dans sa zone de faction (O₂, expéditions) — voir dans_zone_faction. */

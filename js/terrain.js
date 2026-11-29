@@ -230,16 +230,16 @@ function _journalDouble(r){
 async function recolterMine(i){
   if(_refusTerrain()||_refusHS(i)) return;
   const p=etat.terrain.parcelles[i]; const stock=p.stock||0; const rmax=p.max||MINE_MAX;
-  const lot=aptMineLot(aptStructureLot(alea(3,6)));   // Fournaise (ig2) en zone chaude
-  const n=Math.min(lot, stock, placesLibres());
-  if(n<=0){ journal(stock<=0?"Mine épuisée — démolis-la puis reconstruis-en une.":"Sac plein.","alerte"); return; }
-  const gains={}; for(let k=0;k<n;k++){ const m=aptGivriteForcee() ? "givrite" : tirerMatiere(0, aptMoinsCendrite()); gains[m]=(gains[m]||0)+1; }
-  const cristal = aptVeineCristal();                    // Veine de cristal (to4) : hors réserve de la mine ; v2.52 : Sélénite
-  if(cristal) gains[APT_VEINE_ITEM] = (gains[APT_VEINE_ITEM]||0) + 1;
-  const r=await terrainRpc("terrain_miner", { p_plot:i, p_gains:gains });   // tirage borné par le serveur
+  if(stock<=0){ journal("Mine épuisée — démolis-la puis reconstruis-en une.","alerte"); return; }
+  if(placesLibres()<=0){ journal("Sac plein — fais de la place d'abord.","alerte"); return; }
+  /* v3.47 (v335, K357, anti-triche) — LE SERVEUR TIRE : le lot (3 à 6, Surrégime, Fournaise, boisson), chaque
+     minerai (Isolation, Œil du mineur) et la Sélénite de la Veine de cristal (_mine_tirer, copie de l'ancien
+     tirage d'ici). Avant : la page choisissait les minerais et le Cristal, le serveur ne comptait que leur
+     nombre. `p_gains` reste envoyé vide pour les fonctions de la v334 (retour). */
+  const r=await terrainRpc("terrain_miner", { p_plot:i, p_gains:{} });
   if(!r) return;
   const pr=Object.entries(r.ajoutes||{}).filter(([k])=>k!==APT_VEINE_ITEM).reduce((a,[,b])=>a+b,0);
-  if(cristal && (r.ajoutes||{})[APT_VEINE_ITEM]) journal("Veine de cristal : +1 Cristal de Sélénite !","gain");
+  if((r.ajoutes||{})[APT_VEINE_ITEM]) journal("Veine de cristal : +1 Cristal de Sélénite !","gain");
   if(typeof r.xp_total === "number") adopterXpTotal(r.xp_total);   // v2.93 (v295, K267) : +3 XP par le serveur (avant : gagnerXp(3))
   journal(`Mine : +${pr} minerai(s). Réserve : ${r.stock}/${r.max||rmax}.`+(r.sac_plein?" (sac plein)":""),"gain");
   _journalDouble(r);   // v2.51 (K179)
@@ -269,11 +269,11 @@ async function recolterCase(ci){
   if(_refusTerrain()||_refusHS(structSel)) return;
   const p=etat.terrain.parcelles[structSel]; const c=p&&p.cases[ci]; if(!c) return;
   if(c.croissance<PLANT_MAX){ journal("Pas encore mûr.","alerte"); return; }
-  const rr=aptBiodomeRecolte(); const nb=aptStructureLot(alea(rr.min,rr.max));
-  /* ⚠ v0.59 — sac plein : on refuse avant ; « tout ou rien » côté serveur. */
-  if(placesLibres() < nb){ journal(`Sac trop plein pour récolter : il faut ${nb} places (tu en as ${Math.max(0,placesLibres())}).`,"alerte"); return; }
+  /* v3.47 (v335, K357) — le SERVEUR tire la récolte (5 à 9, Verger, Surrégime, boisson) et la range en tout ou
+     rien : sac trop petit, il le dit (« il faut N places »), sans rien débiter. `p_nb` n'est plus lu. */
+  if(placesLibres() < 1){ journal("Sac plein — fais de la place d'abord.","alerte"); return; }
   const nom=plante(c.plante).nom;
-  const res=await terrainRpc("terrain_recolter", { p_plot:structSel, p_idx:ci, p_nb:nb });
+  const res=await terrainRpc("terrain_recolter", { p_plot:structSel, p_idx:ci, p_nb:1 });
   if(!res) return;
   const pr=(res.ajoutes||{})[c.plante]||0;
   if(typeof res.xp_total === "number") adopterXpTotal(res.xp_total);   // v2.93 (v295, K267) : +2 XP par le serveur (avant : gagnerXp(2))
@@ -320,10 +320,9 @@ async function tondreCase(ci){
   const a=animal(c.animal);
   if(c.repas<a.repasAdulte){ journal("Trop jeune — nourris-le encore.","alerte"); return; }
   if(memeJour(c.tonte)){ journal("Déjà tondu aujourd'hui — la remise à zéro est à minuit.","alerte"); return; }
-  const nb=aptStructureLot(alea(2,3)+aptTonteBonus());
-  /* ⚠ v0.59 — sac plein : on refuse avant, sans rien débiter. */
-  if(placesLibres() < nb){ journal(`Sac trop plein pour tondre : il faut ${nb} places (tu en as ${Math.max(0,placesLibres())}).`,"alerte"); return; }
-  const res=await terrainRpc("terrain_tondre", { p_plot:structSel, p_idx:ci, p_nb:nb },
+  /* v3.47 (v335, K357) — le SERVEUR tire la tonte (2 à 3, Cultures vivaces, Surrégime, boisson), en tout ou rien. */
+  if(placesLibres() < 1){ journal("Sac plein — fais de la place d'abord.","alerte"); return; }
+  const res=await terrainRpc("terrain_tondre", { p_plot:structSel, p_idx:ci, p_nb:1 },
     { refus:{ deja:"Déjà tondu aujourd'hui — la remise à zéro est à minuit." } });
   if(!res) return;
   const pr=(res.ajoutes||{})[a.produit]||0;
@@ -432,7 +431,7 @@ function renderStructActions(p, el){
     }
     el.innerHTML=`<p style="margin:0 0 8px"><b>${plante(c.plante).nom}</b> — croissance ${c.croissance}%</p>`;
     if(c.croissance>=PLANT_MAX) btn("Récolter (5-9)",()=>recolterCase(ci),false,"recolter");
-    else btn(memeJour(c.arrose)?"Arrosé aujourd'hui":"Arroser (+"+(plante(c.plante).croissance + (mousseVoisine(structSel) ? MOUSSE_BONUS : 0))+"%"+(mousseVoisine(structSel)?", Mousse-amie":"")+")",()=>arroserCase(ci), memeJour(c.arrose), "arroser");   // v1.63
+    else btn(memeJour(c.arrose)?"Arrosé aujourd'hui":"Arroser (+"+(Math.round(plante(c.plante).croissance * (_apt("pr2") ? 1.25 : 1)) + (mousseVoisine(structSel) ? MOUSSE_BONUS : 0))+"%"+(mousseVoisine(structSel)?", Mousse-amie":"")+")",()=>arroserCase(ci), memeJour(c.arrose), "arroser");   // v1.63 · v3.47 : + Cultures vivaces (pr2), comme le serveur
     btn("Retirer",()=>retirerCase(ci, "plante"));
   } else {
     if(!c){

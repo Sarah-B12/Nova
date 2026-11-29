@@ -89,7 +89,7 @@ const APT_FACTIONS = {
   rouage: { nom:"Le Rouage — Machines & Récup", noeuds:[
     { id:"ro1", nom:"Réparateur", effet:"Réparer une structure abîmée par le Protocole coûte 30 % de matières en moins (arrondi, au moins 1 de chaque) et 4 % d'énergie au lieu de 5." },   // v2.55 (K189) : était « Mines +30 % de réserve » (doublon de Filon profond)
     /* v1.25 — Recyclage et Chantier INVERSÉS (décision de l'autrice). */
-    { id:"ro3", nom:"Recyclage",  effet:"Démolir rembourse 50 % des crédits/matériaux.", deblocage:true },
+    { id:"ro3", nom:"Recyclage",  effet:"Démolir rembourse la moitié du prix en crédits (pas la Mousse-amie).", deblocage:true },   // v3.47 : terrain_demolir ne rend que des crédits
     { id:"ro2", nom:"Chantier",   effet:"Construire une structure coûte 25 % de crédits en moins ; les attaques du Protocole abîment tes structures 25 % moins." },
     { id:"ro4", nom:"Surrégime",  effet:"Toutes tes structures produisent +50 % (mines, bio-dôme, enclos)." }
   ]},

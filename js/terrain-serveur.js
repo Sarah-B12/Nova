@@ -13,8 +13,12 @@
    ⚠ L'ABANDON (plante 2 j, animal 3 j), l'USURE des drones et le décalage de
      pause sont appliqués par le serveur ; ses messages arrivent par les
      événements (syncEffetsCombat).
-   ⚠ Les TIRAGES (lot de mine, récolte, tonte) restent calculés ici ; le
-     serveur les borne.
+   ⚠ v3.47 (v335, K357) — les TIRAGES (lot de mine et chaque minerai, Sélénite de la
+     Veine de cristal, récolte, tonte, travail des drones) sont faits par le SERVEUR,
+     qui annonce ce qui est entré (`ajoutes`). Avant : calculés ici, et le serveur ne
+     bornait que leur nombre (6 Givrite et un Cristal à chaque coup de pioche).
+   ⚠ v3.47 (K358) — en pause, aucun geste de terrain ; les drones ne travaillent
+     pas et ne s'usent pas.
    =========================================================== */
 
 let _terrainSynchro = false;   // vrai dès la première lecture serveur (garde des drones)
@@ -39,6 +43,7 @@ async function chargerTerrain(){
     if(error){ console.warn("[terrain] lecture :", error.message); return; }
     if(data && data.ok) appliquerTerrainServeur(data);
   }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "terrain-serveur.js#charger"); }
+  if(typeof chargerFormation === "function") chargerFormation();   // v3.47 (v335, K356) : la formation, au serveur
 }
 
 /* Messages des refus propres au terrain. Les refus d'`agir` (énergie, prison,
@@ -67,14 +72,36 @@ const TERRAIN_REFUS = {
   deja:         "Déjà fait aujourd'hui — la remise à zéro est à minuit.",
   marie:        "La maison commune ne se démolit pas pendant le mariage.",          // v1.36
   emmenagement: "Quelqu'un doit emménager dans ta maison : elle ne se démolit pas d'ici là.",   // v2.60 (v274)
-  maison:       "Le logement se démolit depuis le sous-onglet Maison."
+  maison:       "Le logement se démolit depuis le sous-onglet Maison.",
+  pause:        "Tu es en pause : ton terrain t'attend, rien ne s'y fait d'ici ton retour.",            // v3.47 (v335, K358)
+  perime:       "Ce que tu voulais utiliser était périmé : c'est parti à la poubelle. Il en manque maintenant.",   // v3.47 (v335)
+  coffre_loin:  "Ton coffre est chez toi : rejoins ta ville sur la carte pour t'en servir.",              // v3.47 (v335)
+  /* v3.47 — refus qu'une page à jour ne provoque pas (l'écran était en retard sur le serveur) : avant,
+     « Action refusée par le serveur (code) ». */
+  vide:         "Il n'y a rien ici : l'écran n'était pas à jour.",
+  parcelle:     "Cette parcelle ne convient pas : l'écran n'était pas à jour.",
+  parcelle_vide:"Il n'y a rien à réparer ici.",
+  pas_mine:     "Ce n'est pas une mine.",
+  plante:       "Cette plante n'existe pas.",
+  animal:       "Cet animal n'existe pas.",
+  type:         "Ce drone n'existe pas.",
+  type_inconnu: "Cette structure n'existe pas.",
+  occupe:       "Cet emplacement du hangar est déjà occupé.",
+  cible:        "Ce drone ne peut pas servir cette parcelle."
 };
 
 function _terrainRefus(data, propres){
   const err = data && data.err;
+  // v3.47 (v335) : des lots périmés viennent de quitter le sac (ou le coffre) : on relit les stocks.
+  if(err === "perime" && typeof chargerStocksServeur === "function") chargerStocksServeur().then(()=>{ if(typeof afficher === "function") afficher(); });
   if(err === "energie")        journal("Pas assez d'énergie. Attends (+10 %/h) ou monte de niveau.","alerte");
   else if(err === "prison")    journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte");
-  else if(err === "sac_plein") journal("Sac plein — fais de la place d'abord.","alerte");
+  else if(err === "sac_plein"){
+    // v3.47 (v335) : le serveur tire la récolte et la tonte ; il dit combien de places il fallait.
+    if(typeof data.requis === "number" && data.requis > 1)
+      journal(`Sac trop plein : il faut ${data.requis} places (tu en as ${Math.max(0, data.disponible|0)}).`,"alerte");
+    else journal("Sac plein — fais de la place d'abord.","alerte");
+  }
   else if(err === "manque"){
     const it = (typeof item === "function") ? item(data.item) : null;
     journal(`Il te manque : ${it ? it.nom : (data.item || "un objet")}.`,"alerte");

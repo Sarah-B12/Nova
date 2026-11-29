@@ -232,17 +232,51 @@ function vueFormations(){
   }
   return wrap;
 }
-function commencerFormation(cle){
-  const fo = FORMATIONS[cle];
-  etat.formation = { cle, points:0, debutLe:Date.now(), fait:{} };
+/* v3.47 (v335, K356, anti-triche) — LA FORMATION EST AU SERVEUR (table `formations`). Avant : un objet de la
+   sauvegarde que le jeu écrivait, et que l'atelier lisait (une ligne dans la console ouvrait toutes les
+   recettes). Le serveur la commence, l'oublie, et compte les points à chaque fabrication ; etat.formation
+   n'en est que le reflet (CLES_SERVEUR), relu par chargerFormation(). */
+const FORMATION_REFUS = {
+  formation: "Cette formation n'existe pas.",
+  deja:      "Une formation est déjà en cours : abandonne-la d'abord.",
+  aucune:    "Aucune formation en cours.",
+  pause:     "Tu es en pause : rien ne se fait d'ici ton retour."
+};
+function _adopterFormation(f){
+  etat.formation = (f && typeof f === "object" && FORMATIONS[f.cle])
+    ? { cle: f.cle, points: f.points|0, fait: (f.fait && typeof f.fait === "object") ? f.fait : {}, debutLe: f.debutLe || null }
+    : null;
+}
+async function chargerFormation(){
+  if(typeof SERVEUR_DISPO === "undefined" || !SERVEUR_DISPO || !etat || !etat.inscrit) return;
+  try{
+    const { data, error } = await sb.rpc("formation_lire");
+    if(error){ console.warn("[formation] lecture :", error.message); return; }
+    if(data && data.ok){ _adopterFormation(data.formation); if(typeof majCentre === "function") majCentre(); }
+  }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "formations.js#charger"); }
+}
+let _formationEnCours = false;
+async function commencerFormation(cle){
+  const fo = FORMATIONS[cle]; if(!fo || _formationEnCours) return;
+  _formationEnCours = true;
+  let res = null;
+  try{ res = await terrainRpc("formation_commencer", { p_cle: cle }, { refus: FORMATION_REFUS }); }
+  finally { _formationEnCours = false; }
+  if(!res) return;
+  _adopterFormation(res.formation);
   formationApercu = null;
   journal(`Formation commencée : ${fo.nom}.`,"gain");
   apresAction(); majCentre();
 }
 async function abandonnerFormation(){
-  if(!etat.formation) return;
+  if(!etat.formation || _formationEnCours) return;
   if(!await confirmerJoli("Abandonner la formation", "Abandonner ta formation ? Tu oublieras TOUT ce que tu as fait depuis son début (points remis à zéro). Tu pourras ensuite en choisir une autre depuis le début.", "Abandonner", true)) return;
-  etat.formation = null; formationApercu = null;
+  _formationEnCours = true;
+  let res = null;
+  try{ res = await terrainRpc("formation_abandonner", {}, { refus: FORMATION_REFUS }); }
+  finally { _formationEnCours = false; }
+  if(!res){ chargerFormation(); return; }   // « aucune » : la page se range à ce que sait le serveur
+  _adopterFormation(null); formationApercu = null;
   journal("Formation abandonnée — progression oubliée.","alerte");
   apresAction(); majCentre();
 }
@@ -481,6 +515,8 @@ const FAB_REFUS = {
   formation:   "Aucune formation en cours : choisis-en une au Centre → Formations.",
   recette:     "Cette recette n'existe pas dans ta formation.",
   verrouillee: "Recette encore verrouillée.",
+  perime:      "Un ingrédient était périmé : il a été jeté. Il en manque maintenant.",   // v3.47 (v335)
+  pause:       "Tu es en pause : rien ne se fabrique d'ici ton retour.",
   permis:      "Assemblage de vaisseau verrouillé : permis de vaisseau requis."
 };
 async function fabriquer(seuil){
@@ -518,24 +554,23 @@ async function fabriquer(seuil){
      et la Récup d'atelier (20 %), consomme et range d'un seul geste (tout ou rien), et crédite l'XP
      d'atelier en base. Avant : agir() avec les ingrédients ET l'objet annoncés par le jeu — un client
      modifié recevait n'importe quel objet. Les contrôles ci-dessus ne servent plus qu'à répondre vite.
-     Les points de formation restent comptés ici (K261). */
+     v3.47 (v335, K356) : les points de formation sont comptés par le serveur (table `formations`, _fab_points
+     produit par outils/o_fabpoints.js) ; il renvoie la formation à jour, que la page adopte. */
   if(_fabEnCours) return;
   _fabEnCours = true;
   let res = null;
   try{
-    if(typeof sauverMaintenant === "function") await sauverMaintenant();   // le serveur lit la formation sauvée
     res = await terrainRpc("atelier_fabriquer", { p_plot: structSel, p_seuil: seuil }, { refus: FAB_REFUS });
   } finally { _fabEnCours = false; }
   if(!res) return;
   const bonus2 = !!res.serie;
   const rendu = res.recup ? (item(res.recup) ? item(res.recup).nom : res.recup) : null;
 
-  const gagne = Math.min(ptsFab(nom) + aptFabPoints(), CAP_RECETTE - (f.fait[seuil]||0));
-  if(gagne > 0){ f.fait[seuil] = (f.fait[seuil]||0) + gagne; f.points += gagne; }
+  const gagne = res.points|0;                       // v3.47 (v335, K356) : comptés par le serveur
+  if(res.formation !== undefined) _adopterFormation(res.formation);
   const xpA = res.xp|0;   // v2.49 (K173) : les gros objets rapportent de l'XP — v2.88 : créditée par le serveur
   journal(`Fabriqué : ${nom}${bonus2?" ×2 (série)":""}.` + (rendu?` Récup : +1 ${rendu}.`:"") + (gagne > 0 ? ` +${gagne} pt${gagne>1?"s":""} de formation.` : " (recette épuisée, +0 pt)") + (xpA > 0 ? ` +${xpA} XP.` : ""), "gain");
   if(typeof res.xp_total === "number" && typeof adopterXpTotal === "function") adopterXpTotal(res.xp_total);   // après la ligne : un « Niveau N atteint » vient ensuite
-  if(typeof sauverMaintenant === "function") sauverMaintenant();   // les points de formation partent tout de suite
   /* v1.86 — retour de l'autrice : la liste remontait tout en haut après chaque
      fabrication (on enchaîne vingt lingots de Givrite tout en bas). On note le
      défilement des conteneurs AVANT le redessin et on le rend APRÈS. */

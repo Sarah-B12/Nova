@@ -103,9 +103,10 @@ function renderHangar(corps){
       part à chaque afficher()) : mêmes conditions que le serveur (hangar et
       cible pas à l'arrêt, cible du bon type, pas déjà passé ni déjà
       excusé aujourd'hui) ;
-   2. tirer les lots (récolte, tonte) pour chaque case des cibles — le
-      serveur les borne ;
-   3. mettre au journal les messages renvoyés.
+   2. mettre au journal les messages renvoyés.
+   v3.47 (v335, K357) : les lots (récolte, tonte) sont tirés par le SERVEUR (avant :
+   ici, et bornés là-bas). K358 : en pause, il répond `gele` sans rien faire —
+   les drones ne travaillent pas et ne s'usent pas ; on attend sans message.
    ⚠ `_dronesOccupe` : deux passages ne doivent pas se chevaucher.
    ⚠ `_terrainSynchro` : pas avant la première lecture du terrain serveur. */
 let _dronesOccupe = false;
@@ -122,18 +123,6 @@ function _dronesAFaire(){
       return !!c && !hs(dr.cible) && c.type === cibleTypeDrone(dr.type);
     }));
 }
-function _dronesTirages(){
-  const t = {};
-  etat.terrain.parcelles.forEach((p, i) => {
-    if(!p || !Array.isArray(p.cases)) return;
-    p.cases.forEach((c, ci) => {
-      if(!c) return;
-      if(p.type==="biodome"){ const r = aptBiodomeRecolte(); t[`${i}:${ci}`] = aptStructureLot(alea(r.min, r.max)); }
-      else if(p.type==="enclos") t[`${i}:${ci}`] = aptStructureLot(alea(2,3) + aptTonteBonus());
-    });
-  });
-  return t;
-}
 
 async function majDrones(){
   if(_dronesOccupe) return;
@@ -147,12 +136,13 @@ async function majDrones(){
   if(typeof sb === "undefined" || !sb) return;
   _dronesOccupe = true;
   try{
-    const { data, error } = await sb.rpc("terrain_drones", { p_tirages: _dronesTirages() });
+    const { data, error } = await sb.rpc("terrain_drones", { p_tirages: {} });   // v3.47 : tirés par le serveur
     if(error || !data || !data.ok){
       console.warn("[drone] terrain_drones :", error ? error.message : data);
       _droneProchain = Date.now() + 5 * 60 * 1000;   // on ne martèle pas le serveur
       return;
     }
+    if(data.gele) _droneProchain = Date.now() + 10 * 60 * 1000;   // v3.47 (K358) : en pause, on attend sans rien dire
     if(data.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(data.etat);
     if(data.terrain && typeof appliquerTerrainServeur === "function") appliquerTerrainServeur(data.terrain);
     (data.messages || []).forEach(m => journal(m.texte, m.cat || "gain"));

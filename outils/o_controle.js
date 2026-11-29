@@ -212,16 +212,20 @@ else manquants.forEach(n => ko(n + "()  appelée en " + appels[n].slice(0, 5).jo
    À croiser avec la requête (b') du BACKEND_PLAN §0.
    ⚠ Les appels DYNAMIQUES (nom dans une variable) échappent à ce relevé :
      gouvernement.js (placer_defense / retirer_defense / detruire_reserve)
-     et dev-console.js (pause_entrer / pause_sortir). */
+     et bouture_rendre / transat_rendre (missions). */
 titre("5. RPC appelées par le client (à croiser avec pg_proc)");
 const rpcs = new Set();
 for(const f of fichiers){
-  const re = /rpc\(\s*["'`]([a-z0-9_]+)["'`]/g;
+  // v3.47 : aussi les ENVELOPPES (terrainRpc, rpcAvecSolde, _uRpc, _coqueRpc, _missionAppel, soinServeur, refaire…) :
+  //   avant, seul `rpc(` était vu, et 84 fonctions appelées par une enveloppe manquaient au relevé (et à l'annexe A
+  //   de RESTAURATION). `_appAppel` et `patrouilleNeutraliseeServeur` prennent autre chose qu'un nom de fonction.
+  const re = /\b([A-Za-z_]*(?:Rpc|rpc|Appel|Serveur)|refaire|rpcAvecSolde)\(\s*["'`]([a-z0-9_]+)["'`]/g;
+  const PAS_RPC = new Set(["_appAppel", "patrouilleNeutraliseeServeur"]);
   let m;
-  while((m = re.exec(sources[f]))) rpcs.add(m[1]);
+  while((m = re.exec(sources[f]))) if(!PAS_RPC.has(m[1])) rpcs.add(m[2]);
 }
 console.log("  " + [...rpcs].sort().join(" "));
-console.log("  (" + rpcs.size + " noms littéraux + 5 dynamiques)");
+console.log("  (" + rpcs.size + " noms littéraux + 5 dynamiques : placer_defense, retirer_defense, detruire_reserve, bouture_rendre, transat_rendre)");
 
 /* ---------- 6. Chemins absolus (Cloudflare est sensible à la casse) ---------- */
 titre("6. Chemins absolus dans les sources");

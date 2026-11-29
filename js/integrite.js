@@ -111,6 +111,7 @@ async function reparerStructure(plot){
     else if(err==="manque")  journal(`Il te manque : ${(data.item && typeof item==="function") ? item(data.item).nom : "une matière"}.`,"alerte");
     else if(err==="intacte") journal("Cette structure est déjà intacte.","alerte");
     else if(err==="chez_soi") journal("Ton terrain est dans ta ville : rejoins-la sur la carte pour t'en occuper.","alerte");   // v3.05 (v307, K275)
+    else if(typeof _terrainRefus === "function") _terrainRefus(data);   // v3.47 (v335) : pause, périmé, prison, mort… (terrain-serveur.js)
     else journal(`Réparation refusée par le serveur (${err||"réponse vide"}).`,"alerte");
     return;
   }

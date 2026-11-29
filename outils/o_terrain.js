@@ -47,15 +47,15 @@
   await demolir(5);
   r.demolirMine = { p5: etat.terrain.parcelles[5], msg: journ.slice(-1)[0], credits: etat.credits };
 
-  // 5. Miner : tirage client (≤ 6 sans aptitude), réserve lue dans la réponse.
+  // 5. Miner : v3.47 (v335, K357) — le SERVEUR tire ; la page n'envoie rien (p_gains vide) et dit ce qui est entré.
   appels.length = 0;
-  rep.terrain_miner = (a) => { const n = Object.values(a.p_gains).reduce((x, y) => x + y, 0);
-    return { data: { ok: true, ajoutes: a.p_gains, stock: 200 - n, max: 500,
+  rep.terrain_miner = (a) => { const g = { cendrite: 3, voltane: 2, silite: 1 }, n = 6;
+    return { data: { ok: true, ajoutes: g, stock: 200 - n, max: 500,
       terrain: T(Object.assign(base(), { 1: { type: "mine", stock: 200 - n, max: 500 } })) }, error: null }; };
   await recolterMine(1);
   const m = appels.find(a => a.nom === "terrain_miner");
-  const tot = m ? Object.values(m.args.p_gains).reduce((x, y) => x + y, 0) : 0;
-  r.miner = { plot: m && m.args.p_plot, total: tot, borne: tot >= 1 && tot <= 6, stock: etat.terrain.parcelles[1].stock, msg: journ.slice(-1)[0] };
+  const envoye = m ? Object.keys(m.args.p_gains || {}).length : -1;
+  r.miner = { plot: m && m.args.p_plot, envoye, stock: etat.terrain.parcelles[1].stock, msg: journ.slice(-1)[0] };   // envoye 0 ; « +6 minerai(s) »
 
   // 6. Refus serveur : message propre à l'action.
   etat.terrain.parcelles[4] = { type: "biodome", cases: [{ plante: "sylve", croissance: 40, arrose: 0, soin: Date.now() }, null, null, null] };
@@ -92,7 +92,7 @@
   await majDrones();
   const d1 = appels.filter(a => a.nom === "terrain_drones");
   await majDrones();                                   // même jour : plus rien à faire → aucun appel
-  r.drones = { appels: d1.length, cles: d1[0] && Object.keys(d1[0].args.p_tirages).sort(),
+  r.drones = { appels: d1.length, cles: d1[0] && Object.keys(d1[0].args.p_tirages).sort(),   // v3.47 : [] (le serveur tire)
                apresDeuxieme: appels.filter(a => a.nom === "terrain_drones").length, msg: journ.find(t => t.startsWith("Drone de récolte")) };
   // Niveau : dit une fois, pas de nouvel essai immédiat.
   etat.terrain.parcelles[3].drones[0].maj = 0; _droneProchain = 0; appels.length = 0;
