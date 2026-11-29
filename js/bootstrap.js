@@ -225,6 +225,8 @@ async function syncApresConnexion(){
   /* v3.03 (v305, K273) — une rencontre de sonde en attente revient (et un duel laissé en plan
      compte comme perdu). Fenêtre rouverte : pas de secours par-dessous (repris à sa fin). */
   if(typeof sondeReprendre==="function" && await sondeReprendre()) return;
+  /* v3.48 (v337, K360) — une patrouille du Protocole en attente revient elle aussi. */
+  if(typeof patrouilleReprendre==="function" && await patrouilleReprendre()) return;
   if(typeof secoursOrbite==="function") secoursOrbite();
 }
 /* ⚠ v0.95 — plus de `setTimeout(syncApresConnexion, 1200)` : `demarrer()` l'appelle

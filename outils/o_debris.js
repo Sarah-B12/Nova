@@ -1,4 +1,6 @@
 // v1.31 — chutes de débris : panneau, visière, fouille, patrouilles (node o_banc.js .. debris)
+// ⚠ v3.48 (v337, K360) : PÉRIMÉ pour la patrouille des débris — tirée par le serveur (_patrouille_tirer, _debris_patrouille_ici) ;
+//   tenterPatrouille n'existe plus. Le reste (sonder, fouiller) est couvert par o_v347. Gardé pour l'historique.
 (async function(){
   const r = {}; const dort = ms => new Promise(x => setTimeout(x, ms));
   const appels = []; let rep = {};

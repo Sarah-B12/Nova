@@ -126,7 +126,9 @@ const VAISSEAU_REFUS = {
   manque:    "Ce vaisseau n'est plus dans ton sac.",
   type:      "Ce n'est pas un vaisseau.",
   aucun:     "Aucun vaisseau équipé.",
-  prison:    "Tu es en prison — impossible d'agir jusqu'à ta libération."
+  prison:    "Tu es en prison — impossible d'agir jusqu'à ta libération.",
+  pause:     "Personnage en pause.",                                       // v3.48 (v337)
+  perime:    "Ce vaisseau avait fait son temps : il est tombé en poussière."
 };
 let _vaisseauEnCours = false;
 async function _vaisseauRpc(nom, args){
@@ -323,7 +325,9 @@ const COQUE_REFUS = {
   pas_cloue: "La coque n'est pas hors service.",
   secteur:   "Tu n'es ni dans l'espace ni sur une planète.",
   prison:    "Tu es en prison — impossible d'agir jusqu'à ta libération.",
-  objet:     "Ce n'est pas un kit de réparation."
+  objet:     "Ce n'est pas un kit de réparation.",
+  pause:     "Personnage en pause.",                                       // v3.48 (v337)
+  perime:    "Ce kit était périmé : il est parti à la poubelle."
 };
 /* Un appel qui touche la coque : refus dits, sac et énergie appliqués, coque adoptée.
    avecSolde : rpcAvecSolde (crédits en attente poussés d'abord, solde renvoyé appliqué). */
@@ -361,13 +365,15 @@ function annoncerCoqueServeur(d, raison){
   _annoncerCoque(id, avant, raison);
 }
 /* Dégâts encore tirés par le jeu : la raison affichée → la raison connue du serveur. */
-const COQUE_RAISONS = { "tir de sonde":"sonde", "éclats d'astéroïde":"asteroide", "sortie d'atmosphère":"choc" };
+/* v3.48 (v337) : plus de « tir de sonde » (les sondes sont tirées par le serveur depuis v305) ; éclats et choc ne descendent
+   jamais sous 1 PV, au serveur comme ici (avant : un choc répété clouait le vaisseau et le remorquage servait de taxi). */
+const COQUE_RAISONS = { "éclats d'astéroïde":"asteroide", "sortie d'atmosphère":"choc" };
 /* Abîme la coque équipée. Prévient au franchissement des deux seuils, et
    seulement là : un message à chaque éraflure deviendrait du bruit. */
 function abimerVaisseau(n, raison){
   const id = etat.vaisseau; if(!id || !(n > 0)) return;
   const avant = pvVaisseau(id);
-  _poserPv(id, avant - n);
+  _poserPv(id, COQUE_RAISONS[raison] ? Math.max(Math.min(avant, 1), avant - n) : avant - n);
   if(COQUE_RAISONS[raison]) _coqueRpc("coque_abimer", { p_points:Math.round(n), p_raison:COQUE_RAISONS[raison] }, false, true);
   _annoncerCoque(id, avant, raison);
   if(typeof sauvegarder==="function") sauvegarder();
@@ -446,6 +452,7 @@ async function ravitailler(){
   if(!d.ok){
     if(d.err === "plein") journal("Réservoir plein.","alerte");
     else if(d.err === "manque") journal(`Il te faut du ${item(v.carb).nom} dans ton sac ou ta soute.`,"alerte");
+    else if(d.err === "perime") journal(`Tes bidons de ${item(v.carb).nom} étaient périmés : ils sont partis à la poubelle.`,"alerte");   // v3.48 (v337)
     else if(typeof _refusEspace === "function") _refusEspace(d);
     return false;
   }

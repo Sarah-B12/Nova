@@ -163,7 +163,10 @@ async function hackerProtocoleDepuisCarte(){
     const L=hpLecture(res.info, res.valeur);
     journal(`${L.titre}${L.chiffre?` (${L.chiffre})`:""} — ${L.phrase} À transmettre au Stratège.`,"gain");
   }
-  else{ journal("Hack du Protocole raté ! Une patrouille rôde…","alerte"); if(Math.random()<0.7 && typeof ouvrirPatrouille==="function") ouvrirPatrouille(); }
+  else{   // v3.48 (v337, K360) : la patrouille (70 %) est tirée par le serveur (hacker_protocole → `patrouille`)
+    journal(res.patrouille ? "Hack du Protocole raté ! Une patrouille t'a repéré…" : "Hack du Protocole raté ! Une patrouille rôde, mais elle ne t'a pas vu.","alerte");
+    if(res.patrouille && typeof ouvrirPatrouille==="function") ouvrirPatrouille();
+  }
 }
 function _hpInfoNom(i){ return {defense:"Défense",menace:"Offensive",cible:"Cible probable",puissance:"Puissance"}[i]||i; }   // v1.46 : plus forcément « du jour »
 

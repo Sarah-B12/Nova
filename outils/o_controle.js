@@ -292,7 +292,15 @@ const ORPHELINS_ASSUMES = {
   SONDE_DERIVE:           "référence du barème serveur (sonde_deriver, v305 : 35 % + Int ÷ 300, 90 % au plus), lue par o_sondesrv",
   // v2.96 (v298, K270) : la prison de l'espion raté est tirée par le serveur (espionner).
   espionRisquePrison:     "référence de la formule serveur (espionner, v298), lue par o_v251",
-  espionDureePrison:      "référence de la formule serveur (espionner, v298)"
+  espionDureePrison:      "référence de la formule serveur (espionner, v298)",
+  // v3.48 (v337, K360) : les patrouilles du Protocole sont tirées et réglées par le serveur (patrouille_agir) ; ces formules
+  //   restent la RÉFÉRENCE de _patrouille_cfg / _patrouille_combat / _patrouille_chances, exécutées par o_patrsrv.
+  resoudreCombat:         "référence du combat serveur (_patrouille_combat, v337), exécutée par o_patrsrv",
+  chancePatrouille:       "référence de la chance de rencontre serveur (_patrouille_chance, v337), exécutée par o_patrsrv",
+  patrouilleFaufiler:     "référence de la chance serveur de se faufiler (_patrouille_chances, v337), lue par o_patrsrv",
+  chanceHack:             "référence de la chance serveur de pirater une patrouille ou de brouiller une sonde (v305, v337), lue par o_patrsrv et o_sondesrv",
+  patrouilleMefianceHack: "référence de la méfiance serveur (_patrouille_chances, v337), exécutée par o_patrsrv",
+  XP_PATROUILLE_HACK:     "référence de l'XP serveur d'un piratage de patrouille (patrouille_agir, v337), lue par o_patrsrv"
 };
 const toutPropre = Object.values(propre).join("\n") + "\n" + html;
 let orph = 0;

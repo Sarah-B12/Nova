@@ -360,7 +360,8 @@ async function voyagerBraise(x, y){
      La Braise et Le Suaire restent sans patrouille le reste du temps. */
   if(typeof debrisApresDeplacement==="function") debrisApresDeplacement();
   if(typeof missionsApresPas==="function") missionsApresPas();   // v1.65 : relevé de l'entrepôt (H49)
-  if(typeof debrisPatrouilleIci==="function" && debrisPatrouilleIci() && typeof tenterPatrouille==="function") tenterPatrouille();
+  // v3.48 (v337, K360) : la patrouille (carte des débris seulement) est tirée par le serveur à l'arrivée.
+  if(r.patrouille && typeof ouvrirPatrouille==="function") ouvrirPatrouille();
 }
 
 /* v2.99 (v301) — l'appel au serveur, et ce qu'il renvoie appliqué comme agirServeur le fait

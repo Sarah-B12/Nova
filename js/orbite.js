@@ -180,7 +180,9 @@ async function _payerSaut(quoi, cout, vers){
     journal(`${quoi} impossible : il faut ${c.litres} L, tu en as ${Math.round(cuve)}. Fais le plein (${item(c.carb)?item(c.carb).nom:"carburant"}).`,"alerte","voyage");
     return false;
   }
-  const d = vers ? await _espaceRpc("carte_changer", { p_vers: vers }) : await _espaceRpc("saut_payer", { p_type: c.type || "saut" });
+  /* v3.48 (v337) : toujours avec une destination (carte_changer) ; saut_payer est fermée au joueur (interne). */
+  if(!vers){ journal("Saut impossible sans destination.","alerte"); return false; }
+  const d = await _espaceRpc("carte_changer", { p_vers: vers });
   if(!d) return false;
   if(!d.ok){
     if(d.err === "carburant") journal(`${quoi} impossible : il faut ${d.litres|0} L, tu en as ${Math.round(Number(d.carburant)||0)}. Fais le plein (${item(c.carb)?item(c.carb).nom:"carburant"}).`,"alerte","voyage");
@@ -229,6 +231,9 @@ function _refusEspace(d){
   const err = d && d.err;
   if(err === "energie") journal(`Trop peu d'énergie${d.cout ? ` : il t'en faut ${d.cout} %` : ""}.`,"alerte");
   else if(err === "prison") journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte");
+  else if(err === "pause") journal("Personnage en pause.","alerte");   // v3.48 (v337)
+  else if(err === "patrouille"){ journal("Une patrouille du Protocole te barre la route : règle d'abord la rencontre.","alerte"); if(typeof ouvrirPatrouille === "function") ouvrirPatrouille(); }
+  else if(err === "perime") journal("Ce bidon était périmé : il est parti à la poubelle.","alerte");
   else if(err === "mort"){ if(typeof ouvrirCouloirMort === "function") ouvrirCouloirMort(); }
   else if(err === "aucun") journal("Aucun vaisseau équipé.","alerte");
   else if(err === "cloue") journal("Coque hors service : ton vaisseau ne décolle pas. Fais-le réparer.","alerte");
@@ -545,6 +550,7 @@ function gravierRestants(){
 /* v2.89 (v291) — refus de `gravier_miner`. */
 let _gravierEnCours = false;
 const GRAVIER_REFUS = {
+  pause:     "Personnage en pause.",   // v3.48 (v337)
   lieu:      "Il faut être au Gravier pour ça.",
   vaisseau:  "Il te faut un vaisseau pour travailler ici.",
   cloue:     "Coque hors service : impossible de manœuvrer dans les cailloux.",
@@ -705,6 +711,7 @@ function vaisseauSansRetour(){
   return (etat.credits||0) < cout;                         // il ne peut pas non plus l'acheter
 }
 
+let _secoursSacDit = false;   // v3.48 (v337) : « équipe le vaisseau de ton sac », une fois par séance
 async function secoursOrbite(){
   /* v1.56 — retour de l'autrice : posée sur Le Suaire, son vaisseau a PÉRIMÉ, et
      « Aucun vaisseau équipé » la bloquait au sol sans recours. Le secours vaut
@@ -751,8 +758,20 @@ async function secoursOrbite(){
      faut appeler. */
   /* _coqueRpc : crédits poussés d'abord, solde repris, et la coque d'une sauvegarde partie
      pendant l'appel n'écrase pas celle rendue ici. Silencieux : null si refus ou pas de réponse. */
-  const d = (typeof _coqueRpc === "function") ? await _coqueRpc("secours_orbite", {}, true, true) : null;
+  /* v3.48 (v337, K361 C) — appelé directement : un refus « vaisseau_sac » (un vaisseau utilisable attend dans le sac)
+     doit être dit, une fois par séance ; les autres refus restent silencieux (rien à faire, pause, prison…). */
+  if(typeof _coqueSeq !== "undefined") _coqueSeq++;
+  let d = null;
+  try{ const r = await rpcAvecSolde("secours_orbite", {}, "solde"); if(r && r.error) throw new Error(r.error.message); d = r && r.data; }
+  catch(e){ if(typeof _catchLog === "function") _catchLog(e, "orbite.js#secours"); d = null; }
+  if(typeof _coqueSeq !== "undefined") _coqueSeq++;
+  if(d && !d.ok && d.err === "vaisseau_sac" && !_secoursSacDit){
+    _secoursSacDit = true;
+    const it = (typeof item === "function") ? item(d.item) : null;
+    journal(`Pas de secours tant qu'un vaisseau t'attend dans ton sac : équipe ${it ? it.nom : "ton vaisseau"} (onglet Vaisseau) pour repartir par tes propres moyens.`,"alerte","voyage");
+  }
   if(!d || !d.ok) return false;                            // le serveur ne voit pas de secours à faire (ou ne répond pas)
+  if(d.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(d.etat);
   cloue = d.cas === "cloue"; aSec = d.cas === "sec";
   if(cloue && typeof adopterCoque === "function") adopterCoque(d);
   const p25    = !!d.palier;

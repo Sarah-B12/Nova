@@ -223,6 +223,8 @@ async function secoursSol(){
     if(d.err === "pas_bloque") journal("Tu n'es pas bloqué : tu peux encore rejoindre ta cité.","alerte");
     else if(d.err === "o2_sac") journal("Tu as encore de quoi respirer dans ton sac : utilise-le d'abord.","alerte");
     else if(d.err === "prison") journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte");
+    else if(d.err === "pause") journal("Personnage en pause.","alerte");   // v3.48 (v337)
+    else if(d.err === "patrouille"){ journal("Une patrouille du Protocole te barre la route : règle d'abord la rencontre.","alerte"); if(typeof ouvrirPatrouille === "function") ouvrirPatrouille(); }
     else if(d.err === "mort"){ if(typeof ouvrirCouloirMort === "function") ouvrirCouloirMort(); }
     else journal(`Appel de détresse refusé par le serveur (${d.err || "réponse vide"}).`,"alerte");
     _refusO2 = false; if(typeof majCarte==="function") majCarte();
@@ -484,9 +486,8 @@ async function voyager(x, y){
   apresAction();
   if(typeof queteArrivee==="function") queteArrivee();
   if(typeof debrisApresDeplacement==="function") debrisApresDeplacement();   // v1.31 : visière (chaud/froid)
-  /* La position est déjà en base (deplacer l'écrit) : la patrouille n'attend plus la
-     sauvegarde (v0.58 : agir lit la position pour l'O₂). */
-  if(dOpen>0 && typeof tenterPatrouille==="function") tenterPatrouille();
+  /* v3.48 (v337, K360) : la patrouille est tirée par le serveur à l'arrivée (réponse `patrouille`). */
+  if(r.patrouille && typeof ouvrirPatrouille==="function") ouvrirPatrouille();
 }
 
 /* v2.98 (v300) — l'appel au serveur, et ce qu'il renvoie appliqué comme agirServeur le fait
@@ -527,6 +528,7 @@ function _refusDeplacement(r){
   else if(err === "mort"){ if(typeof ouvrirCouloirMort === "function") ouvrirCouloirMort(); }
   else if(err === "court") return;                 // trop court (< 6 u) : rien, comme avant
   else if(err === "secteur") journal("Tu n'es pas sur Silène : cette carte ne te concerne pas pour l'instant.","alerte");
+  else if(err === "patrouille"){ journal("Une patrouille du Protocole te barre la route : règle d'abord la rencontre.","alerte"); if(typeof ouvrirPatrouille === "function") ouvrirPatrouille(); }   // v3.48 (v337)
   else if(err === "non_connecte"){ if(typeof alerteSessionPerdue === "function") alerteSessionPerdue(); else journal("Session expirée — recharge la page.","alerte"); }
   else { journal(`Déplacement refusé par le serveur (${err || "réponse vide"}).`,"alerte"); console.warn("[deplacer] refus :", r); }
 }

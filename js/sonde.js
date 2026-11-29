@@ -200,6 +200,7 @@ async function sondeCombat(){
     if(err === "pas_de_sonde"){ journal(SONDE_PARTIE, ""); _sondeFin(); return; }   // v3.03 (v305)
     if(err === "energie") journal("Pas assez d'énergie. Attends (+10 %/h) ou monte de niveau.","alerte");
     else if(err === "prison") journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte");
+    else if(err === "pause") journal("Personnage en pause.","alerte");   // v3.48 (v337) : la rencontre attend
     else journal("Le serveur n'a pas répondu — réessaie.","alerte");
     ouvrirSonde(); return;
   }
@@ -221,6 +222,8 @@ async function _sondeGagne(){
   if(d && typeof d.xp_total === "number" && typeof adopterXpTotal === "function") adopterXpTotal(d.xp_total);
   if(d && d.err === "pas_de_duel"){   // v2.89 (v291) : duel non engagé au serveur (ou trop vieux)
     journal("La sonde se disloque. Le duel n'a pas été enregistré : ni crédit ni XP.","alerte","combat");
+  } else if(d && (d.err === "pause" || d.err === "mort")){   // v3.48 (v337)
+    journal("La sonde se disloque. Ton personnage n'est plus en état d'en profiter : ni crédit ni XP.","alerte","combat");
   } else if(!d || !d.ok){
     journal("La sonde se disloque. Le serveur n'a pas répondu : ni crédit ni XP.","alerte","combat");
   } else if(d.gain > 0){
@@ -290,6 +293,8 @@ async function sondeDeriver(){
   if(!d){ journal("Le serveur n'a pas répondu — la sonde attend toujours.","alerte"); ouvrirSonde(); return; }
   if(!d.ok){
     if(d.err === "pas_de_sonde"){ journal(SONDE_PARTIE, ""); _sondeFin(); }
+    else if(d.err === "pause"){ journal("Personnage en pause.","alerte"); ouvrirSonde(); }   // v3.48 (v337)
+    else if(d.err === "prison") journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte");
     else if(d.err !== "mort"){ journal(`Refusé par le serveur (${d.err || "réponse vide"}).`,"alerte"); ouvrirSonde(); }
     return;
   }
@@ -318,6 +323,8 @@ async function sondeBrouiller(){
   if(!d.ok){
     if(d.err === "pas_de_sonde"){ journal(SONDE_PARTIE, ""); _sondeFin(); }
     else if(d.err === "materiel"){ journal("Il te faut un Ordinateur de hacking équipé pour brouiller son scanner.","alerte"); ouvrirSonde(); }
+    else if(d.err === "pause"){ journal("Personnage en pause.","alerte"); ouvrirSonde(); }   // v3.48 (v337)
+    else if(d.err === "prison") journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte");
     else if(d.err !== "mort"){ journal(`Refusé par le serveur (${d.err || "réponse vide"}).`,"alerte"); ouvrirSonde(); }
     return;
   }

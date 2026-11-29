@@ -1,8 +1,8 @@
 /* ===========================================================
    ACTIONS — Actions du joueur : repos, exploration, achats, usage, amélioration.
    Le combat n'est plus une « chasse » : il se déclenche via les patrouilles du
-   Protocole pendant les déplacements (voir patrouille.js). resoudreCombat() est
-   le moteur partagé, appelé par les choix de la fenêtre de patrouille.
+   Protocole pendant les déplacements (voir patrouille.js). v3.48 (v337) : réglé par
+   le serveur ; resoudreCombat() reste ici comme RÉFÉRENCE de ses formules.
    =========================================================== */
 /* ---------- Actions ---------- */
 async function reposer(){
@@ -34,7 +34,8 @@ const SOIN_REFUS = {
   deja:   "Tu t'es déjà reposé aujourd'hui — la remise à zéro est à minuit.",
   pause:  "Personnage en pause.",
   prison: "Tu es en prison — impossible d'agir jusqu'à ta libération.",
-  item:   "Cet objet ne soigne pas."
+  item:   "Cet objet ne soigne pas.",
+  perime: "Cet objet était périmé : il est parti à la poubelle."   // v3.48 (v337)
 };
 async function soinServeur(nom, args, muet){
   let d = null;
@@ -69,67 +70,41 @@ function explorer(){
   if(d<0.55){ const g=aptButinExplore(alea(10,25)+bonusCredits()); etat.credits+=g; journal(`Cache trouvée : +${g} ₡.`,"gain"); apresAction(); }
   else { const g=aptButinExplore(alea(4,10)+bonusCredits()); etat.credits+=g; const mid=tirerMatiere(); let v=alea(1,2); const dbl=Math.random()<chanceDouble(); if(dbl) v*=2; const pris=ajouterAuSac(mid,v); const nm=item(mid).nom; journal(`Ferraille récupérée : +${g} ₡${pris?`, +${pris} ${nm}`:""}${dbl&&pris>0?" (récup ×2)":""}.`+(pris<v?" (sac plein)":""),"gain"); apresAction(); }
 }
-/* ---------- Combat (moteur partagé — patrouilles du Protocole) ----------
-   opts.embuscade : la patrouille frappe la première → chance de victoire réduite,
-   pas d'esquive, dégâts majorés. */
-async function resoudreCombat(opts){
+/* ---------- Combat contre une patrouille — RÉFÉRENCE (v3.48, v337, K360) ----------
+   ⚠ Le combat est réglé par le SERVEUR (patrouille_agir → _patrouille_combat), avec ces formules recopiées et
+   comparées sur 600 cas (node outils/o_banc.js . patrsrv, qui exécute CETTE fonction, les tirages donnés). Elle ne
+   touche plus à rien : elle rend l'issue. Changer un chiffre ici = changer aussi _patrouille_cfg / _patrouille_combat.
+   opts.embuscade : la patrouille frappe la première → chance de victoire réduite, pas d'esquive, dégâts majorés. */
+function resoudreCombat(opts){
   opts = opts || {};
   const F = forceEffective();
-  // Dureté de la patrouille ; les aptitudes de combat (Instinct de combat, Combustion) l'abaissent.
-  // v1.31 : sur la carte des débris, dureté +20 (26-46) et 15 XP (debris.js).
+  // Dureté de la patrouille ; v1.31 : sur la carte des débris, dureté +20 (26-46) et 15 XP (debris.js).
   const _deb = (typeof debrisPatrouilleIci==="function" && debrisPatrouilleIci());
   const R = (typeof registreEffets==="function") ? registreEffets() : { durete:0, butin:1, xp:1 };   // v1.45 : Registre
   const cf = Math.max(0, alea(6,26) + (_deb ? DEBRIS_PATR_DURETE : 0) + R.durete - aptCombatFcReduc()
                          + (typeof patrouilleMefianceDurete==="function" ? patrouilleMefianceDurete() : 0));   // v1.83 : méfiance (au-delà de 5 par jour)
-  /* ⚠ ÉQUILIBRAGE v0.53. Avant : 0,01 + 0,0047×(F−cf), plancher 1 %.
-     Un nouveau joueur (Force 10) contre une patrouille moyenne (cf 16) avait
-     1 % de victoire — pas « difficile », nul — et perdait 53 santé, donc
-     mourait en DEUX défaites. Avec 15 % de rencontre par déplacement, il
-     mourait en explorant. Base relevée à 22 %, plancher à 5 %. */
+  /* ⚠ ÉQUILIBRAGE v0.53 : base 22 %, plancher 5 % (avant : 1 % pour un nouveau joueur). */
   const bonusApt = (typeof aptCombatBonusVictoire==="function" ? aptCombatBonusVictoire() : 0)      // Instinct (tr1) + Combustion (ig3)
                  + (typeof aptCombatBonusProtocole==="function" ? aptCombatBonusProtocole() : 0);   // Fléau du Protocole (tr4)
   let pWin = Math.min(0.95, Math.max(0.05, 0.22 + 0.0042*(F - cf) + bonusApt));
   if(opts.embuscade) pWin = Math.max(0.01, pWin - 0.15);
   if(Math.random() < pWin){
     const xp = Math.round((_deb ? DEBRIS_PATR_XP : ((typeof XP_PATROUILLE==="number") ? XP_PATROUILLE : 10)) * R.xp);
-    /* v2.89 (v291, K262, anti-triche) — le combat se tire ici, le BUTIN au serveur : `patrouille_neutralisee`
-       compte la patrouille (5 par jour de jeu avec butin, piratages compris, v1.83) et tire lui-même les crédits
-       (70–100 + Int ÷ 5, aptitudes, boisson, Registre) et les objets. Avant : crédits ajoutés ici puis poussés
-       par crediter(), objets par agir() — un client modifié choisissait son butin. */
-    gagnerXp(xp);
-    const nb = await patrouilleNeutraliseeServeur("combat");
-    if(nb && nb.butin){
-      const btn = _butinTexte(_butinListe(nb.objets));
-      journal(`Patrouille du Protocole neutralisée : +${nb.credits|0} ₡${btn?`, ${btn}`:""}, +${xp} XP.`,"gain");
-    } else if(nb){
-      journal(`Patrouille du Protocole neutralisée : les patrouilles se méfient de toi, rien à prendre sur celle-ci. +${xp} XP.`,"gain");
-    } else {
-      journal(`Patrouille du Protocole neutralisée. Le serveur n'a pas répondu : aucun butin. +${xp} XP.`,"alerte");
-    }
-    if(typeof registreSignaler==="function") registreSignaler("battue");   // v1.45 : +3 au Registre (débris compris)
-  } else {
-    /* Santé perdue : ~16 à Force 0, ~5 à Force 200 (+ patrouille costaude).
-       Avant : 50 − 0,20×F + cf×0,3, borné 10-55. Divisé par ~3 : un nouveau
-       joueur encaisse maintenant SIX défaites avant la mort au lieu de deux,
-       ce qui laisse le temps d'aller acheter un kit de soin. */
-    let ps = Math.max(3, Math.min(24, Math.round(16 - 0.055*F + cf*0.22)));
-    if(opts.embuscade) ps = Math.round(ps*1.3);
-    // Esquive (Agilité + jambières) : impossible en embuscade.
-    const esq = opts.embuscade ? 0 : Math.min(0.6, agiliteEffective()/400 + (typeof equipEsquive==="function"?equipEsquive()/100:0));
-    const esquive = Math.random() < esq; if(esquive) ps = Math.round(ps*0.35);
-    // Armure (équipement) puis aptitudes (Cuirasse, Trempe, Métabolisme) ; plancher 3.
-    /* v1.00 — la part absorbée par l'armure est AFFICHÉE : un testeur a cru ses
-       protections inutiles (l'écart venait d'une esquive au combat précédent). */
-    const psAvantArmure = ps;
-    if(typeof equipDegatsMult==="function") ps = ps*equipDegatsMult();
-    const absorbe = Math.max(0, Math.round(psAvantArmure) - Math.round(ps));
-    ps = Math.max(3, aptCombatDegats(Math.round(ps)));
-    const pm = Math.max(2, Math.round(ps*0.5));
-    await agirServeur({ jauges:{ sante:-ps, moral:-pm }, motif:"combat_perdu" }); gagnerXp(3);   // v0.94b : annoncé ci-dessous
-    journal(`La patrouille a pris le dessus : −${ps} santé${absorbe>0?` (armure : −${absorbe})`:""}, −${pm} moral${esquive?" (esquive !)":""}${opts.embuscade?" (embuscade !)":""}. +3 XP quand même.`,"alerte");
+    return { gagne:true, xp, force:F, durete:cf };
   }
-  if(typeof consommerMunitions==="function") await consommerMunitions();   // v0.59 : 1 balle par arme à feu, gagné ou perdu
-  apresAction();
+  /* Santé perdue : ~16 à Force 0, ~5 à Force 200 (+ patrouille costaude) ; six défaites avant la mort pour un nouveau. */
+  let ps = Math.max(3, Math.min(24, Math.round(16 - 0.055*F + cf*0.22)));
+  if(opts.embuscade) ps = Math.round(ps*1.3);
+  // Esquive (Agilité + jambières) : impossible en embuscade.
+  const esq = opts.embuscade ? 0 : Math.min(0.6, agiliteEffective()/400 + (typeof equipEsquive==="function"?equipEsquive()/100:0));
+  const esquive = Math.random() < esq; if(esquive) ps = Math.round(ps*0.35);
+  // Armure (équipement) puis aptitudes (Métabolisme) ; plancher 3. v1.00 : la part absorbée par l'armure est dite.
+  const psAvantArmure = ps;
+  if(typeof equipDegatsMult==="function") ps = ps*equipDegatsMult();
+  const absorbe = Math.max(0, Math.round(psAvantArmure) - Math.round(ps));
+  ps = Math.max(3, aptCombatDegats(Math.round(ps)));
+  const pm = Math.max(2, Math.round(ps*0.5));
+  return { gagne:false, xp:3, sante:ps, moral:pm, esquive, absorbe, force:F, durete:cf };   // gagnerXp(3) : l'XP d'une défaite
 }
 /* acheter() supprimée (v0.58) : ancienne boutique mobile, jamais appelée. Voir boutique.js. */
 async function utiliser(art){

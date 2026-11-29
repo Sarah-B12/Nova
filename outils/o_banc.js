@@ -44,6 +44,7 @@ const DELAIS = {
   secsrv: { profil: 50, sac: 50, jauges: 50 },      // v3.02 : secours en orbite au serveur, v304 (o_secsrv.js)
   cartes: { profil: 50, sac: 50, jauges: 50 },      // v3.02 : changements de carte et secours par le serveur, v304 (o_cartes.js)
   sondesrv: { profil: 50, sac: 50, jauges: 50 },    // v3.03 : chances des sondes copiées au serveur, v305 (o_sondesrv.js)
+  patrsrv: { profil: 50, sac: 50, jauges: 50 },     // v3.48 : patrouilles tirées et réglées par le serveur, v337 (o_patrsrv.js)
   rencontre: { profil: 50, sac: 50, jauges: 50 },   // v3.03 : rencontres de sondes par le serveur, v305 (o_rencontre.js)
   chezsoi: { profil: 50, sac: 50, jauges: 50 },     // v3.05 : terrain « chez soi » vérifié au serveur, v307 (o_chezsoi.js)
   deuxarmes: { profil: 50, sac: 50, jauges: 50 },   // v3.06 : deux fois la même arme comptée deux fois, v308 (o_deuxarmes.js)

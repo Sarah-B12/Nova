@@ -1,4 +1,6 @@
 // v2.61 — pirater une patrouille, brouiller une sonde (K201 → K203)
+// ⚠ v3.48 (v337, K360) : PÉRIMÉ pour la patrouille — elle est réglée par le serveur (patrouille_agir) ; patrouilleNeutraliseeServeur
+//   n'existe plus. Les chances sont vérifiées par o_patrsrv (600 cas comparés au serveur) et o_v348. Gardé pour l'historique.
 // node o_banc.js .. hackpatr
 (async function(){
   const r = {}; await new Promise(x => setTimeout(x, 1500));

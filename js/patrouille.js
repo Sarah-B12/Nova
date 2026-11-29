@@ -11,6 +11,14 @@
                           Même chance pour brouiller une sonde (chanceHack, sonde.js).
      • Créer une diversion — sacrifie un objet du sac, fuite assurée.
    Remplace l'ancienne action « Chasser une créature » (plus d'animaux).
+   ⚠⚠ v3.48 (v337, K360, anti-triche) — LE SERVEUR TIRE ET RÈGLE LES PATROUILLES. La rencontre est tirée par
+   `deplacer` (et `deplacer_sol` pendant une chute de débris) à l'arrivée d'un trajet à découvert, et ATTEND d'être
+   réglée (patrouille_rencontre : ni trajet, ni changement de carte, ni secours d'ici là ; elle revient au
+   rechargement, patrouille_etat). Les quatre choix passent par `patrouille_agir` : combat, se faufiler, pirater,
+   diversion, avec les mêmes formules (recopiées dans _patrouille_cfg, comparées sur 600 cas : node outils/o_banc.js .
+   patrsrv) ; le serveur donne l'XP, paie le butin, compte le Registre et applique les blessures. Avant : la page
+   tirait tout, et patrouille_neutralisee payait sur sa parole (5 butins par jour, d'où qu'on soit).
+   Ce fichier garde les chiffres (RÉFÉRENCE du barème serveur, lus par les outils), la fenêtre et les phrases.
    =========================================================== */
 const PATROUILLE_TAUX          = 0.15;   // probabilité de base par déplacement à découvert
 const PATROUILLE_TAUX_DISCRET  = 0.10;   // avec Discrétion (om1)
@@ -116,24 +124,25 @@ async function chargerRegistre(){
   catch(e){ if(typeof _catchLog==="function") _catchLog(e, "patrouille.js#registre"); }
   _majFicheRegistre();
 }
-// Une patrouille battue ou piratée : le serveur compte (5 par jour au plus) et renvoie le palier.
-async function registreSignaler(type){
-  try{
-    const { data } = await sb.rpc("registre_patrouille", { p_type:type });
-    // v1.45b : prévenir une fois par jour quand le plafond de 5 patrouilles est atteint.
-    if(data && data.ok && data.compte === false){
-      const j = (typeof jourDeJeu === "function") ? jourDeJeu() : new Date().toDateString();
-      if(etat._registrePlafond !== j){ etat._registrePlafond = j;
-        journal("Registre du Protocole : 5 patrouilles comptées aujourd'hui. Les suivantes rapportent toujours leur butin, mais ne font plus monter ton palier avant demain.", "gain"); }   // v3.37 (K333) : en bleu
-    }
-    if(data && data.ok && REGISTRE_PALIERS[data.palier]){
-      const avant = _registrePalier; _registrePalier = data.palier; _majFicheRegistre();
-      if(avant !== _registrePalier && Object.keys(REGISTRE_PALIERS).indexOf(_registrePalier) > Object.keys(REGISTRE_PALIERS).indexOf(avant))
-        journal(`Registre du Protocole : tu es désormais « ${registreEffets().nom} ». Les patrouilles te cherchent davantage — et rapportent plus.`, "alerte");
-    }
-  }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "patrouille.js#registreSignaler"); }
+// v3.48 (v337) — après une patrouille réglée par le serveur : le palier du Registre et les deux avis d'avant (plafond du
+//   jour, palier qui monte). `d` : la réponse de patrouille_agir (registre = compté ou non, palier, palier_avant).
+function _registreApres(d){
+  if(!d) return;
+  if(d.registre === false){
+    const j = (typeof jourDeJeu === "function") ? jourDeJeu() : new Date().toDateString();
+    if(etat._registrePlafond !== j){ etat._registrePlafond = j;
+      journal("Registre du Protocole : 5 patrouilles comptées aujourd'hui. Les suivantes rapportent toujours leur butin, mais ne font plus monter ton palier avant demain.", "gain"); }   // v3.37 (K333) : en bleu
+  }
+  if(REGISTRE_PALIERS[d.palier]){
+    const avant = REGISTRE_PALIERS[d.palier_avant] ? d.palier_avant : _registrePalier;
+    _registrePalier = d.palier; _majFicheRegistre();
+    const ordre = Object.keys(REGISTRE_PALIERS);
+    if(avant !== d.palier && ordre.indexOf(d.palier) > ordre.indexOf(avant))
+      journal(`Registre du Protocole : tu es désormais « ${registreEffets().nom} ». Les patrouilles te cherchent davantage — et rapportent plus.`, "alerte");
+  }
 }
 
+/* RÉFÉRENCE (v3.48) : la chance de rencontre est calculée par le serveur (_patrouille_chance) ; lue par o_patrsrv. */
 function chancePatrouille(){
   const base = (typeof _apt==="function" && _apt("om1")) ? PATROUILLE_TAUX_DISCRET : PATROUILLE_TAUX;
   const m = (typeof boissonMod==="function") ? boissonMod("patrouille", 1) : 1;   // v0.79 : Poussière de route / Le coup du départ
@@ -165,30 +174,7 @@ function _patrJour(){
 }
 function patrouilleMefianceDurete(){ return Math.min(PATR_DURETE_MAX, Math.max(0, _patrJour().n - PATR_BUTIN_JOUR + 1) * PATR_DURETE_PAS); }
 function patrouilleMefianceHack(){ return Math.min(PATR_HACK_MAX, Math.max(0, _patrJour().n - PATR_BUTIN_JOUR + 1) * PATR_HACK_PAS); }
-/* v2.89 (v291, K262) — LE SERVEUR COMPTE ET PAIE. Une patrouille neutralisée (combat gagné ou piratage
-   réussi) est déclarée à `patrouille_neutralisee(p_mode)` ; il tient le compteur du jour de jeu (ci-dessus :
-   seulement son reflet, pour la méfiance) et, pour les 5 premières vaincues AU COMBAT, tire crédits et objets
-   (taux de PATROUILLE_DROPS, PATROUILLE_DROP_TAUX, PATROUILLE_DROP_DOUBLE, REGISTRE_PALIERS : copiés au
-   serveur, barème dupliqué). La position est lue à la dernière sauvegarde (Fournaise en zone chaude) :
-   on sauve d'abord. Renvoie la réponse (ok) ou null. */
-async function patrouilleNeutraliseeServeur(mode){
-  let d = null;
-  try{
-    if(typeof sauverMaintenant === "function") await sauverMaintenant();
-    const r = await rpcAvecSolde("patrouille_neutralisee", { p_mode: mode }, "solde");
-    if(r && r.error) throw new Error(r.error.message);
-    d = r && r.data;
-  }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "patrouille.js#neutralisee"); return null; }
-  if(!d || !d.ok){
-    if(d && d.err === "mort" && typeof ouvrirCouloirMort === "function") ouvrirCouloirMort();
-    return null;
-  }
-  if(d.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(d.etat);
-  const j = (typeof jourDeJeu === "function") ? jourDeJeu() : new Date().toISOString().slice(0, 10);
-  etat.patrJour = { jour: j, n: d.n|0 };
-  if((d.n|0) === PATR_BUTIN_JOUR) journal("Les patrouilles commencent à se méfier de toi : celles qui suivront aujourd'hui n'auront plus rien sur elles, et elles seront de plus en plus dures.", "alerte");
-  return d;
-}
+/* (v3.48, v337 : patrouilleNeutraliseeServeur retirée — patrouille_agir compte, paie et donne l'XP.) */
 /* { fab_fil:2, voltane:1 } → [ "fab_fil", "fab_fil", "voltane" ] (pour _butinTexte). */
 function _butinListe(objets){
   const liste = [];
@@ -202,11 +188,18 @@ function _butinTexte(liste){
   return Object.keys(n).map(id => `+${n[id]} ${item(id) ? item(id).nom : id}`).join(", ");
 }
 
-// Tentée à chaque déplacement à découvert.
-function tenterPatrouille(){
-  if(etat.enPause) return;
-  if(etat.protocoleActif===false) return;
-  if(Math.random() < chancePatrouille()) ouvrirPatrouille();
+/* v3.48 (v337, K360) — la rencontre est tirée par le serveur (deplacer, deplacer_sol, piratage raté du Protocole) : on
+   ouvre la fenêtre quand il le dit (`patrouille: true`). Au chargement, une rencontre en attente revient. Vrai si la
+   fenêtre s'est ouverte. (Le bouton « Patrouilles On/Off » de la console vaut pour un compte dev : le serveur lit
+   `protocoleActif` dans sa sauvegarde.) */
+async function patrouilleReprendre(){
+  if(typeof sb === "undefined" || !sb) return false;
+  let d = null;
+  try{ const r = await sb.rpc("patrouille_etat"); d = r && r.data; }
+  catch(e){ if(typeof _catchLog === "function") _catchLog(e, "patrouille.js#etat"); d = null; }
+  if(!d || !d.ok || !d.attente) return false;
+  ouvrirPatrouille();
+  return true;
 }
 
 /* ---------- Modale ---------- */
@@ -260,36 +253,72 @@ function ouvrirPatrouille(){
   m.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click", ()=>patrouilleChoix(b.dataset.p)));
 }
 
+/* v3.48 (v337, K360) — un choix, réglé par le serveur (patrouille_agir). Refus dits ; la rencontre attend toujours. */
+const PATROUILLE_REFUS = {
+  pause:    "Personnage en pause.",
+  prison:   "Tu es en prison — impossible d'agir jusqu'à ta libération.",
+  materiel: "Équipe un Ordinateur de hacking pour pirater la patrouille.",
+  objet:    "Cet objet n'est plus dans ton sac.",
+  lie:      "Cet objet ne se sacrifie pas.",
+  perime:   "Cet objet était périmé : il est parti à la poubelle. Choisis-en un autre.",
+  manque:   "Cet objet n'est plus dans ton sac.",
+  choix:    "Choix inconnu."
+};
+let _patrEnCours = false;
+async function _patrouilleAgir(choix, item){
+  if(_patrEnCours) return;
+  _patrEnCours = true;
+  let d = null;
+  try{
+    const r = await rpcAvecSolde("patrouille_agir", { p_choix: choix, p_item: item || null }, "solde");
+    if(r && r.error) throw new Error(r.error.message);
+    d = r && r.data;
+  }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "patrouille.js#agir"); d = null; }
+  finally{ _patrEnCours = false; }
+  if(!d){ journal("Le serveur n'a pas répondu — réessaie.","alerte"); return; }
+  if(d.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(d.etat);
+  if(d.jauges){ etat.jauges = etat.jauges || {}; ["o2","sante","moral"].forEach(g => { if(typeof d.jauges[g] === "number") etat.jauges[g] = d.jauges[g]; }); }
+  if(typeof d.xp_total === "number" && typeof adopterXpTotal === "function") adopterXpTotal(d.xp_total);
+  if(!d.ok){
+    if(d.err === "pas_de_patrouille"){ fermerPatrouille(); return; }
+    if(d.err === "mort"){ fermerPatrouille(); if(typeof ouvrirCouloirMort === "function") ouvrirCouloirMort(); return; }
+    if(d.err === "non_connecte"){ if(typeof alerteSessionPerdue === "function") alerteSessionPerdue(); return; }
+    journal(PATROUILLE_REFUS[d.err] || `Refusé par le serveur (${d.err || "réponse vide"}).`,"alerte");
+    if(d.err === "perime" || d.err === "objet" || d.err === "manque") patrouilleDiversionListe();
+    return;
+  }
+  fermerPatrouille();
+  if(typeof d.n === "number"){
+    const j = (typeof jourDeJeu === "function") ? jourDeJeu() : new Date().toISOString().slice(0, 10);
+    etat.patrJour = { jour: j, n: d.n|0 };
+    if((d.n|0) === PATR_BUTIN_JOUR && d.issue === "victoire") journal("Les patrouilles commencent à se méfier de toi : celles qui suivront aujourd'hui n'auront plus rien sur elles, et elles seront de plus en plus dures.", "alerte");
+  }
+  if(d.issue === "faufile") journal("Tu te faufiles hors de portée de la patrouille. Rien perdu.","gain");
+  else if(d.issue === "diversion") journal(`Diversion : tu abandonnes 1 ${item(d.item) ? item(d.item).nom : d.item}. La patrouille se détourne, tu files.`,"gain");
+  else if(d.issue === "pirate") journal(`Patrouille piratée : ses capteurs te perdent et elle passe son chemin. Aucun dégât. +${d.xp|0} XP.`, "gain");   // v3.42 : sans « rien à prendre »
+  else {
+    if(d.embuscade) journal(choix === "pirater" ? "Le piratage échoue — repéré ! La patrouille te tombe dessus." : "Repéré ! La patrouille te tombe dessus.","alerte");
+    if(d.issue === "victoire"){
+      if(d.butin){
+        const btn = _butinTexte(_butinListe(d.objets));
+        journal(`Patrouille du Protocole neutralisée : +${d.credits|0} ₡${btn?`, ${btn}`:""}, +${d.xp|0} XP.`,"gain");
+      } else journal(`Patrouille du Protocole neutralisée : les patrouilles se méfient de toi, rien à prendre sur celle-ci. +${d.xp|0} XP.`,"gain");
+    } else if(d.issue === "defaite"){
+      journal(`La patrouille a pris le dessus : −${d.sante|0} santé${(d.absorbe|0)>0?` (armure : −${d.absorbe|0})`:""}, −${d.moral|0} moral${d.esquive?" (esquive !)":""}${d.embuscade?" (embuscade !)":""}. +${d.xp|0} XP quand même.`,"alerte");
+      if(d.mort && typeof ouvrirCouloirMort === "function") ouvrirCouloirMort();
+    }
+    if(typeof consommerMunitions === "function") await consommerMunitions();   // v0.59 : 1 balle par arme à feu, gagné ou perdu
+  }
+  if(d.issue === "victoire" || d.issue === "pirate") _registreApres(d);
+  apresAction();
+}
 async function patrouilleChoix(p){
-  if(p==="combattre"){ fermerPatrouille(); await resoudreCombat({}); }
-  else if(p==="faufiler"){ patrouilleFaufiler(); }
-  else if(p==="hacker"){ patrouilleHacker(); }
-  else if(p==="diversion"){ patrouilleDiversionListe(); }
+  if(p === "diversion"){ patrouilleDiversionListe(); return; }
+  if(p === "hacker" && !ordiHackEquipe()){ journal(PATROUILLE_REFUS.materiel,"alerte"); return; }
+  await _patrouilleAgir(p === "hacker" ? "pirater" : p);
 }
-
-async function patrouilleFaufiler(){
-  fermerPatrouille();
-  const p = Math.min(0.90, 0.30 + agiliteEffective()/300 + (_apt("om1")?0.15:0));   // Agilité + Discrétion
-  if(Math.random() < p){ journal("Tu te faufiles hors de portée de la patrouille. Rien perdu.","gain"); apresAction(); }
-  else { journal("Repéré ! La patrouille te tombe dessus.","alerte"); await resoudreCombat({ embuscade:true }); }
-}
-
-async function patrouilleHacker(){
-  if(!ordiHackEquipe()){ fermerPatrouille(); return; }
-  fermerPatrouille();
-  const p = Math.max(0.05, chanceHack() - patrouilleMefianceHack());     // v2.61 (K202) ; v1.83 : méfiance
-  if(Math.random() < p){
-    /* v2.61 (K201) — comme le brouillage d'une sonde : une sortie propre, rien
-       de plus (ni crédits ni objets), sinon l'Ordinateur de hacking rendrait le
-       combat inutile. L'XP et le point du Registre restent. */
-    const R = registreEffets();                                           // v1.45 : Registre
-    const xpH = Math.round(XP_PATROUILLE_HACK * R.xp);
-    gagnerXp(xpH); await patrouilleNeutraliseeServeur("piratage");   // v2.89 : comptée au serveur (sans butin)
-    journal(`Patrouille piratée : ses capteurs te perdent et elle passe son chemin. Aucun dégât. +${xpH} XP.`, "gain");   // v3.42 : sans « rien à prendre » (Vortex : laissait croire qu'il y a parfois un butin)
-    registreSignaler("piratee");
-    apresAction();
-  } else { journal("Le piratage échoue — repéré ! La patrouille te tombe dessus.","alerte"); await resoudreCombat({ embuscade:true }); }   // v2.61 (K202)
-}
+/* RÉFÉRENCE (v3.48) : la chance de se faufiler est calculée par le serveur (_patrouille_chances) ; lue par o_patrsrv. */
+function patrouilleFaufiler(){ return Math.min(0.90, 0.30 + agiliteEffective()/300 + (_apt("om1")?0.15:0)); }
 
 function patrouilleDiversionListe(){
   const m = document.querySelector("#patrouille-modale");
@@ -303,13 +332,11 @@ function patrouilleDiversionListe(){
   }
   html += `</div><button class="mini" data-retour="1">← Retour</button></div>`;
   m.innerHTML = html;
+  m.hidden = false;
   m.querySelectorAll("[data-div]").forEach(b=>b.addEventListener("click", ()=>patrouilleDiversion(b.dataset.div)));
   m.querySelector("[data-retour]").addEventListener("click", ouvrirPatrouille);
 }
 async function patrouilleDiversion(id){
   if((etat.sac[id]||0) <= 0) return;
-  if(!await agirServeur({ retirer:{ [id]:1 }, motif:"divertir" })) return;
-  fermerPatrouille();
-  journal(`Diversion : tu abandonnes 1 ${item(id).nom}. La patrouille se détourne, tu files.`,"gain");
-  apresAction();
+  await _patrouilleAgir("diversion", id);
 }

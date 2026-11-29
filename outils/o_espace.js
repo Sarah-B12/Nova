@@ -1,4 +1,6 @@
 // v3.01 (v303, K271) — le carburant et les vols dans l'espace par le serveur. Vérifie :
+// ⚠ v3.48 (v337) : PÉRIMÉ pour _payerSaut sans destination — saut_payer est fermée au joueur ; tout saut passe par
+//   carte_changer (o_v348). Gardé pour l'historique.
 //   · un saut : `saut_payer` avec le bon type (saut, gorge, ancolie), aucun agir ; réservoir et énergie RENVOYÉS ;
 //   · un vol : `espace_voler` (aucun agir, aucun plein fait par la page) ; les pleins faits par le serveur dits comme
 //     avant ; position et réservoir renvoyés ; refus « retour » avec la phrase d'avant ;
