@@ -371,7 +371,7 @@ function ouvrirDistances(){
   h+=`</div>`;
 
   // (b) grille entre cités
-  h+=`<h4 class="gsec" style="margin-top:16px">Entre les cités</h4>
+  h+=`<h4 class="gsec">Entre les cités</h4>
       <div class="dist-grille-boite"><table class="dist-grille"><tr><th></th>${ids.slice(0,-1).map(i=>`<th>${nom(i)}</th>`).join("")}</tr>`;
   for(let r=1;r<ids.length;r++){
     h+=`<tr><th>${nom(ids[r])}</th>`;

@@ -226,7 +226,7 @@ async function majUnions(el){
     h += _uBlocRecues(_union.recues || []);
     h += _union.envoyee ? _uBlocEnvoyee(_union.envoyee) : await _uBlocDemander();
   }
-  h += `<h4 class="gsec" style="margin-top:18px">Derniers mariages</h4><div id="unions-textes"><p class="vide">Chargement…</p></div>`;
+  h += `<h4 class="gsec">Derniers mariages</h4><div id="unions-textes"><p class="vide">Chargement…</p></div>`;
   el.innerHTML = h;
   _uBrancher(el);
   _uChargerTextes(el.querySelector("#unions-textes"));

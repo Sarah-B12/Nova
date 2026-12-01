@@ -644,3 +644,11 @@ button.mini.q-ordre-el { width:100%; white-space:normal; text-align:center; line
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
 [data-qj-zone] input, [data-qj-zone] textarea, #mi-noeud input, #mi-sas input{
   -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+
+/* v3.54, v3.55 — LES TITRES ORANGE DES SECTIONS (.gsec), LES MÊMES PARTOUT (Gouvernement, Famille, missions, Arène, bar, Fléau, carte,
+   espionnage, couple, orbite, traque…). Autrice : « tout est trop collé » → 36 px d'air AVANT chaque titre (20 avant), 12 après (8).
+   Seule exception : un titre tout en haut d'un onglet (juste sous son en-tête) ou d'une fenêtre, qui n'a rien au-dessus de lui. Les
+   « margin-top:16px » écrits à la main sur certains titres sont retirés (ils gardaient l'ancien serré). */
+.gsec{ color:var(--orange-hi,#ffb060); font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:36px 0 12px; padding:6px 10px; border-left:3px solid var(--orange,#ff8a3d); background:rgba(255,138,61,.07); border-radius:0 6px 6px 0; }
+h2 + .gsec, h2 + * > .gsec:first-child, h2 + * > :first-child > .gsec:first-child, .modale .gsec:first-child, .ar-class:first-child > .gsec:first-child{ margin-top:6px; }
+.ar-class + .ar-class{ margin-top:0; }

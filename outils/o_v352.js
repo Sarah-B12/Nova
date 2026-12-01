@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ par la v3.53 : le bloc « En ce moment » (cartes, images) est devenu des lignes discrètes — voir o_v353.js.
 // Banc v3.52 (« En ce moment » sur la fiche : fragments de la faction, objets du Fléau ; images des fragments agrandies ;
 // « classement du » au Fléau, v340) — lancé par l'assistant. Usage : node outils/o_v352.js <racine du jeu> [v340_fleau.sql]
 const fs = require("fs"), path = require("path"), vm = require("vm");

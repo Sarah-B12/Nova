@@ -34,7 +34,7 @@
     .cc-j{ position:absolute; bottom:1px; right:2px; font-size:9px; background:rgba(0,0,0,.6); padding:0 2px; border-radius:3px; }
     #def-tip{ position:fixed; z-index:400; background:#0f1830; border:1px solid var(--orange,#ff8a3d); border-radius:8px; padding:8px 10px; font-size:13px; pointer-events:none; max-width:230px; line-height:1.5; }
     #def-tip[hidden]{ display:none; }
-    .gsec{ color:var(--orange-hi,#ffb060); font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:20px 0 8px; padding:6px 10px; border-left:3px solid var(--orange,#ff8a3d); background:rgba(255,138,61,.07); border-radius:0 6px 6px 0; }
+    /* .gsec (titres orange des sections) : dans css/composants.css depuis la v3.55 — le même partout. */
     .frag-slots{ display:flex; gap:10px; margin:6px 0 4px; }
     .frag-slot{ width:112px; height:112px;   /* v3.52 : 56 → 112 px (demande de l'autrice) */ border:1px solid var(--line); border-radius:10px; display:grid; place-items:center; background:rgba(15,24,48,.4); }
     .frag-slot.rempli{ border-color:var(--orange,#ff8a3d); }
@@ -274,9 +274,9 @@ async function majGouvernement(el){
   const nomReg = (regents.find(x => x.faction === fac) || {}).nom;
   const regentHtml = nomReg ? `<div class="gouv-role"><span>Régent : <button class="comm-nom" data-profil="${echapper(nomReg)}">${echapper(nomReg)}</button></span></div>`
                             : '<p class="vide">Pas de Régent pour l\'instant.</p>';
-  const tousRegents = `<h4 class="gsec" style="margin-top:16px">Régents des Factions</h4>` + regents.map(x =>
+  const tousRegents = `<h4 class="gsec">Régents des Factions</h4>` + regents.map(x =>
     `<div class="gouv-role"><span>${echapper(_gouvFacNom(x.faction))} : ${x.nom ? `<button class="comm-nom" data-profil="${echapper(x.nom)}">${echapper(x.nom)}</button>` : '<span class="itip-gris">vacant</span>'}</span></div>`).join("");
-  bloc.innerHTML = `<h4 class="gsec" style="margin-top:16px">Gouvernement</h4>${aucunRole?regentHtml:rolesHtml}${jeSuisRegent?'<p class="itip-gris" style="margin-top:6px">Tu es Régent : tu peux nommer ou démettre les autres rôles.</p>':""}`;
+  bloc.innerHTML = `<h4 class="gsec">Gouvernement</h4>${aucunRole?regentHtml:rolesHtml}${jeSuisRegent?'<p class="itip-gris" style="margin-top:6px">Tu es Régent : tu peux nommer ou démettre les autres rôles.</p>':""}`;
   if(chezMoi && regents.length) bloc.insertAdjacentHTML("beforeend", tousRegents);   // v1.51 : visible de tous, dans son Gouvernement
   el.appendChild(bloc);
   bloc.querySelectorAll("[data-profil]").forEach(x=>x.addEventListener("click",()=>{ if(typeof ouvrirPageProfil==="function") ouvrirPageProfil(x.dataset.profil); }));
@@ -298,7 +298,7 @@ async function majGouvernement(el){
     const { data:frags } = await sb.from("fragments").select("*");
     if(_perime()) return;
     const tous=frags||[]; const mine=tous.filter(f=>f.detenteur===fac);
-    let fh=`<h4 class="gsec" style="margin-top:16px">Fragments du Protocole (${mine.length}/2)</h4>`;
+    let fh=`<h4 class="gsec">Fragments du Protocole (${mine.length}/2)</h4>`;
     fh+=`<div class="frag-slots">`;
     for(let i=0;i<2;i++){ const f=mine[i];
       if(f) fh+=`<div class="frag-slot rempli" title="${(f.nom+' — '+f.effet).replace(/"/g,'&quot;')}"><img src="images/items/${f.id}.png" class="frag-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="frag-emoji" style="display:none">🧩</span></div>`;
@@ -651,7 +651,7 @@ async function _rendreBureauStratege(el, fac){
   const defHtml=await _htmlDefenseConsult(fac);
   let h=`<h3>Bureau du Stratège</h3>`;
   h+=`<h4 class="gsec">Défense de la faction</h4>${defHtml}`;
-  h+=`<h4 class="gsec" style="margin-top:16px">Expédition</h4>`;
+  h+=`<h4 class="gsec">Expédition</h4>`;
   if(exp){
     h+=_htmlExpeditionInfo(exp, enroles);
     h+=await _htmlProtoDef(exp);
@@ -677,19 +677,22 @@ async function _rendreBureauStratege(el, fac){
        → ils partent (vérifié chaque heure). */
     const CERCLE_MERC = "langues";
     const cMerc = (typeof CERCLES!=="undefined" ? CERCLES : []).find(c=>c.id===CERCLE_MERC) || { nom:"Les Langues-violacées", ic:"👅" };
+    const cMercChez = cMerc.nom.replace(/^(Les|Le|La) /, m => m.toLowerCase());   // v3.54 : « chez les Langues-violacées »
     h+=`<div id="bureau-guet"></div>`;   // v1.12 : le guet, rempli juste après (RPC)
     h+=`<h4 class="gsec">Mercenaires</h4>`;
-    h+=`<p class="itip-gris" style="font-size:12px"><b>${cMerc.nom}</b> louent des bras. Dès <b>50</b> de réputation chez elles pour <b>un membre du gouvernement</b> (n'importe lequel), le Stratège peut en engager, payés par la <b>caisse</b>. Ils renforcent l'attaque ET la défense de la faction (+5 puissance chacun). Ils touchent une <b>solde de ${MERC_SOLDE} ₡ chacun tous les ${MERC_JOURS} jours</b>, prise dans la caisse : ceux qu'elle ne peut pas payer partent, comme ceux que la réputation du gouvernement ne retient plus (1 à 50, 2 à 70, 3 à 90). Rompable à tout moment, sans remboursement.</p>`;
+    h+=`<p class="itip-gris" style="font-size:12px"><b>${cMerc.nom}</b> louent des bras. Dès <b>50</b> de réputation chez elles pour <b>un membre du gouvernement</b> (n'importe lequel), le Stratège peut en engager, payés par la <b>caisse</b>. Ils renforcent l'attaque ET la défense de la faction (+5 puissance chacun). Ils touchent une <b>solde de ${MERC_SOLDE} ₡ chacun tous les ${MERC_JOURS} jours</b>, prise dans la caisse : ceux qu'elle ne peut pas payer partent, comme ceux que la réputation du gouvernement ne retient plus. <b>Combien</b> : 1 à 50 de réputation, 2 à 70, 3 à 90 — c'est la meilleure réputation chez ${cMercChez} parmi le Régent, l'Architecte, le Stratège et l'Ombre qui compte ; elle se gagne par les choix de quêtes (et les défis de quête gagnés à l'Agilité). Rompable à tout moment, sans remboursement.</p>`;
     let mercs={}, mercPaye={}; try{ const { data } = await sb.from("mercenaires").select("*").eq("faction",fac); (data||[]).forEach(mm=>{ mercs[mm.cercle]=mm.nombre; mercPaye[mm.cercle]=mm.paye_jusqua||null; }); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#9"); }
     let rp=0; try{ const { data } = await sb.rpc("cercle_actif",{ p_faction:fac, p_cercle:CERCLE_MERC }); rp=data|0; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#9b"); }
     if(rp>=50){
       const mx=rp>=90?3:rp>=70?2:1, cur=mercs[CERCLE_MERC]||0, prix=1500*(cur+1);
-      h+=`<div class="gouv-role"><span>${cMerc.ic} <b>${cMerc.nom}</b> <span class="itip-gris">${cur}/${mx} engagé(s) · réputation ${rp}</span></span><span class="comm-btns">${cur<mx?`<button class="mini" data-merc="${CERCLE_MERC}">Engager (${prix} ₡)</button>`:""}${cur>0?`<button class="mini danger" data-mercr="${CERCLE_MERC}">Rompre</button>`:""}</span></div>`;
+      /* v3.54 : sans émoji ; « 1/1 engagé(s) » ne disait pas d'où vient le plafond → « 1 engagé sur 1 possible · réputation 50 (2 à 70) ». */
+      const prochain = mx < 3 ? ` (${mx + 1} à ${mx === 1 ? 70 : 90})` : "";
+      h+=`<div class="gouv-role"><span><b>${cMerc.nom}</b> <span class="itip-gris">${cur} engagé${cur>1?"s":""} sur ${mx} possible${mx>1?"s":""} · réputation ${rp}${prochain}</span></span><span class="comm-btns">${cur<mx?`<button class="mini" data-merc="${CERCLE_MERC}">Engager (${prix} ₡)</button>`:""}${cur>0?`<button class="mini danger" data-mercr="${CERCLE_MERC}">Rompre</button>`:""}</span></div>`;
       // v3.18 (K290) : la prochaine solde
       if(cur>0){ const pj=mercPaye[CERCLE_MERC];
         h+=`<p class="itip-gris" style="font-size:12px;margin:2px 0 8px">Prochaine solde : ${pj ? `le <b>${new Date(pj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</b>` : "fixée dans l'heure (dans 7 jours)"}, <b>${cur*MERC_SOLDE} ₡</b> pour ${cur} mercenaire${cur>1?"s":""}.</p>`; }
     } else {
-      h+=`<p class="vide">Personne au gouvernement n'a 50 de réputation chez ${cMerc.nom}. Ça se gagne par les choix de quêtes.</p>`;
+      h+=`<p class="vide">Personne au gouvernement n'a 50 de réputation chez ${cMercChez}. Ça se gagne par les choix de quêtes.</p>`;
     }
   }
   try{
@@ -802,7 +805,7 @@ function _batailleLigneHtml(b){
   return `<li class="itip-gris">${quand} · ${titre} : ${verdict}${detail.length ? ` <span class="itip-gris">(${detail.join(" · ")})</span>` : ""}</li>`;
 }
 function _bataillesHtml(data){
-  let h = `<h4 class="gsec" style="margin-top:16px">Dernières batailles</h4>`;
+  let h = `<h4 class="gsec">Dernières batailles</h4>`;
   if(!data || !data.ok) return h + `<p class="vide">Indisponible pour l'instant — réessaie dans un instant.</p>`;
   const l = Array.isArray(data.batailles) ? data.batailles : [];
   if(!l.length) return h + `<p class="vide">Aucune bataille terminée pour l'instant.</p>`;
@@ -1165,7 +1168,7 @@ async function _rendreBureauRegent(el, fac){
   h+=`<h4 class="gsec">Annonce officielle (vue par tes membres)</h4>`;
   h+=`<div class="mur-outils" id="reg-ann-outils"></div><textarea id="reg-annonce" class="gouv-textarea" rows="3" maxlength="2000" placeholder="Message à ta faction…">${((_regForm.annonce!=null?_regForm.annonce:(annonce||""))).replace(/</g,"&lt;")}</textarea><div><button class="mini" id="reg-ann-pub">Publier l'annonce</button></div>`;
   h+=`<div id="reg-epingles"></div>`;   // v1.50 : transmissions épinglées (rempli juste après)
-  h+=`<h4 class="gsec" style="margin-top:16px">Messagerie entre Régents</h4>`;
+  h+=`<h4 class="gsec">Messagerie entre Régents</h4>`;
   h+=`<div class="reg-compose"><select id="reg-dest" class="gouv-textarea" style="padding:8px"><option value="">📣 Comm à TOUS les Régents (les 5 factions la voient)</option>${facOpts}</select><p class="itip-gris" style="margin:2px 0 6px;font-size:12px">Choisir une faction = message <b>privé</b> : seule sa régence le lit, et il reste dans ton historique. Ton nom est joint dans les deux cas.</p><textarea id="reg-msg" class="gouv-textarea" rows="2" placeholder="Ton message aux Régents…">${(_regForm.msg||"").replace(/</g,"&lt;")}</textarea><button class="mini" id="reg-envoyer">Envoyer</button></div>`;
   if(!msgs.length) h+=`<p class="vide">Aucun message pour l'instant.</p>`;
   /* v0.62 — un message privé ne se distinguait pas d'une comm à tous les
@@ -1795,7 +1798,7 @@ async function _rendreEpingles(z){
   let d = null; try{ ({ data:d } = await sb.rpc("annonces_epinglees")); }catch(e){ return; }
   if(!d || !d.ok || !d.regent){ z.innerHTML = ""; return; }
   const L = d.liste || [];
-  z.innerHTML = `<h4 class="gsec" style="margin-top:16px">Transmissions épinglées (${L.length}/2)</h4>
+  z.innerHTML = `<h4 class="gsec">Transmissions épinglées (${L.length}/2)</h4>
     <p class="itip-gris">Affichées sous ta transmission, pour toute ta faction. Elles restent jusqu'à ce que tu les retires : idéal pour guider les nouveaux.</p>`
     + L.map(a => `<div class="ann-carte ann-epinglee"><div class="ann-txt">${(typeof _formatMur==="function") ? _formatMur(a.texte) : echapper(a.texte)}</div>
         <div class="actions"><button class="mini" data-desepingler="${a.id}">Retirer</button></div></div>`).join("")

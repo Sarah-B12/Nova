@@ -75,10 +75,10 @@ async function majBureauOmbre(el, fac){
     h+=`<h4 class="gsec">Espionner une faction</h4>`;
     h+=`<div class="reg-compose"><select id="esp-cible" class="gouv-textarea" style="padding:8px">${cibles}</select><select id="esp-info" class="gouv-textarea" style="padding:8px"><option value="caisse">Caisse</option><option value="expedition_cible">Cible d'expédition</option><option value="enroles">Nb d'enrôlés</option><option value="annonce">Transmission du Régent</option></select><button class="mini" id="esp-sonder">Sonder la cible</button><div id="esp-statut" class="itip-gris"></div><button class="mini" id="esp-hack" disabled>Lancer le hack</button></div>`;
     h+=`<p class="itip-gris" style="font-size:12px">2 tentatives/jour par faction. La difficulté monte avec la <b>Détection (👁️)</b> de la cible. Un échec peut t'envoyer en <b>prison</b> (risque réduit par ton <b>Agilité</b>).</p>`;
-    h+=`<h4 class="gsec" style="margin-top:16px">Hacker le Protocole</h4>`;
+    h+=`<h4 class="gsec">Hacker le Protocole</h4>`;
     h+=`<p class="itip-gris" style="font-size:12px">Le hack se fait <b>au pied du mur du Protocole</b> (sur son anneau, via la carte) — pas depuis le bureau. 1 tentative/jour/faction (succès ou échec). Réussite → une info aléatoire (défense du jour, offensive à venir, cible, puissance) ; échec → risque de patrouille. Partagez vos infos entre factions !</p>`;
   } else h+=`<p class="itip-gris">L'espionnage est réservé à l'Ombre. Tu peux consulter les rapports ci-dessous.</p>`;
-  h+=`<h4 class="gsec" style="margin-top:16px">Rapports d'espionnage (3 jours)</h4>`;
+  h+=`<h4 class="gsec">Rapports d'espionnage (3 jours)</h4>`;
   if(!rapports.length) h+=`<p class="vide">Aucun rapport pour l'instant.</p>`;
   else h+=rapports.map(r=>{ const cn=(typeof _expCibleNom==="function")?_expCibleNom(r.cible):r.cible; const dt=(typeof _dateHeure==="function")?_dateHeure(r.cree_le):"";
     const tete = `<span class="itip-gris">${dt}</span> · <b>${cn}</b> · ${r.reussi?'<span class="or">réussi</span>':'<span style="color:#ff5257">échec</span>'} · ${_espInfoNom(r.info)}`;
@@ -96,7 +96,7 @@ async function majBureauOmbre(el, fac){
         </div></div>`;
     }
     return `<div class="poste-ligne"><span class="poste-txt">${tete}${r.reussi&&r.resultat?` · <b>${(r.resultat||"").replace(/</g,"&lt;")}</b>`:""}</span></div>`; }).join("");
-  h+=`<h4 class="gsec" style="margin-top:16px">Renseignements Protocole (3 jours)</h4>`;
+  h+=`<h4 class="gsec">Renseignements Protocole (3 jours)</h4>`;
   if(!hacks.length) h+=`<p class="vide">Aucun renseignement.</p>`;
   else h+=hacks.map(r=>{
     const dt=(typeof _dateHeure==="function")?_dateHeure(r.cree_le):"";
