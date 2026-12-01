@@ -250,7 +250,7 @@ function _uBlocMarie(u){
 }
 function _aDesEnfants(u){ return !!(u && ((u.enfant && u.enfant.stade !== "aucun") || (u.famille && u.famille.length))); }
 function _uBlocChoixFaction(c){
-  const f = (typeof _facNomComm === "function") ? _facNomComm : (x => x);
+  const f = id => (typeof facNom === "function") ? facNom(id) : ((typeof _facNomComm === "function") ? _facNomComm(id) : id);   // v3.51 : « dans le Rhizome »
   return `<div class="u-choix"><p>Après ton divorce, tu peux rester dans <b>${f(c.actuelle)}</b> ou rentrer dans <b>${f(c.origine)}</b>, jusqu'au ${_uDate(c.jusqua)}.</p>
     <div class="actions"><button class="mini" data-u="rester">Rester dans ${f(c.actuelle)}</button><button class="mini" data-u="rentrer">Rentrer dans ${f(c.origine)}</button></div></div>`;
 }

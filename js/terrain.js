@@ -40,7 +40,7 @@ function surMonTerrain(){
 }
 function _nomMaFaction(){
   const f = (typeof FACTIONS!=="undefined") ? FACTIONS.find(x=>x.id===etat.faction) : null;
-  return f ? f.nom : "ta faction";
+  return f ? ((typeof facNom==="function") ? facNom(f.id) : f.nom) : "ta faction";   // v3.51 : « rejoins le Rhizome »
 }
 /* v0.91 — une structure à 0 % d'intégrité ne produit plus rien. Elle n'est
    PAS détruite et son contenu est intact : seules les actions sont refusées.

@@ -163,7 +163,7 @@ function citeLaPlusProche(depuis){
 }
 function nomCite(f){
   const e = (typeof FACTIONS!=="undefined" && Array.isArray(FACTIONS)) ? FACTIONS.find(z=>z.id===f) : null;
-  return (e && e.nom) ? e.nom : "une cité";
+  return (e && e.nom) ? ((typeof facNom==="function") ? facNom(e.id) : e.nom) : "une cité";   // v3.51 : « rejoindre le Rhizome »
 }
 
 /* O₂ qu'il faudra pour rejoindre la cité respirable la plus proche depuis

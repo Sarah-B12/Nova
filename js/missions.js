@@ -1177,7 +1177,7 @@ function _mDansCite(f){
   return typeof villeActuelle === "function" && villeActuelle() === f;
 }
 function _mCasseCibleHtml(m, actuelle){
-  const opts = (typeof FACTIONS !== "undefined" ? FACTIONS : []).map(f => `<option value="${f.id}"${f.id === actuelle ? " selected" : ""}>Le marché de ${echapper(f.nom)}</option>`).join("")
+  const opts = (typeof FACTIONS !== "undefined" ? FACTIONS : []).map(f => `<option value="${f.id}"${f.id === actuelle ? " selected" : ""}>Le marché ${echapper(facNom(f.id, "de"))}</option>`).join("")
              + `<option value="poste"${actuelle === "poste" ? " selected" : ""}>La Poste (centre de tri du Perchoir)</option>`;   // v3.29
   return `<div class="mi-ligne"><span>Cible :</span><select id="mi-cible"><option value="">—</option>${opts}</select>
           <button class="mini" data-mi-viser="${m.id}">Viser cette cible</button></div>

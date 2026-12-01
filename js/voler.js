@@ -820,7 +820,7 @@ function _conduireEnPrison(){
   etat.pos = { x:VILLES[f].x, y:VILLES[f].y };
   if(typeof fermerOrbite==="function" && document.querySelector("#modale-orbite")) fermerOrbite();
   if(typeof fermerCarteBraise==="function") fermerCarteBraise();
-  journal(`Tu as été conduit à la prison de ${_factionNom(f)}.`, "alerte", "vol");
+  journal(`Tu as été conduit à la prison ${f ? facNom(f, "de") : "de cette faction"}.`, "alerte", "vol");
   if(typeof sauverMaintenant==="function") sauverMaintenant();
   if(typeof majApresDeplacement==="function") majApresDeplacement();
   else if(typeof afficher==="function") afficher();

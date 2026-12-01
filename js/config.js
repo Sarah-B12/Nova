@@ -64,21 +64,64 @@ const FACTIONS = [
    traversent cette fonction sans être modifiés, et gardent leur ancien nom.
    C'est voulu — on ne réécrit pas un journal déjà lu.
    =========================================================== */
+/* v3.51 — LE NOM D'UNE FACTION DANS UNE PHRASE (retour de l'autrice, 01/12). Le nom seul ne suffit pas :
+   « contre La Toundra » (majuscule au milieu), « de Le Rhizome » (« du Rhizome »), « à Les Nomades » (« aux Nomades »),
+   « Les Nomades a tenté » (« ont tenté »). FAC_FORMES donne chaque forme ; facNom(id, forme) la rend :
+     "le" (au milieu d'une phrase, défaut), "Le" (en tête de phrase), "de", "a".
+   rendreLibelles() choisit la forme d'après ce qui précède le marqueur {fac:…}, et accorde le verbe qui le suit
+   quand la faction est un pluriel. Même règle pour {obj:…} : « un raid éclair » au milieu, « Raid éclair » en tête. */
+const FAC_FORMES = {
+  ignis:        { le:"Ignis",        de:"d'Ignis",       a:"à Ignis" },
+  cultivateurs: { le:"le Rhizome",   de:"du Rhizome",    a:"au Rhizome" },
+  toundra:      { le:"la Toundra",   de:"de la Toundra", a:"à la Toundra" },
+  rouage:       { le:"le Rouage",    de:"du Rouage",     a:"au Rouage" },
+  nomades:      { le:"les Nomades",  de:"des Nomades",   a:"aux Nomades", pluriel:true },
+  protocole:    { le:"le Protocole", de:"du Protocole",  a:"au Protocole" }
+};
+function _majuscule(s){ s = String(s == null ? "" : s); return s.charAt(0).toUpperCase() + s.slice(1); }
+function facNom(id, forme){
+  const f = FAC_FORMES[id];
+  if(!f){
+    const x = (typeof FACTIONS !== "undefined") ? FACTIONS.find(z => z.id === id) : null;
+    const n = x ? x.nom : _majuscule(id || "");
+    return forme === "de" ? (/^[aeiouyéèêàâîïôûh]/i.test(n) ? "d'" : "de ") + n : forme === "a" ? "à " + n : n;
+  }
+  if(forme === "de") return f.de;
+  if(forme === "a") return f.a;
+  if(forme === "Le") return _majuscule(f.le);
+  return f.le;
+}
+function facPluriel(id){ return !!(FAC_FORMES[id] && FAC_FORMES[id].pluriel); }
+const _ACCORD_PLURIEL = { "a":"ont", "est":"sont", "était":"étaient", "avait":"avaient", "vient":"viennent", "reste":"restent",
+                          "garde":"gardent", "tient":"tiennent", "perd":"perdent", "prend":"prennent", "veut":"veulent" };
+/* En tête de phrase : rien avant, ou seulement des pictogrammes / guillemets après une fin de phrase ou un retour. */
+function _enTeteDePhrase(avant){ return /(^|[.!?…]\s+|\n|—\s+)[^A-Za-zÀ-ÿ0-9]*$/.test(String(avant).replace(/<[^>]*>/g, "")); }
+/* Sujet de la phrase : en tête, ou juste après « : », « ; », « , », « — », « ( » (jamais après un mot : « contre les
+   Nomades a échoué » — c'est le raid qui a échoué). */
+function _enPositionSujet(avant){ return _enTeteDePhrase(avant) || /[:;,—(]\s*[^A-Za-zÀ-ÿ0-9]*$/.test(String(avant).replace(/<[^>]*>/g, "")); }
 function rendreLibelles(t){
   if(typeof t !== "string" || t.indexOf("{") < 0) return t;
   return t
-    .replace(/\{fac:([a-z0-9_]+)\}/g, (m, id) => {
-      const f = FACTIONS.find(x => x.id === id);
-      return f ? f.nom : (id.charAt(0).toUpperCase() + id.slice(1));
+    // 1. accord du verbe après une faction au pluriel : « {fac:nomades} a tenté » → « … ont tenté »
+    .replace(/\{fac:([a-z0-9_]+)\} (n'|ne )?([a-zéèêàâîïôû]+)(?=[ ,.!])/g, (m, id, neg, v, pos, s) =>
+      (facPluriel(id) && _ACCORD_PLURIEL[v] && _enPositionSujet(s.slice(0, pos))) ? `{fac:${id}} ${neg || ""}${_ACCORD_PLURIEL[v]}` : m)
+    // 2. « de {fac} » → « du Rhizome », « d'Ignis » ; « à {fac} » → « au Rhizome »
+    .replace(/(^|[^A-Za-zÀ-ÿ'’])([Dd]e|[Àà]) \{fac:([a-z0-9_]+)\}/g, (m, av, prep, id) => {
+      const x = facNom(id, /^[Dd]/.test(prep) ? "de" : "a");
+      return av + (/^[DÀ]/.test(prep) ? _majuscule(x) : x);
     })
+    // 3. le reste : majuscule en tête de phrase seulement
+    .replace(/\{fac:([a-z0-9_]+)\}/g, (m, id, pos, s) => facNom(id, _enTeteDePhrase(s.slice(0, pos)) ? "Le" : "le"))
     /* ⚠ MÊME MALADIE POUR LES OBJECTIFS. Le serveur écrivait `initcap(objectif)`,
        donc « Raid », pendant que l'interface annonce « Raid éclair » (OBJECTIFS,
        gouvernement.js). Deux noms pour la même opération dans deux écrans du
        même jeu. ⚠ `OBJECTIFS` vit dans gouvernement.js, chargé APRÈS ce
-       fichier : l'appel est protégé, et le repli reste l'identifiant capitalisé. */
-    .replace(/\{obj:([a-z0-9_]+)\}/g, (m, id) => {
+       fichier : l'appel est protégé, et le repli reste l'identifiant capitalisé.
+       v3.51 : au milieu d'une phrase, l'objectif prend une minuscule (« un raid éclair »). */
+    .replace(/\{obj:([a-z0-9_]+)\}/g, (m, id, pos, s) => {
       const o = (typeof OBJECTIFS !== "undefined") ? OBJECTIFS.find(x => x.id === id) : null;
-      return o ? o.nom : (id.charAt(0).toUpperCase() + id.slice(1));
+      const nom = o ? o.nom : _majuscule(id);
+      return _enTeteDePhrase(s.slice(0, pos)) ? nom : nom.charAt(0).toLowerCase() + nom.slice(1);
     })
     /* v1.31 — {carte:id} (chutes de débris) : silene, braise, suaire. */
     .replace(/\{carte:([a-z0-9_]+)\}/g, (m, id) => (typeof debrisNomCarte === "function") ? debrisNomCarte(id) : (id.charAt(0).toUpperCase() + id.slice(1)));

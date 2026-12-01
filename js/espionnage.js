@@ -133,8 +133,8 @@ async function majBureauOmbre(el, fac){
         /* ⚠ Le texte intercepté ne va PAS au journal quand il est long : une
            Transmission de plusieurs paragraphes y serait illisible et
            chasserait tout le reste. On renvoie vers le rapport. */
-        if(_espEstLong(info)) journal(`Espionnage réussi — Transmission de ${(typeof _expCibleNom==="function")?_expCibleNom(cible):cible} interceptée. À lire dans les rapports.`,"gain");
-        else journal(`Espionnage réussi — ${_espInfoNom(info)} de ${(typeof _expCibleNom==="function")?_expCibleNom(cible):cible} : ${res.resultat}`,"gain"); }
+        if(_espEstLong(info)) journal(`Espionnage réussi — Transmission ${facNom(cible, "de")} interceptée. À lire dans les rapports.`,"gain");
+        else journal(`Espionnage réussi — ${_espInfoNom(info)} ${facNom(cible, "de")} : ${res.resultat}`,"gain"); }
       else{ journal("Espionnage raté.","alerte"); _prisonEspion(cible, res.prison); }
       if(typeof majCentre==="function") majCentre();
     });
@@ -229,7 +229,7 @@ function hpLecture(info, valeur){
   }
   if(info==="cible"){
     if(v==="—"||!v) return { icone:"🎯", titre:"Aucune cible désignée", phrase:"Les registres du Protocole n'appellent aucun secteur aujourd'hui.", chiffre:"" };
-    const nom=_hpFacNom(v);
+    const nom=(typeof facNom==="function") ? facNom(v) : _hpFacNom(v);   // v3.51 : « sur le Rhizome »
     const moi=(typeof etat!=="undefined" && etat && etat.faction===v);
     return { icone:"🎯", titre: moi ? `C'EST NOUS qu'ils viennent chercher` : `Ils marchent sur ${nom}`,
       phrase: moi ? "Notre secteur figure sur leurs relevés. Défenses en place, membres rappelés en ville : la présence compte autant que le matériel."
@@ -335,7 +335,7 @@ function _prisonEspion(cible, prison){
     const ms=prison.secondes*1000;
     etat.prisonJusqua=Date.now()+ms; etat.prisonFaction=prison.faction||cible; if(typeof sauvegarder==="function") sauvegarder();
     const cn=(typeof _expCibleNom==="function")?_expCibleNom(cible):cible;
-    journal("Repéré ! Tu es jeté dans la prison de "+cn+".","alerte");
+    journal("Repéré ! Tu es jeté dans la prison "+facNom(cible, "de")+".","alerte");   // v3.51 : « du Rhizome »
     if(typeof afficher==="function") afficher();
   } else {
     journal("Repéré, mais tu files avant qu'on t'attrape.","alerte");

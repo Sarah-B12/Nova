@@ -36,11 +36,11 @@
     #def-tip[hidden]{ display:none; }
     .gsec{ color:var(--orange-hi,#ffb060); font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:20px 0 8px; padding:6px 10px; border-left:3px solid var(--orange,#ff8a3d); background:rgba(255,138,61,.07); border-radius:0 6px 6px 0; }
     .frag-slots{ display:flex; gap:10px; margin:6px 0 4px; }
-    .frag-slot{ width:56px; height:56px; border:1px solid var(--line); border-radius:10px; display:grid; place-items:center; background:rgba(15,24,48,.4); }
+    .frag-slot{ width:112px; height:112px;   /* v3.52 : 56 → 112 px (demande de l'autrice) */ border:1px solid var(--line); border-radius:10px; display:grid; place-items:center; background:rgba(15,24,48,.4); }
     .frag-slot.rempli{ border-color:var(--orange,#ff8a3d); }
-    .frag-slot.vide{ color:var(--sourdine); font-size:20px; }
+    .frag-slot.vide{ color:var(--sourdine); font-size:32px; }
     .frag-img{ width:100%; height:100%; object-fit:contain; border-radius:10px; padding:3px; box-sizing:border-box; }
-    .frag-emoji{ place-items:center; font-size:24px; }
+    .frag-emoji{ place-items:center; font-size:48px; }
     .gouv-annonce{ border:1px solid var(--orange,#ff8a3d); border-radius:10px; padding:10px 12px; margin-bottom:12px; background:rgba(255,138,61,.08); }
     .gouv-annonce-txt{ margin-top:4px; white-space:pre-wrap; line-height:1.5; }
     .reg-compose{ display:flex; flex-direction:column; gap:8px; max-width:520px; margin-bottom:12px; }
@@ -776,7 +776,7 @@ function _batailleLigneHtml(b){
   if(+b.pieces) suites.push(`${b.pieces} pièce(s) récupérée(s) par les Assembleurs`);
   let titre, verdict, detail = [];
   if(b.type === "menee"){
-    const contre = b.adversaire === "protocole" ? "le Protocole" : echapper(_gouvFacNom(b.adversaire));
+    const contre = echapper(facNom(b.adversaire));   // v3.51 : « contre le Rhizome », « contre les Nomades »
     titre = `Notre ${b.adversaire === "protocole" ? "assaut" : obj} contre <b>${contre}</b>`;
     if(b.annulee) return `<li class="itip-gris">${quand} · ${titre} : annulée, aucun participant.</li>`;
     verdict = b.gagne ? vert("succès") : orange("échec");
@@ -786,7 +786,7 @@ function _batailleLigneHtml(b){
     if(b.fragment) detail.push(`Fragment récupéré : ${echapper(b.fragment)}`);
     if(b.gagne) detail = detail.concat(suites);
   } else if(b.type === "subie"){
-    titre = `<b>${echapper(_gouvFacNom(b.adversaire))}</b> a mené un ${obj} contre nous`;
+    titre = `<b>${echapper(facNom(b.adversaire, "Le"))}</b> ${facPluriel(b.adversaire) ? "ont" : "a"} mené un ${obj} contre nous`;   // v3.51 : « Les Nomades ont mené »
     if(b.annulee) return `<li class="itip-gris">${quand} · ${titre} : annulé, personne n'est venu.</li>`;
     verdict = b.gagne ? vert("défense tenue") : orange("la défense a cédé");
     detail.push(`${+b.nb_def || 0} défenseur(s) présent(s)`);
@@ -1123,6 +1123,10 @@ async function _evenementsAppliquerFond(evs){
         // v0.94b : `quand` = l'heure réelle du fait (`evenements.cree_le`),
         // et non celle de cette lecture. Repli sur maintenant si le serveur
         // n'est pas encore à jour.
+        /* v3.51 (K372 → K374) — le récit d'expédition (recits.js), devant le bilan du serveur : participants et défenseurs
+           présents. Ajouté APRÈS le tri (le récit ne doit pas changer d'onglet un compte rendu). */
+        const recit = (typeof recitExpedition === "function") ? recitExpedition(brut, ev) : "";
+        if(recit) ev.texte = recit + " — " + ev.texte;
         const q = ev.quand ? new Date(ev.quand).getTime() : null;
         journal((typeof joliserItems==="function") ? joliserItems(ev.texte) : ev.texte, ton, onglet,
                 (q && isFinite(q)) ? q : null); });
@@ -1153,8 +1157,8 @@ async function _rendreBureauRegent(el, fac){
   el.innerHTML = `<p class="vide">Chargement…</p>`;
   let annonce=""; try{ const { data } = await sb.from("annonce_faction").select("texte").eq("faction",fac).maybeSingle(); if(data) annonce=data.texte||""; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#14"); }
   let msgs=[]; try{ await sb.rpc("regent_purge"); const { data } = await sb.from("regent_messages").select("*").order("cree_le",{ascending:false}).limit(50); msgs=data||[]; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#15"); }
-  const facOpts=(typeof FACTIONS!=="undefined"?FACTIONS:[]).filter(f=>f.id!==fac).map(f=>`<option value="${f.id}">🔒 Privé — régence de ${f.nom}</option>`).join("");
-  const facNom=id=>((typeof FACTIONS!=="undefined"?FACTIONS:[]).find(x=>x.id===id)||{}).nom||id;
+  const facOpts=(typeof FACTIONS!=="undefined"?FACTIONS:[]).filter(f=>f.id!==fac).map(f=>`<option value="${f.id}">🔒 Privé — régence ${facNom(f.id, "de")}</option>`).join("");
+  const facLib=id=>((typeof FACTIONS!=="undefined"?FACTIONS:[]).find(x=>x.id===id)||{}).nom||id;
   let h=`<h3>Bureau du Régent</h3><div id="reg-plaintes"></div>`;   // v1.23 : plaintes (traque.js)
   h+=`<div id="reg-drones"></div>`;   // v1.66 : drones de surveillance (C15, C21), entre les plaintes et les annonces
   h+=`<div id="reg-nouveaux"></div>`;   // v1.49 : nouveaux arrivants (regent_nouveaux, v175), rempli juste après
@@ -1170,9 +1174,9 @@ async function _rendreBureauRegent(el, fac){
   else h+=msgs.map(m=>{
     const prive=!!m.a_faction, envoye=(m.de_faction===fac);
     const corps=(typeof _formatMur==="function")?_formatMur(m.texte):(m.texte||"").replace(/</g,"&lt;");
-    const qui=m.auteur_nom ? `${echapper(m.auteur_nom)} <span class="itip-gris">(${facNom(m.de_faction)})</span>` : facNom(m.de_faction);
+    const qui=m.auteur_nom ? `${echapper(m.auteur_nom)} <span class="itip-gris">(${facLib(m.de_faction)})</span>` : facLib(m.de_faction);
     const etiq=prive
-      ? `<span class="reg-prive">🔒 PRIVÉ ${envoye?("→ "+facNom(m.a_faction)):"— pour ta régence seule"}</span>`
+      ? `<span class="reg-prive">🔒 PRIVÉ ${envoye?("→ "+facLib(m.a_faction)):"— pour ta régence seule"}</span>`
       : `<span class="reg-tous">📣 à tous les Régents</span>`;
     return `<div class="poste-ligne${envoye?" reg-envoye":""}"><span class="poste-txt"><b>${qui}</b> ${etiq} <span class="itip-gris">· ${(typeof _dateHeure==="function")?_dateHeure(m.cree_le):""}${envoye?" · envoyé par ta régence":""}</span><br>${corps}</span></div>`;
   }).join("");
@@ -1198,7 +1202,7 @@ async function _rendreBureauRegent(el, fac){
     _regForm.msg="";
     const { data:res, error } = await sb.rpc("regent_envoyer",{ p_a_faction:dest, p_texte:t });
     if(error || !res || !res.ok){ journal("Envoi impossible.","alerte"); return; }
-    journal(dest ? `Message privé envoyé à la régence de ${facNom(dest)}.` : "Comm envoyée à tous les Régents.","gain");
+    journal(dest ? `Message privé envoyé à la régence ${facNom(dest, "de")}.` : "Comm envoyée à tous les Régents.","gain");
     if(typeof majCentre==="function") majCentre();
   });
 }
@@ -1207,7 +1211,7 @@ async function _rendreBureauRegent(el, fac){
    6 h) et de espionnage.js (_espF1/_espF2) : à tenir à jour si ces règles changent. */
 function _legendeDefense(ouvert){
   return `<details class="leg-def"${ouvert?" open":""}><summary>ℹ️ Comprendre la défense : 🛡️ ⚔️ 👁️ ✦</summary><dl>
-    <dt>🛡️ Défense</dt><dd>C'est le <b>bouclier</b> de la faction : la somme des points de défense des objets mis en défense dans la réserve. Chaque point <b>ajoute 2,5 à la force que les assaillants doivent battre</b> — il ne sert qu'en défense, jamais quand c'est ta faction qui attaque. Il compte à plein avec <b>au moins 3 défenseurs présents</b> en ville, à moitié moins en dessous, et <b>pas du tout si personne n'est là</b> : un bouclier ne tient pas tout seul. +1 point si ta faction détient le Fragment de Rempart. <b>Être là pour défendre rapporte de la réputation de faction</b> : +1 si la défense cède, +2 si elle tient (2 au plus par jour).</dd>
+    <dt>🛡️ Défense</dt><dd>C'est le <b>bouclier</b> de la faction : la somme des points de défense des objets mis en défense dans la réserve. Chaque point <b>ajoute 2,5 à la force que les assaillants doivent battre</b> — il ne sert qu'en défense, jamais quand c'est ta faction qui attaque. Il compte à plein avec <b>au moins 3 défenseurs présents</b> en ville, à moitié moins en dessous, et <b>pas du tout si personne n'est là</b> : un bouclier ne tient pas tout seul. +1 point si ta faction détient le Fragment de Rempart. <b>Être là pour défendre rapporte de la réputation de faction</b> : +1 toutes les 5 défenses, qu'elle tienne ou non.</dd>
     <dt>⚔️ Riposte</dt><dd>Quand un <b>Assaut</b> ennemi échoue, chaque point donne <b>5 %</b> de chance (50 % au plus) d'envoyer chaque assaillant <b>6 h en prison</b>. +1 avec le fragment de la Riposte.</dd>
     <dt>👁️ Détection</dt><dd>Complique les mini-jeux de l'<b>Ombre</b> adverse qui espionne ta faction : 0 à 2 facile, 3 à 5 moyen, 6 et plus difficile. Le contre-espionnage ajoute +3.</dd>
     <dt>✦ Signature</dt><dd>Objet propre à ta faction : les autres factions ne peuvent pas le fabriquer.</dd>
@@ -1636,7 +1640,7 @@ async function _soumettreCandidature(){
   const { data:res, error } = await sb.rpc("candidater", { p_programme:t });
   if(error || !res || !res.ok){ if(res && res.err==="depot_ferme") journal("Le dépôt des candidatures est fermé (après le 3).","alerte");
     else if(res && res.err==="deja_candidat"){ const f=(typeof FACTIONS!=="undefined")?FACTIONS.find(x=>x.id===res.faction):null;
-      journal(f ? `Tu es déjà candidat ce cycle-ci, chez ${f.nom}. Retire cette candidature d'abord.` : "Tu es déjà candidat ce cycle-ci ailleurs.","alerte"); }
+      journal(f ? `Tu es déjà candidat ce cycle-ci, chez ${facNom(f.id)}. Retire cette candidature d'abord.` : "Tu es déjà candidat ce cycle-ci ailleurs.","alerte"); }
     else if(res && res.err==="hors_silene") journal("On ne gouverne pas de loin : redescends sur Silène pour te présenter.","alerte");
     else journal(_gouvRefus(res) || "Candidature impossible.","alerte"); return; }
   const m=document.querySelector("#gouv-modal"); if(m) m.hidden=true;
@@ -1734,7 +1738,7 @@ async function _voter(candidatId, nom){
     let msg;
     if(e==="deja_vote"){
       const f = (res && res.faction && typeof FACTIONS!=="undefined") ? FACTIONS.find(x=>x.id===res.faction) : null;
-      msg = f ? `Tu as déjà voté ce cycle-ci, chez ${f.nom}. Ta voix y reste.` : "Tu as déjà voté ce cycle-ci.";
+      msg = f ? `Tu as déjà voté ce cycle-ci, chez ${facNom(f.id)}. Ta voix y reste.` : "Tu as déjà voté ce cycle-ci.";
     }
     else if(e==="hors_vote") msg = "Les votes ne sont pas ouverts : on vote les 3 et 4 du mois (heure de Paris), et pendant un second tour.";
     else if(e==="candidat")  msg = "Ce candidat n'est pas (ou plus) candidat dans ta faction ce mois-ci.";

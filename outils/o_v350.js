@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.51 : il attend ?v=453 (le jeu est en ?v=454) ; le reste vaut toujours.
 // Banc v3.50 (v339 : nouvelles et dons de PA avec accusé de réception, batailles de faction dans « Faction ») — lancé par
 // l'assistant (Node n'est pas chez l'autrice). Usage : node outils/o_v350.js <racine du jeu> <v339_nouvelles.sql>
 // Vérifie, en FAISANT TOURNER le code du jeu (extrait des fichiers, dans un bac à sable) :

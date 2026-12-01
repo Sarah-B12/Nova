@@ -310,7 +310,7 @@ async function mettreEnVente(id, prix, qte){
   }
   if(res.etat && typeof _appliquerEtatStocks==="function") _appliquerEtatStocks(res.etat);
   if(etat.pas) etat.pas.vendu=true;   // solde déjà appliqué par rpcAvecSolde
-  journal(`Mis en vente à ${FACTIONS.find(f=>f.id===faction).nom} : ${qte}× ${item(id).nom} à ${prix} ₡ (taxe ${res.taxe} ₡)${res.bonus_eclats ? ` — les Éclats ajoutent ${res.bonus_eclats} ₡ à la caisse` : ""}.`,"gain");   // v1.10
+  journal(`Mis en vente ${facNom(faction, "a")} : ${qte}× ${item(id).nom} à ${prix} ₡ (taxe ${res.taxe} ₡)${res.bonus_eclats ? ` — les Éclats ajoutent ${res.bonus_eclats} ₡ à la caisse` : ""}.`,"gain");   // v1.10
   apresAction(); renderMarche(); ouvrirVente();
 }
 

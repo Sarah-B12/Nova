@@ -214,6 +214,7 @@ async function syncApresConnexion(){
   if(typeof fleauObjetsCharger==="function") t.push(fleauObjetsCharger());           // v2.06 : objets du podium du Fléau (K88)
   if(typeof aptAvertirConflit==="function") aptAvertirConflit();   // v1.72 : chasseur OU voleur (H80)
   await Promise.all(t);
+  if(typeof majAtouts==="function") majAtouts();   // v3.52 : « En ce moment » sur la fiche (fragments, objets du Fléau)
   if(typeof afficher==="function") afficher();
   if(typeof majEcranPause==="function") majEcranPause();   // écran bloquant si en pause
   if(typeof majEcranMort==="function")  majEcranMort();    // écran bloquant si mort
