@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ par la v3.56 : les récits d'expédition (recits.js) sont retirés. Les parties « nom des factions » restent vraies (voir o_v356.js).
 // ⚠ PÉRIMÉ en partie par la v3.52 : il attend ?v=454 (le jeu est en ?v=455) ; le reste vaut toujours.
 // Banc v3.51 (récits d'expédition, K372 → K374 ; le nom des factions dans les phrases) — lancé par l'assistant (Node n'est
 // pas chez l'autrice). Usage : node outils/o_v351.js <racine du jeu>

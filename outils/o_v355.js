@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.56 : il attend ?v=458 (le jeu est en ?v=459) ; le reste vaut toujours.
 // Banc v3.55 (les titres orange des sections, .gsec : le même espacement PARTOUT) — lancé par l'assistant.
 // Usage : node outils/o_v355.js <racine du jeu>
 const fs = require("fs"), path = require("path");

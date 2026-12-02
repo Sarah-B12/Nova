@@ -1126,10 +1126,7 @@ async function _evenementsAppliquerFond(evs){
         // v0.94b : `quand` = l'heure réelle du fait (`evenements.cree_le`),
         // et non celle de cette lecture. Repli sur maintenant si le serveur
         // n'est pas encore à jour.
-        /* v3.51 (K372 → K374) — le récit d'expédition (recits.js), devant le bilan du serveur : participants et défenseurs
-           présents. Ajouté APRÈS le tri (le récit ne doit pas changer d'onglet un compte rendu). */
-        const recit = (typeof recitExpedition === "function") ? recitExpedition(brut, ev) : "";
-        if(recit) ev.texte = recit + " — " + ev.texte;
+        /* (v3.51 → v3.55 : un récit d'expédition s'ajoutait ici ; retiré en v3.56 à la demande de l'autrice — « faire simple ».) */
         const q = ev.quand ? new Date(ev.quand).getTime() : null;
         journal((typeof joliserItems==="function") ? joliserItems(ev.texte) : ev.texte, ton, onglet,
                 (q && isFinite(q)) ? q : null); });
