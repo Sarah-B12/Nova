@@ -900,7 +900,12 @@ async function syncEffetsCombat(){
   try{ ({ data:evs } = await _rpcEvenements()); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#13"); }
   if(Array.isArray(evs)){
     _xpDejaDit = evs.reduce((s, ev) => s + _xpDuDuel(ev && ev.texte), 0);
-    evs = _taireDuelLocal(evs);
+    /* v3.60 — PLUS DE `_taireDuelLocal` ICI. Depuis la v3.50 (K370), une nouvelle n'est effacée au serveur qu'une fois
+       notée comme reçue (etat.evVus, par _evFiltrer). Le compte rendu du duel qu'on vient d'accepter était retiré ICI,
+       AVANT _evFiltrer : jamais noté comme reçu, le serveur le renvoyait à la relève suivante (la veille, une minute
+       plus tard), quand `_duelLocal` était déjà effacé — et il s'écrivait : « Duel contre X : victoire. +6 XP. » en plus
+       de « Victoire contre X. +6 XP. » (l'autrice, 06/12). _evenementsAppliquer, juste en dessous, fait les deux dans
+       le bon ordre : noter comme reçu, PUIS taire le duel (et rendre son XP à arene.js). */
   }
   try{ await _effetsAppliquer(data); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#12"); }
   finally{ _xpDejaDit = 0; }

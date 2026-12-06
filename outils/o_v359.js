@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.60 : il attend ?v=462 (le jeu est en ?v=463) ; le reste vaut toujours.
 // Banc v3.59 (journaux propres : les trois relances seulement avec un joueur connecté ; le journal des erreurs du serveur ;
 // `emprisonner` hors de la liste des fonctions appelées) — lancé par l'assistant. Usage : node outils/o_v359.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");
