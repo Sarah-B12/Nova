@@ -22,7 +22,6 @@ const MAISON_PALIERS = [
   { nom:"Villa",         storage:28, travail:70,  recette:{ fab_panneau_composite:5, fab_plaque_de_coque:6, fab_cablage:4, fab_biofil_renforce:4, fab_servomoteur:2, fab_lingot_de_givrite:4 } },
   { nom:"Palace",        storage:40, travail:110, recette:{ fab_panneau_composite:8, fab_coque_blindee:4, fab_supraconducteur:2, fab_lingot_de_givrite:4, fab_combinaison_pressurisee:1, fab_noyau_de_calcul:1, fab_biofil_renforce:6, cristal:2 } }
 ];
-const MAISON_NOMS_NOMADES = ["Tente", "Tente équipée", "Grande tente", "Chapiteau", "Tente de luxe"];
 const MAISON_IMG_STD = ["cabane","petite_maison","maison","villa","palace"];
 const MAISON_IMG_NOM = ["tente1","tente2","tente3","tente4","tente5"];
 const TRAVAIL_ENERGIE = 3;   // énergie par action de travail
@@ -32,13 +31,8 @@ const TRAVAIL_ENERGIE = 3;   // énergie par action de travail
    Tant qu'une image manque, REPLI sur l'image d'avant (standard, ou tente pour
    les Nomades) : `data-repli` + `_maisonRepli` (onerror). */
 const MAISON_CLE_FACTION = { ignis:"ignis", cultivateurs:"rhizome", toundra:"toundra", rouage:"rouage", nomades:"nomades" };
-const MAISON_NOMS_FACTION = {
-  ignis:        ["Grotte", "Abri de basalte", "Casemate", "Bastion", "Citadelle"],
-  cultivateurs: ["Hutte", "Cabane", "Serre", "Maison de l'étang", "Canopée"],
-  toundra:      ["Igloo", "Dôme", "Dômes jumeaux", "Dôme-serre", "Station boréale"],
-  rouage:       ["Baraque", "Atelier", "Fabrique", "Verrière", "Palais de rouille"],
-  nomades:      MAISON_NOMS_NOMADES
-};
+/* v3.62 — PLUS DE NOMS DE LOGEMENT (Grotte, Hutte, Igloo…) : les images ont changé et ne leur correspondent plus (l'autrice :
+   « mieux vaut ne rien mettre »). On dit « logement » et son palier. (v1.73 → v3.61 : un nom par faction et par palier.) */
 function cheminMaison(faction, p){ if(p<1||p>5) return null; const k = MAISON_CLE_FACTION[faction]; return k ? `images/maisons/${k}_${p}.png` : `images/maisons/${MAISON_IMG_STD[p-1]}.png`; }
 function cheminMaisonRepli(faction, p){ if(p<1||p>5) return null; return `images/maisons/${(faction === "nomades" ? MAISON_IMG_NOM : MAISON_IMG_STD)[p-1]}.png`; }
 /* onerror d'une image de logement : d'abord l'image d'avant, puis le repli de l'appelant. */
@@ -78,7 +72,7 @@ function _maisonBanRepli(img){
 }
 window._maisonBanRepli = _maisonBanRepli;
 function imgMaison(p){ return cheminMaison(etat.faction, p); }
-function nomPalierFaction(faction, n){ if(n<1||n>5) return "—"; const l = MAISON_NOMS_FACTION[faction]; return l ? l[n-1] : MAISON_PALIERS[n-1].nom; }
+function nomPalierFaction(faction, n){ if(n<1||n>5) return "—"; return `Logement (palier ${n})`; }   // v3.62 : sans nom
 function nomPalier(n){ return nomPalierFaction(etat.faction, n); }
 function recetteMaison(n){ return (MAISON_PALIERS[n-1]||{}).recette || null; }
 function storageMaison(n){ return (MAISON_PALIERS[n-1]||{}).storage || 0; }
@@ -134,7 +128,7 @@ function finirChantierSiPret(verifSeule){
 }
 let _finirEnCours = false;
 function _annonceMaisonFinie(){
-  journal(`Logement terminé : ${nomPalier(etat.maison.palier)}. Rangement : ${capaciteMaison()} places.`,"gain");   // v1.73 : les noms ont des genres variés
+  journal(`Logement terminé (palier ${etat.maison.palier}). Rangement : ${capaciteMaison()} places.`,"gain");   // v1.73 : les noms ont des genres variés
 }
 
 /* ---------- Placement & construction ---------- */
@@ -148,7 +142,7 @@ async function placerMaison(i){
   if(etat.maison.plot!=null){ journal("Tu as déjà un logement (un seul autorisé).","alerte"); return; }
   if(etat.terrain.parcelles[i]) return;
   if(!await terrainRpc("maison_placer", { p_plot:i }, { refus:{ deja:"Tu as déjà un logement (un seul autorisé)." } })) return;
-  journal(`Emplacement du logement posé. Construis ton premier logement (${nomPalier(1)}) dans le sous-onglet Maison.`,"gain");   // v1.73
+  journal(`Emplacement du logement posé. Construis ton premier logement dans le sous-onglet Maison.`,"gain");   // v1.73
   apresAction();
 }
 async function agrandirMaison(){
@@ -159,7 +153,7 @@ async function agrandirMaison(){
   if(m.palier>=5){ journal("Palier maximum atteint.","alerte"); return; }
   const r=await terrainRpc("maison_agrandir", {});
   if(!r) return;
-  journal(`Chantier lancé : ${nomPalier(r.cible)}.`,"gain"); apresAction();
+  journal(`Chantier lancé : logement de palier ${r.cible}.`,"gain"); apresAction();
 }
 /* v0.72 — on dépose TOUT ce qu'on peut d'un coup (les paliers demandent
    jusqu'à 8 unités : un clic par unité était intenable), et le coffre compte
@@ -273,7 +267,7 @@ function majMaison(){
   else if(vimg) html += `<div class="maison-vis"><img src="${vimg}" alt="" data-repli="${vrep}" onerror="_maisonRepli(this, i => i.parentNode.remove())"></div>`;   // v1.73
   if(m.chantier){
     const c=m.chantier, r=recetteMaison(c.cible), total=travailTotal(c.cible);
-    html += `<h3>Chantier : ${nomPalier(c.cible)}</h3>`;
+    html += `<h3>Chantier : palier ${c.cible}</h3>`;
     html += `<p class="vide">Dépose les matières, puis fournis le travail — <b>${total} actions</b> à ${TRAVAIL_ENERGIE} % d'énergie (soit ${total*TRAVAIL_ENERGIE} % en tout). Le travail s'ouvre au fur et à mesure : livrer la moitié de la recette débloque la moitié des actions. ${(typeof coffreAccessible==="function" && coffreAccessible())?"Ton coffre à la maison compte.":"Hors de ta ville : seul le sac compte."}</p><div class="recette-liste">`;
     for(const mid in r){ const dej=c.depose[mid]||0, bes=r[mid], plein=dej>=bes;
       const auSac=etat.sac[mid]||0;
@@ -322,10 +316,10 @@ function majMaison(){
     }
     html += `<div class="actions" style="margin-top:8px"><button class="mini danger" id="maison-demolir">Annuler / Démolir</button></div>`;
   } else {
-    html += `<h3>${nomPalier(m.palier)} <span class="qte">${itemsCoffre()}/${capaciteMaison()} rangement</span></h3>`;
+    html += `<h3>Logement · palier ${m.palier} <span class="qte">${itemsCoffre()}/${capaciteMaison()} rangement</span></h3>`;
     html += `<div class="actions" style="margin-top:4px">`;
-    if(m.palier<5) html += `<button class="action" id="maison-agrandir"><span>Agrandir → ${nomPalier(m.palier+1)}</span><span class="cout">nouveau chantier</span></button>`;
-    else html += `<p class="vide" style="margin:0 0 8px">Palier maximum (${nomPalier(5)}).</p>`;
+    if(m.palier<5) html += `<button class="action" id="maison-agrandir"><span>Agrandir → palier ${m.palier+1}</span><span class="cout">nouveau chantier</span></button>`;
+    else html += `<p class="vide" style="margin:0 0 8px">Palier maximum.</p>`;
     html += `<button class="mini danger" id="maison-demolir">Démolir</button></div>`;
   }
 

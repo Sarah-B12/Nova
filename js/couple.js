@@ -235,7 +235,7 @@ async function majUnions(el){
 function _uBlocMarie(u){
   let h = `<p>Tu vis avec <b>${echapper(u.nom || "?")}</b> depuis le ${_uDate(u.marie_le)}. Complicité : <b>${u.complicite} %</b>.</p>`;
   const avert = u.je_suis_hote ? "" :
-    `<p class="itip-gris">Au divorce, tu gardes ton terrain ; la maison commune y redevient la tienne, au premier palier (une Cabane). Ton coffre te suit : s'il est trop plein pour une Cabane, tu pourras seulement en retirer.</p>`;   // v2.60 (K196, K198)
+    `<p class="itip-gris">Au divorce, tu gardes ton terrain ; la maison commune y redevient la tienne, au premier palier. Ton coffre te suit : s'il est trop plein pour le premier palier, tu pourras seulement en retirer.</p>`;   // v2.60 (K196, K198)
   const d = u.divorce;
   // v1.40 — décision de l'autrice : divorce et veuvage effacent les enfants du couple.
   if(_aDesEnfants(u)) h += `<p class="itip-gris">⚠ Au divorce, tout ce qui concerne vos enfants sera effacé : la Famille, les lettres, les cachettes.</p>`;
@@ -408,7 +408,7 @@ function _uBrancher(el){
       const demande = !!(u && !u.divorce);
       const msg = (demande ? "Demander le divorce ? La Complicité perdra 50 points (sous 20 %, la réserve commune se ferme)."
                            : "Confirmer le divorce ?")
-        + ((u && !u.je_suis_hote) ? " Tu garderas ton terrain ; la maison commune y redeviendra la tienne, au premier palier (une Cabane)." : "")   // v2.60 (K196)
+        + ((u && !u.je_suis_hote) ? " Tu garderas ton terrain ; la maison commune y redeviendra la tienne, au premier palier." : "")   // v2.60 (K196)
         + (_aDesEnfants(u) ? " Tout ce qui concerne vos enfants sera effacé : la Famille, les lettres, les cachettes." : "");   // v1.40 (v164)
       if(!await confirmerJoli("Divorce", msg, "Confirmer", true)) return;
       r = await _uRpc("union_divorcer");

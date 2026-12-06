@@ -558,7 +558,7 @@ async function _ppTerrain(profilId){
            le glyphe 🏠, sans rien casser. */
         const enChantier = !!data.chantier;
         dedans = (pal >= 1 && pal <= 5)
-          ? `<img src="${cheminMaison(data.faction, pal)}" alt="${nomPalierFaction(data.faction, pal)}" data-repli="images/maisons/${(data.faction==="nomades"?nom5:std)[pal-1]}.png" onerror="_maisonRepli(this, i => i.replaceWith(document.createTextNode('🏠')))">`   // v1.73
+          ? `<img src="${cheminMaison(data.faction, pal)}" alt="Logement" data-repli="images/maisons/${(data.faction==="nomades"?nom5:std)[pal-1]}.png" onerror="_maisonRepli(this, i => i.replaceWith(document.createTextNode('🏠')))">`   // v1.73
           : (enChantier
               ? `<img src="${(typeof cheminChantier==="function") ? cheminChantier(data.faction) : "images/maisons/chantier.png"}" alt="Chantier" data-repli="images/maisons/chantier.png" onerror="_maisonRepli(this, i => i.replaceWith(document.createTextNode('🏗')))">`   // v1.93i : chantier de sa faction
               : `<span class="ppt-glyphe">🏠</span>`);

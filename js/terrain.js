@@ -470,7 +470,7 @@ function majRecolte(){
       const chantier0 = !imgPal && !!etat.maison.chantier;   // v1.93i : le chantier de SA faction
       const img = imgPal || (chantier0 ? ((typeof cheminChantier==="function") ? cheminChantier(etat.faction) : "images/maisons/chantier.png") : null);
       const repli = chantier0 ? "images/maisons/chantier.png" : ((typeof cheminMaisonRepli==="function" && cheminMaisonRepli(etat.faction, etat.maison.palier)) || "");
-      const lbl = etat.maison.chantier ? "Chantier" : nomPalier(etat.maison.palier);
+      const lbl = etat.maison.chantier ? "Chantier" : "Logement";   // v3.62 : sans nom de logement
       // Le nom du palier est déjà lisible dans l'infobulle et dans la maison :
       // l'étiquette par-dessus l'image alourdissait le terrain pour rien.
       /* Si le fichier manque, on retombe sur le glyphe au lieu d'une image cassée. */

@@ -319,7 +319,7 @@ const POOL_HACK = [
   { t:"🖥 Routage de flux",    c:"Tourne les conduits (clic) pour relier l'entrée à la sortie. Le circuit alimenté passe en orange.", f:_miniRoutage }
 ];
 const POOL_VOL = [
-  { t:"🖥 Décodeur",           c:"Casse le code de 4 cœurs. Après chaque essai : ● bien placé · ○ présent (mauvaise position). 8 essais.", f:_miniMastermind },
+  { t:"🖥 Décodeur",           c:"Casse le code de 4 cœurs. Après chaque essai : ● bien placé · ○ présent mais mal placé. 8 essais.", f:_miniMastermind },
   { t:"🖥 Grille laser",       c:"Guide l'intrus (souris ou doigt) du sas bleu à la sortie orange. Passe par la brèche qui glisse le long de chaque faisceau. Un contact te renvoie au départ.", f:_miniLaser },
   { t:"🖥 Bypass du pare-feu", c:"Détruis (clic) les sondes ⚠ avant le pare-feu. Laisse passer les paquets ✓ — ne les clique pas.", f:_miniBypass }
 ];
@@ -539,7 +539,7 @@ function _miniMastermind(m){
   const N=4, K=6, MAXG=8, COLS=["#ff8a3d","#5aa8e6","#8bd450","#c98bff","#ffd23d","#ff5257"];
   const code=Array.from({length:N},()=>Math.floor(Math.random()*K));
   let guess=[], history=[];
-  const inner=`<p class="hk-sous">Casse le code de ${N} cœurs. Après chaque essai : ● bien placé · ○ présent (mauvaise position). ${MAXG} essais.</p>
+  const inner=`<p class="hk-sous">Casse le code de ${N} cœurs. Après chaque essai : ● bien placé · ○ présent mais mal placé. ${MAXG} essais.</p>
     <div id="mm-board"></div><div id="mm-palette"></div>
     <div class="quete-rep" style="justify-content:center"><button class="mini" id="mm-valider" disabled>Valider</button><button class="mini" id="mm-clear">Effacer</button></div>`;
   m.innerHTML=_hackCadre("🖥 Décodeur", inner);

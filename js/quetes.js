@@ -1442,7 +1442,7 @@ function _htmlCadenas(d){
   const opts=syms.map(s=>`<option value="${s}">${s}</option>`).join("");
   const slots=Array.from({length:L},(_,i)=>`<select class="q-cad-slot" data-i="${i}"><option value="">?</option>${opts}</select>`).join("");
   return `<div class="quete-etape">${_par(d.texte)}
-    <p class="quete-indice">Trouve le code de ${L} symboles. ${maxE} essais — après, le sas se bloque ${VERROU_DEFI_H} h.</p>
+    <p class="quete-indice">Trouve le code de ${L} symboles. ${maxE} essais — après, le sas se bloque ${VERROU_DEFI_H} h.<br>Après chaque essai : ✔ bien placé · ~ présent dans le code, mais pas à cette place.</p>
     <div class="q-cad-slots">${slots}</div>
     <div class="quete-rep"><button class="mini" id="q-cad-go">Tester</button><span class="itip-gris" id="q-cad-cpt"></span></div>
     <div class="q-cad-hist" id="q-cad-hist"></div></div>`;
@@ -1465,7 +1465,7 @@ function _wireCadenas(z,d){
   const secret=a._cadSecret; if(!Array.isArray(a._cadHist)) a._cadHist=[];
   const cpt=z.querySelector("#q-cad-cpt"), hist=z.querySelector("#q-cad-hist");
   const ligneHist=(h)=>{ const l=document.createElement("div"); l.className="q-cad-ligne";
-    l.innerHTML=`<span class="q-cad-code">${h.g.join(" ")}</span><span class="itip-gris">✔ ${h.bien} bien placé(s) · ~ ${h.pres} présent(s)</span>`; hist.prepend(l); };
+    l.innerHTML=`<span class="q-cad-code">${h.g.join(" ")}</span><span class="itip-gris">✔ ${h.bien} bien placé${h.bien>1?"s":""} · ~ ${h.pres} présent${h.pres>1?"s":""} mais mal placé${h.pres>1?"s":""}</span>`; hist.prepend(l); };   // v3.62 : « présent » seul prêtait à confusion
   a._cadHist.forEach(ligneHist);
   /* v1.86 — « Essai 7/7 » laissait croire qu'on ne pouvait plus jouer : on
      affiche ce qui RESTE, et le dernier essai est annoncé comme tel. */
@@ -2063,7 +2063,7 @@ function _fugueuseAbsente(c){ return !!(c && (c.lieu === "e2_comete" || c.dimanc
 function queteArrivee(){
   const a=queteActive(); if(!a || a._resolu) return; const e=etapeActive(); if(!e || !e.cible) return;
   const sur=_dansCible(e.cible);   // v0.97 : Silène OU orbite
-  if(sur && !a._sur){ a._sur=true; journal(_varie(e.arrivee) ? "Ouvre l'onglet Quêtes." : "Tu es arrivé au bon endroit — ouvre l'onglet Quêtes.","gain");   // v1.02 : majuscule
+  if(sur && !a._sur){ a._sur=true;   // v3.62 : plus de ligne « Ouvre l'onglet Quêtes. » au journal (à chaque arrivée : trop souvent, l'autrice)
     if(!e.defi){ avancerQuete(); return; } sauvegarder(); rafraichirQuetes();
   } else if(!sur){
     if(a._sur){ a._sur=false; sauvegarder(); rafraichirQuetes(); }

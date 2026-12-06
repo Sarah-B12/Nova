@@ -354,6 +354,11 @@
 
 
   /* Mention de crédits, tout en bas du site. */
+  /* v3.61 : les remerciements, juste au-dessus des crédits — un peu plus lisibles, les noms en orange clair. */
+  .merci-bas{ width:100%; text-align:center; margin:12px 0 0; font-size:12px; line-height:1.5;
+    color:var(--texte-2,#9fb3c8); opacity:.9; }
+  .merci-bas b{ color:var(--orange-hi,#ffb060); font-weight:600; }
+  .merci-bas + .credits-bas{ margin-top:4px; }
   .credits-bas{ width:100%; text-align:center; margin:10px 0 0; font-size:10px;
     color:var(--texte-2,#9fb3c8); opacity:.6; letter-spacing:.3px; }
 

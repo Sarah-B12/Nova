@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.61 : il attend ?v=463 (le jeu est en ?v=464) ; le reste vaut toujours.
 // Banc v3.60 (le duel accepté ne s'écrit plus deux fois : le compte rendu du serveur est noté comme reçu avant d'être tu)
 // — lancé par l'assistant. Usage : node outils/o_v360.js <racine du jeu>
 // Fait tourner le VRAI code de gouvernement.js (syncEffetsCombat → _evenementsAppliquer, accusé de réception de la v3.50),
