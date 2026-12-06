@@ -63,7 +63,8 @@ async function debrisCharger(){
     majDebris();
   }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "debris.js#charger"); }
 }
-rythme("debris", 600000, debrisCharger, { auRetour:true });   // v2.07 : le rythme (serveur.js) ; relu à chaque retour, comme avant
+rythme("debris", 600000, () => { if((typeof _pretASynchro === "function" && !_pretASynchro())) return; return debrisCharger(); }, { auRetour:true });   // v2.07 : le rythme (serveur.js) ; relu à chaque retour, comme avant
+/* v3.59 : seulement quand un joueur est connecté — sur l'écran de connexion, le serveur refusait (« permission denied » dans les journaux). */
 
 /* ---------- La visière (chaud / froid) ----------
    v2.30 — retour de l'autrice : « la jauge est à X % à un endroit, je pars, je reviens au même endroit,

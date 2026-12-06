@@ -597,7 +597,9 @@ function _affutLire(a){
     let data=null; try{ ({ data } = await sb.rpc("affut_etat", { p_quete:a.id })); }catch(e){ if(typeof _catchLog==="function") _catchLog(e,"quetes.js#affut"); }
     if(!data || !data.ok){ _affutLu=null; return; }
     const b=queteActive(); if(!b || _cleVerrou(b)!==cle) return;
-    b._affut={ n:data.n|0, dernier:data.dernier||null }; sauvegarder(); rafraichirQuetes();
+    b._affut={ n:data.n|0, dernier:data.dernier||null };
+    { const e=etapeActive(); const N=(e && e.defi && e.defi.jours) || 5; if(!b._resolu && b._affut.n >= N){ reussirDefi(); return; } }   // v3.58 : voir _wireAffut
+    sauvegarder(); rafraichirQuetes();
   })();
 }
 function _htmlAffut(d){
@@ -621,6 +623,9 @@ function _wireAffut(z, d){
       b.disabled=false; return;
     }
     a._affut={ n:data.n|0, dernier:data.dernier||null };
+    /* v3.58 (K376) — le dernier jour tenu au serveur mais dont la réponse s'est perdue : au rappel, « déjà tenu aujourd'hui »,
+       et l'étape ne se validait pas avant le lendemain. Le compte du serveur suffit. */
+    if(a._affut.n >= N){ reussirDefi(); return; }
     if(data.deja){ journal("Tu as déjà tenu l'affût aujourd'hui. Reviens après minuit (heure de Paris).","alerte"); sauvegarder(); rafraichirQuetes(); return; }
     const ph = Array.isArray(d.nuits) ? d.nuits[a._affut.n-1] : null;
     if(ph) journal(ph, "", "voyage");
@@ -995,12 +1000,17 @@ async function _gainChoixQ(quete, idx){
   try{ ({ data } = await sb.rpc("quete_choix_gain", { p_quete:quete, p_option:idx })); }catch(e){ data = null; }
   if(data && data.ok){
     if(etat.choixAttente && etat.choixAttente[quete] != null){ delete etat.choixAttente[quete]; }
-    if(data.deja){ sauvegarder(); return; }
+    if(data.deja){
+      /* v3.58 (v341, K376) — « déjà payé » rend maintenant ce qui avait été payé : si c'était une compétence que la page n'a
+         jamais ajoutée (réponse perdue en route), on la rattrape. */
+      if(data.gains && data.gains.comp) _compRattraper([{ quete, comp:data.gains.comp }], data.pts);
+      sauvegarder(); return;
+    }
     const g = data.gains || {};
     if(data.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(data.etat);
     if(typeof data.credits === "number") etat.credits = data.credits;
     if(typeof data.xp === "number" && typeof adopterXpTotal === "function") adopterXpTotal(data.xp);
-    if(g.comp && etat.competences){ etat.competences[g.comp] = Math.min(typeof CAP_COMP!=="undefined" ? CAP_COMP : 200, (etat.competences[g.comp] || 0) + 1); }
+    if(g.comp) _compChoixAppliquer(quete, g.comp);   // v3.58 : + la marque « appliquée » (voir _compRattraper)
     journal(`Ce choix te rapporte aussi : ${_texteGainChoix(g)}.`, "gain", "quete");
     sauvegarder(); if(typeof afficher === "function") afficher();
     return;
@@ -1034,12 +1044,49 @@ async function choixRetro(){
     if(typeof data.xp === "number" && typeof adopterXpTotal === "function") adopterXpTotal(data.xp);
     for(const p of payes){
       const g = p.gains || {};
-      if(g.comp && etat.competences) etat.competences[g.comp] = Math.min(typeof CAP_COMP!=="undefined" ? CAP_COMP : 200, (etat.competences[g.comp] || 0) + 1);
+      if(g.comp) _compChoixAppliquer(p.quete, g.comp);
     }
     journal(`Tes choix passés te rapportent : ${payes.map(p => _texteGainChoix(p.gains || {})).join(" ; ")}.`, "gain", "quete");
     sauvegarder(); if(typeof afficher === "function") afficher();
   }
   if(data.attente) journal("Ton sac est plein : une partie des gains de tes choix passés t'attend (à ta prochaine connexion).", "alerte", "quete");
+  if(Array.isArray(data.comps) && data.comps.length) _compRattraper(data.comps, data.pts);   // v3.58 (v341, K376)
+}
+/* v3.58 (v341, K376) — LA COMPÉTENCE D'UN CHOIX DE QUÊTE NE SE PERD PLUS. Le serveur paie le choix (quete_choix_gain) mais
+   le +1 de compétence vit dans `donnees` : c'est la page qui l'ajoute, à la réponse. Une réponse perdue (téléphone en
+   veille) et le serveur répondait ensuite « déjà payé », sans rien dire de plus : le point était perdu sans un mot.
+   `compChoix` note les quêtes dont la compétence a été ajoutée. Pour une quête payée au serveur et pas notée, on ne
+   rajoute le point QUE si le serveur le confirme : même niveau compté des deux côtés, et moins de points sur la fiche que
+   ce qu'il autorise (`pts.max`, la limite de _perso_controler). Sinon, c'est qu'il avait été ajouté avant cette version :
+   on note seulement. Niveau différent (page pas encore à jour) : on ne touche à rien, on réessaiera. */
+function _compChoixMarques(){ if(!Array.isArray(etat.compChoix)) etat.compChoix = []; return etat.compChoix; }
+function _compChoixAppliquer(quete, comp){
+  const m = _compChoixMarques(); if(m.includes(quete)) return false;
+  if(!etat.competences) etat.competences = {};
+  const cap = (typeof CAP_COMP !== "undefined") ? CAP_COMP : 200;
+  if((etat.competences[comp] || 0) < cap) etat.competences[comp] = (etat.competences[comp] || 0) + 1;
+  else etat.pointsCompetence = (etat.pointsCompetence || 0) + 1;   // compétence au plafond : un point à placer
+  m.push(quete); return true;
+}
+function _compPointsFiche(){
+  const c = etat.competences || {};
+  return ["force","agilite","intelligence"].reduce((t, k) => t + ((c[k] || 10) - 10), 0) + (etat.pointsCompetence || 0);
+}
+function _compRattraper(comps, pts){
+  const m = _compChoixMarques(); let rendus = [];
+  for(const x of (comps || [])){
+    if(!x || !x.quete || !x.comp || m.includes(x.quete)) continue;
+    const memeNiveau = pts && typeof pts.max === "number" && pts.niveau === etat.niveauCredite;
+    if(!memeNiveau) continue;                                   // on réessaiera à la prochaine connexion
+    if(_compPointsFiche() < pts.max){ _compChoixAppliquer(x.quete, x.comp); rendus.push(x); }
+    else m.push(x.quete);                                       // déjà ajoutée avant la v3.58 : on note
+  }
+  if(rendus.length){
+    const nom = id => { const c = (typeof COMPETENCES !== "undefined") && COMPETENCES.find(y => y.id === id); return c ? c.nom : id; };
+    journal(`Un choix de quête te devait un point de compétence, perdu en route : ${rendus.map(x => "+1 " + nom(x.comp)).join(", ")}. C'est réparé.`, "gain", "quete");
+    if(typeof afficher === "function") afficher();
+  }
+  sauvegarder();
 }
 /* À la connexion (bootstrap) : renvoie les gains restés en attente. */
 async function cerclesRejouer(){

@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.58 : il attend ?v=460 (le jeu est en ?v=461) ; le reste vaut toujours.
 // Banc v3.57 (la fin de quête : le serveur paie d'abord ; une quête restée « au-delà de sa dernière étape » est reprise ;
 // Q30 ne dit la réparation du calculateur qu'une fois payée) — lancé par l'assistant. Usage : node outils/o_v357.js <racine du jeu>
 // Fait tourner le VRAI code de js/quetes.js et js/quetes-data.js, serveur simulé.

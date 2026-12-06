@@ -122,7 +122,7 @@ function prisonRestant(){ return Math.max(0, (etat.prisonJusqua||0)-Date.now());
 /* ⚠⚠ v0.94 — L'OBJET RENVOYÉ PAR `sb.rpc()` N'EST PAS UNE PROMESSE.
    C'est un « thenable » PARESSEUX : il n'a QUE `then`, pas `catch` ni
    `finally`, et la requête ne part qu'au premier appel de `then`.
-   `sb.rpc("emprisonner", …).catch(()=>{})` levait donc un TypeError SYNCHRONE
+   `sb.rpc(« emprisonner », …).catch(()=>{})` levait donc un TypeError SYNCHRONE
    — « .catch is not a function » — avant même l'envoi. Résultat : la RPC
    n'était JAMAIS appelée, `sauvegarder()` non plus, et la ligne de journal qui
    suit l'appel ne s'affichait pas. La prison n'existait qu'en mémoire, et

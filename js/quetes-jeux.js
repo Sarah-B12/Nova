@@ -319,6 +319,8 @@ QUETES_JEUX.saut = {
       b.disabled = true;
       /* v3.02 (v304, K271) — le saut est fait par le serveur (carte_quete) : depuis la Gorge,
          tant que la quête n'est pas finie ; il écrit le secteur et l'arrivée. */
+      /* v3.58 (v341, K376) — rappelé après une réponse perdue (le joueur est déjà arrivé), le serveur répond « déjà »
+         (avant : « lieu », et la quête restait bloquée) : on reprend la suite comme pour un saut. */
       if(typeof sb !== "undefined"){
         let rq = null;
         try{ const r = await sb.rpc("carte_quete", { p_carte: d.carte === "ceres" ? "ceres" : (d.carte || "ancolie") }); rq = r && r.data; }catch(e){ rq = null; }

@@ -83,7 +83,8 @@ async function chargerFacteurPatrouille(){
 }
 /* Un segment dure 4 h : toutes les 10 min suffisent largement, et on relit
    au retour au premier plan (les minuteries d'un onglet caché sont gelées). */
-rythme("patrouille", 600000, chargerFacteurPatrouille, { auRetour:true });   // v2.07 : le rythme (serveur.js)
+rythme("patrouille", 600000, () => { if((typeof _pretASynchro === "function" && !_pretASynchro())) return; return chargerFacteurPatrouille(); }, { auRetour:true });   // v3.59 : joueur connecté seulement (voir debris.js)
+/* (avant la v3.59 : appelée même sans joueur connecté.) */
 
 /* ===========================================================
    v1.45 — LE REGISTRE DU PROTOCOLE (PASSATION F ; serveur v170).

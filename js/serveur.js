@@ -75,6 +75,53 @@ const sb =(typeof supabase !== "undefined" && supabase.createClient)
       : supabase.createClient(SB_URL, SB_KEY))
   : null;
 const SERVEUR_DISPO = !!sb;
+/* v3.59 — LE JOURNAL DES ERREURS DU SERVEUR. Quand une fonction du serveur plantait (colonne disparue, fonction
+   introuvable, droit retiré…), le joueur lisait au mieux « le serveur ne répond pas », et l'erreur ne vivait que
+   dans SA console (F12) : personne d'autre ne la voyait. Chaque vraie erreur est maintenant notée dans `diag_sync`
+   (type `rpc_erreur` ; la table et son anti-inondation existent depuis v117 : 200 lignes par joueur et par 24 h),
+   lisible par `lecture_erreurs.sql`. Ne sont PAS notés : les refus normaux du jeu (ils reviennent en réponse,
+   `{ok:false, err}`, pas en erreur), les coupures de réseau, la session expirée. Jamais les valeurs envoyées
+   (seulement leurs noms). Une seule ligne par fonction et par erreur dans une même page, 20 au plus.
+   ⚠ `sb.rpc()` rend un objet PARESSEUX (voir voler.js, v0.94) : la requête part à CHAQUE appel de `then`. On ne
+   l'appelle donc pas nous-mêmes : on remplace le `then` de CET objet, qui passe le résultat au journal puis à
+   l'appelant — la requête part une fois, quand l'appelant attend la réponse, comme avant. */
+const _rpcErrVues = new Set();
+function _rpcErreurAnoter(err){
+  if(!err) return false;
+  const code = String(err.code || ""), msg = String(err.message || "");
+  if(code === "PGRST202" || code === "PGRST203") return true;              // fonction introuvable, ou deux du même nom
+  if(!/^[0-9A-Z]{5}$/.test(code) || code.startsWith("PGRST")) return false;   // réseau, session, PostgREST : pas un bug du serveur
+  if(code === "57014" || /JWT|jwt expired/.test(msg)) return false;       // délai dépassé, jeton expiré
+  return true;                                                             // une erreur SQL (42501, 42703, 42883, P0001…)
+}
+function _rpcErreurNoter(nom, args, err){
+  try{
+    if(!_rpcErreurAnoter(err)) return;
+    const cle = nom + "|" + err.code + "|" + String(err.message || "").slice(0, 80);
+    if(_rpcErrVues.has(cle) || _rpcErrVues.size >= 20) return;
+    _rpcErrVues.add(cle);
+    const cut = (v, n) => v == null ? null : String(v).slice(0, n);
+    _diagSync("rpc_erreur", { fn:nom, code:err.code, message:cut(err.message, 300), details:cut(err.details, 300), hint:cut(err.hint, 200),
+                              args:(args && typeof args === "object") ? Object.keys(args) : [],
+                              version:(typeof document !== "undefined" && document.querySelector('script[src*="?v="]')
+                                         ? (document.querySelector('script[src*="?v="]').getAttribute("src").split("?v=")[1] || null) : null) }, true);
+  }catch(_){}
+}
+if(sb && typeof sb.rpc === "function"){
+  const _rpc0 = sb.rpc.bind(sb);
+  sb.rpc = function(nom, args, opts){
+    const b = _rpc0(nom, args, opts);
+    try{
+      if(b && typeof b.then === "function"){
+        const then0 = b.then;
+        b.then = function(ok, ko){
+          return then0.call(b, res => { if(res && res.error) _rpcErreurNoter(nom, args, res.error); return res; }).then(ok, ko);
+        };
+      }
+    }catch(_){}
+    return b;
+  };
+}
 function estAdmin(){ return etat && (etat.roleAdmin==='dev' || etat.roleAdmin==='admin'); }
 function estDev(){ return etat && etat.roleAdmin==='dev'; }
 if(!SERVEUR_DISPO) console.warn("[serveur] Librairie Supabase absente — mode local.");
