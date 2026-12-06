@@ -3364,7 +3364,7 @@ const QUETES = [
      papier, la case se coche et l'on ferme) ; Adaya donne de sa sporelle à quelqu'un du
      Protocole. Fil comique : Asulf demande, pour la première fois, des nouvelles d'un
      autre que lui (la bête). Graine K59 : la chaise longue d'Adaya (Asulf la verra en Q30).
-     Épreuves : ordre · scène · séquence (la plus dure : la cadence deux fois) · choix.
+     Épreuves : livraison (v3.64, était un ordre) · scène · séquence (la plus dure : la cadence deux fois) · choix.
      Prise au comptoir de la ville de faction, comme Q16 ; tout se joue à la serre. */
   {
     id:"q26",
@@ -3378,34 +3378,24 @@ const QUETES = [
     ],
     etapes:[
 
-      /* ---- 1. Ce que tu rapportes — ORDRE (ratable) ----
-         Chaque bloc reprend ce sur quoi le précédent s'arrête (règle d'équité, Q17) :
-         conduit → relais → automates → le n°7 → son opérateur → les lignées. */
-      { indice:"La serre d'Adaya, au Rhizome. Sorn et elle t'y attendent.",
+      /* ---- 1. Ce que tu rapportes — LIVRAISON (v3.64 : était un ORDRE ; le récit passe dans la réussite) ---- */
+      { indice:"La serre d'Adaya, au Rhizome. Sorn et elle t'y attendent. Ne viens pas les mains vides.",
         cible:{ x:1250, y:770, r:90 },
         image:"images/quetes/q26/1.png",
         arrivee:[
-            "Adaya a fait du thé, et elle n'en boit pas. Elle est installée sur sa chaise longue, au bout du rang, à côté du bocal où la bouture bat doucement, une couverture sur les genoux et sa tasse posée par terre. Ta bête file se coucher contre le bocal ; ses marques s'allument au rythme de la lueur, comme chaque fois qu'elle rentre ici.",
-            "Sorn s'assoit sur un sac de terreau, Adaya repousse sa couverture, et tous les deux te regardent. Alors tu racontes. Ça part dans tous les sens, au début ; pour t'y retrouver, tu vides tes poches sur la paillasse, un emballage de ration, ta radio, ton carnet, et pour tout le reste tu dessines. Une chose après l'autre, dans l'ordre, à mesure que tu parles.",
-            "« Prends ton temps, petit. » Adaya a sa voix des jours de récolte, celle qui ne presse personne. « On a toute la nuit. Lui, il a toute la vie, et il dit jamais rien d'intéressant. » Sorn grogne, pour la forme."
+          "Adaya a fait du thé, et elle n'en boit pas. Elle est installée sur sa chaise longue, au bout du rang, une couverture sur les genoux, sa tasse posée par terre. Elle a les traits tirés, et quand elle se penche pour reprendre sa tasse, elle s'y prend à deux fois. Ta bête file se coucher contre le bocal où la bouture bat doucement ; ses marques s'allument au rythme de la lueur, comme chaque fois qu'elle rentre ici.",
+          "Sorn s'assoit sur un sac de terreau et suit ton regard. « Elle a encore passé la nuit dans ses rangs », grogne-t-il, assez fort pour qu'elle l'entende. « Moi, je lui dis rien. Elle m'écoute pas. Toi, peut-être. »",
+          "« Prends ton temps, petit. » Adaya a sa voix des jours de récolte, celle qui ne presse personne. « On a toute la nuit. Lui, il a toute la vie, et il dit jamais rien d'intéressant. » Sorn grogne, pour la forme."
+        ],
+        defi:{ type:"livraison", objets:{"fab_ration_chaude":2, "fab_kit_de_soin":1},
+          texte:[
+            "Avant de raconter, de quoi tenir la nuit : deux rations chaudes, et un kit de soin pour Adaya."
           ],
-        defi:{ type:"ordre",
-          texte:["Ce que tu rapportes d'Ancolie, en vrac sur la paillasse. Pose-le dans l'ordre."],
-          consigne:"Chaque chose mène à la suivante : pars du conduit de la première corvée, et suis le fil jusqu'à la dernière ligne.",
-          echec:"Sorn se gratte la tête, Adaya fronce les sourcils : ça ne se suit pas, et ils perdent le fil. Tu ramasses tout. Nouvelle tentative dans 5 h.",
-          elements:[
-              "Le conduit C-409, sous la station, bouché d'ancolie depuis trois siècles. Débouché, il porte le câble du réseau, jusqu'au relais du volcan.",
-              "Le relais du volcan, qui décrochait tous les après-midi à cause de la chaleur. Relancé, il rend à la station ses portes et ses automates.",
-              "Les automates de la station, tous sauf un : le n°7, parti redresser une balise, et pris dans la glace d'un lac.",
-              "Le n°7, sorti de la glace et remonté pièce par pièce. Debout, il salue l'air à côté de toi, là où il croit voir son opérateur.",
-              "Son opérateur, pendant l'appel, occupé à répondre comme tout le monde. Sur les écrans, tout le registre défile, puis la liste des lignées à embarquer.",
-              "Les lignées à embarquer, et parmi elles, une ligne appelée à chaque cycle, qui ne répond jamais."
-            ],
           reussite:[
-              "Ça prend du temps. Adaya t'arrête pour poser des questions, Sorn pour râler qu'il n'a rien compris, et tu reprends, tu redessines, tu tapes du doigt sur la paillasse. Quand tu arrives à l'automate qui salue l'air, Sorn éclate d'un rire qu'il ravale aussitôt. Quand tu arrives à l'appel, plus personne ne rit.",
-              "Il reste une chose, et celle-là, tu ne la poses pas. Tu prends le crayon de Sorn, tu retournes un sachet de graines vide, et tu recopies la ligne au dos, de mémoire, en clair, mot après mot, comme elle s'affichait sur l'écran du milieu."
-            ] } },
-
+            "Tu poses les rations sur la paillasse, et le kit sur les genoux d'Adaya. Elle le regarde comme on regarde un cadeau qu'on n'a pas demandé, soupire, et l'ouvre. « D'accord. Mais c'est bien parce que c'est toi. » Sorn ne dit rien ; il pousse seulement une des rations vers elle, du bout des doigts, et attend qu'elle la mange.",
+            "Alors tu racontes. Ça part dans tous les sens, au début : le conduit C-409, le relais du volcan, les automates, le n°7 pris dans la glace. Adaya t'arrête pour poser des questions, Sorn pour râler qu'il n'a rien compris, et tu reprends, tu dessines sur la paillasse, une chose après l'autre. Quand tu arrives à l'automate qui salue l'air, Sorn éclate d'un rire qu'il ravale aussitôt. Quand tu arrives à l'appel, plus personne ne rit.",
+            "Il reste une chose, et celle-là, tu ne la racontes pas. Tu prends le crayon de Sorn, tu retournes un sachet de graines vide, et tu recopies la ligne au dos, de mémoire, en clair, mot après mot, comme elle s'affichait sur l'écran du milieu."
+          ] } },
       /* ---- 2. À embarquer — SCÈNE : le second verrou (K32, K60) ---- */
       { indice:"Reste avec eux. Sorn lit.",
         cible:{ x:1250, y:770, r:90 },
@@ -3594,7 +3584,7 @@ const QUETES = [
      Un manifeste exige un appareil connu d'AREPO : le vaisseau, posé devant la station (le
      quai, K23), est immatriculé sous le matricule de 42-U1F, indicatif MAAR-12/42.
      Dernière corvée, absurde, pour la forme. Quête « compétence » du lot (K63).
-     Épreuves : nœud (le pochoir ; la plus dure) · énigme (le quai d'attache) · choix.
+     Épreuves : livraison (v3.64, était un nœud ; le pochoir reste dans le récit) · énigme (le quai d'attache) · choix.
      Récompense : etat.immatricule (affiché sur la fiche du vaisseau). */
   {
     id:"q28",
@@ -3612,21 +3602,22 @@ const QUETES = [
       "« Alors c'est toi qui peins. Je l'ai immatriculé sous mon matricule, ça se fait, c'est un appareil de service. Il s'appelle <b>MAAR-12/42</b> : j'ai mis mes deux premiers chiffres, j'avais que ça. Dernière corvée, promis. Pour la forme. » Un reniflement. « Chez nous, la forme, c'est le fond. »"
     ],
     etapes:[
-      /* ---- 1. Le pochoir — NŒUD (la plus dure) ---- */
+      /* ---- 1. La coque — LIVRAISON (v3.64 : était un NŒUD ; le pochoir passe dans la réussite) ---- */
       { indice:"Sur l'aire balisée, devant la station : ton vaisseau, et un automate qui tient un pochoir.",
         cible:{ carte:"ancolie", lieu:"station", r:160 },
         image:"images/quetes/q28/1.png",
         arrivee:[
-            "Ton vaisseau attend sur l'aire balisée, posé de travers comme toujours. Un automate sur rail s'est approché de la coque avec un grand pochoir de métal, qu'il tient bien droit contre le flanc sans rien faire d'autre : il tient, c'est sa fonction. À ses pieds, un pot de peinture et un pinceau, posés au millimètre.",
-            "« Tu suis les découpes. Sans déborder, hein : un indicatif qui bave, c'est un autre indicatif, et un autre indicatif, c'est un autre appareil, et un autre appareil, c'est… » Il cherche. « C'est une autre corvée. Trois signes. Ils sont de plus en plus petits, je sais pas pourquoi. C'est le règlement qui veut ça. »"
+          "Ton vaisseau attend sur l'aire balisée, posé de travers comme toujours. Un automate sur rail s'est approché de la coque avec un grand pochoir de métal, qu'il tient bien droit contre le flanc sans rien faire d'autre : il tient, c'est sa fonction. À ses pieds, un pot de peinture et un pinceau, posés au millimètre.",
+          "Mais l'automate ne regarde pas le flanc. Il regarde, juste à côté, deux plaques de coque fendues depuis ta chute dans les fleurs, et la trappe ouverte de ton transpondeur, d'où pendent des fils. Il tient son pochoir. Il ne le pose pas.",
+          "« Ah. » Asulf a vu la même chose. « Il peut pas tenir un pochoir sur une coque non conforme. C'est pas lui, c'est la procédure : un indicatif sur une plaque fendue, c'est un indicatif fendu, et un indicatif fendu… » Il cherche. « C'est une autre corvée. Deux plaques neuves, et un circuit pour que le transpondeur dise ton indicatif à ceux qui le demandent. Après, tu peins. Trois signes, de plus en plus petits : c'est le règlement qui veut ça. »"
+        ],
+        defi:{ type:"livraison", objets:{"fab_plaque_de_coque":2, "fab_circuit_imprime":1},
+          texte:[
+            "Deux plaques de coque neuves et un circuit imprimé pour le transpondeur : la coque doit être aux normes avant de porter un nom."
           ],
-        defi:{ type:"noeud",
-          texte:["Trois signes à peindre au pochoir, de plus en plus fins."],
-          consigne:"Guide le pinceau du doigt ou de la souris, du point plein au cercle, sans lever ni sortir de la découpe.",
-          glisse:"Le pinceau déborde : une coulure sur la coque. L'automate attend, impassible, que tu recommences ce signe.",
-          fini:"Le dernier signe sèche déjà, au soleil d'Ancolie.",
           reussite:[
-            "Tu recules de trois pas. Sur le flanc de ton vaisseau, en lettres nettes, un peu tremblées à la fin : MAAR-12/42. L'automate retire son pochoir, le range et s'en va. Au bout de dix mètres, il s'arrête, pivote, revient, et passe un chiffon sur une coulure que tu n'avais pas vue.",
+            "Tu changes les deux plaques sous l'œil de l'automate, qui ne bouge pas d'un millimètre, puis tu refermes la trappe du transpondeur sur le circuit neuf. Quelque part dans la coque, une petite diode s'allume. L'automate attend encore trois secondes, par principe, puis plaque son pochoir contre le flanc.",
+            "Tu suis les découpes, sans déborder. Puis tu recules de trois pas : sur le flanc de ton vaisseau, en lettres nettes, un peu tremblées à la fin, MAAR-12/42. L'automate retire son pochoir, le range et s'en va. Au bout de dix mètres, il s'arrête, pivote, revient, et passe un chiffon sur une coulure que tu n'avais pas vue.",
             "« Il te félicite », traduit Asulf. « Enfin, je crois. Chez eux, finir le travail de quelqu'un, c'est une marque de respect. Ou de mépris. J'ai jamais su. »"
           ] } },
       /* ---- 2. Le formulaire — ÉNIGME (le quai d'attache) ---- */
@@ -3777,7 +3768,7 @@ const QUETES = [
      Toundra, pour savoir ce que c'est, le froid (Q23). Récompense : verrouMaar = false,
      asulfToundra = true, 1 PA (K39). La Gorge reste fermée : lieuOuvert() ne l'ouvre que
      pendant l'étape 1 de Q20 (K27, rien à changer).
-     Épreuves : scène · crevasse (la plus dure) · scène · choix. */
+     Épreuves : livraison (v3.64, était une scène) · combat · crevasse (la plus dure) · scène · choix. */
   {
     id:"q30",
     nom:"Une personne évacuée",
@@ -3790,18 +3781,24 @@ const QUETES = [
       "« Avant, je dois faire ma part. Le marché, tu te rappelles ? Tu faisais mes trucs, je réparais ton calculateur. T'as fait mes trucs. Plus que mes trucs. » Il renifle. « Alors je répare. C'est la dernière fois que je touche au réseau. Après, je serai plus de la maintenance. Je serai… » Il cherche le mot. « Un passager. »"
     ],
     etapes:[
-      /* ---- 1. Sa part du marché — SCÈNE (K54 : la réparation) ---- */
-      { indice:"Dans la grande salle de la station : Asulf répare ton calculateur.",
+      /* ---- 1. Sa part du marché — LIVRAISON (v3.64 : était une SCÈNE ; K54 : la réparation, dans la réussite) ---- */
+      { indice:"Dans la grande salle de la station : Asulf répare ton calculateur. Il lui faut des pièces.",
         cible:{ carte:"ancolie", lieu:"station", r:160 },
         image:"images/quetes/q30/1.png",
         arrivee:[
-            "Sur l'écran au-dessus des bancs, la silhouette s'est penchée sur un clavier qu'on ne voit pas. Sur ta radio s'ouvre toute seule une fenêtre que tu reconnais : la console de ton calculateur de saut, la même qu'au jour de la chute, avec sa ligne de commande qui défile.",
+          "Sur l'écran au-dessus des bancs, la silhouette s'est penchée sur un clavier qu'on ne voit pas. Sur ta radio s'ouvre toute seule une fenêtre que tu reconnais : la console de ton calculateur de saut, la même qu'au jour de la chute, avec sa ligne de commande qui défile. Et en rouge, tout en bas, une ligne qui ne défile pas.",
+          "« Ça, c'est pas du code. » Asulf renifle. « Le jour de la chute, ton calculateur a pris un coup de chaud : un composant cuit, deux câbles fondus. Le réseau, je peux tout lui faire faire. Mais une pièce, je peux pas l'inventer. Les automates la poseront ; c'est toi qui l'apportes. » Il hésite. « C'est dans le marché, ça aussi. J'avais juste oublié de le dire. »"
+        ],
+        defi:{ type:"livraison", objets:{"fab_composant_avance":1, "fab_cablage":2},
+          texte:[
+            "Un composant avancé et deux câblages, pour le bras d'entretien de la station."
+          ],
+          reussite:[
+            "Le bras d'entretien descend du plafond, prend les pièces une à une avec une délicatesse de chirurgien, et disparaît vers l'aire où ton vaisseau attend. Quelques minutes plus tard, la ligne rouge s'éteint.",
             "Cette fois, c'est lui qui tape. Les caractères filent, trop vite pour toi, exactement comme ce jour-là, sauf qu'ils ne se réécrivent plus d'eux-mêmes : ils se posent, un par un, à leur place. « Tu vois, c'était pas impossible. C'était juste pas pour toi. » Il tape encore. « Moi, je m'entraîne depuis le jour où je t'ai posé dans les fleurs. »",
             "Sur la console, les routes reviennent une à une : Silène, Ancolie, puis Triptolème, La Carcasse, le Perchoir, La Cassée. La Gorge reste grise. « Celle-là, je peux pas. Elle se ferme de l'autre côté, et je sais pas qui tient la poignée. » Il retire ses mains du clavier, et la silhouette regarde ses mains.",
             "« Voilà. T'es libre. » Il renifle. « Moi aussi, bientôt. Ce soir, à la relève, la case se coche. Rendez-vous à la trappe. Viens pas en avance : je vais avoir peur, et si t'es là en avance, tu vas me voir avoir peur. »"
-          ],
-        defi:{ type:"scene", bouton:"Rendez-vous à la trappe →" } },
-
+          ] } },
       /* ---- G. Le gardien — COMBAT (v1.93s, K70 : barrage de niveau ; ratable, 8 h) ----
          Puissance 122 : imbattable bien avant le niveau visé, sans texte « reviens au
          niveau X » (seuil 70 % de la meilleure compétence, équipement et boissons compris). */
@@ -4281,7 +4278,7 @@ const QUETES = [
      que par son dessin (introduction) et sa voix volée au micro (étape 5) ; Dagon mène.
      La pièce (Q33) se recharge à La Lanterne (K96) : elle boit la lumière par gorgées, quand les
      pulsations de l'étoile, sa fenêtre et la rotation du vaisseau coïncident.
-     Épreuves : traversée · calques · attente · choix · scène. Aucune ne reprend un type de Q33
+     Épreuves : traversée · livraison (v3.64, était des calques) · attente · choix · scène. Aucune ne reprend un type de Q33
      (brouillage, ronde, nœud). Aucun son nouveau : RE·LAI (Q16) est connu. */
   {
     id:"q34",
@@ -4317,22 +4314,23 @@ const QUETES = [
             "Tu passes le dernier jet et coupes les moteurs. Ici, la lumière est partout : elle entre par le hublot, traverse tes mains, et tu en vois les os, en ombre, comme sur une vieille radiographie. Au micro, Dagon souffle longuement, et ne dit plus rien de moqueur."
           ] } },
 
-      /* ---- 2. La lumière — CALQUES (ratable) : trois rythmes à faire coïncider ---- */
+      /* ---- 2. La lumière — LIVRAISON (v3.64 : était des CALQUES) : des propulseurs qui tiennent le rythme de l'étoile ---- */
       { indice:"La Lanterne. Trouve comment la pièce boit la lumière.",
         cible:{ lieu:"e2_etoile_bleue" },
         image:"images/quetes/q34/2.png",
         arrivee:[
           "Tu sors la pièce et la tiens face à l'étoile. Rien, d'abord. Puis un éclair dans sa petite fenêtre, bref, et plus rien. Un autre, un peu plus tard. Elle ne prend pas la lumière comme une pierre chauffe au soleil : elle la boit par gorgées, à certains instants seulement, et laisse filer tout le reste.",
-          "Tu observes. La Lanterne bat à son propre rythme, à la façon d'un cœur. Ton vaisseau tourne lentement sur lui-même. Et les éclairs de la pièce tombent tantôt sur l'un, tantôt sur l'autre, jamais sur les deux. Il faut que les trois battent ensemble."
+          "Tu observes. La Lanterne bat à son propre rythme, à la façon d'un cœur, et les éclairs de la pièce tombent sur ses battements, jamais entre. Il faudrait que ton vaisseau tourne exactement à ce rythme-là, sans un écart, pendant une heure. Tes propulseurs de manœuvre n'ont pas été faits pour ça : à la troisième correction, ils toussent déjà.",
+          "Dans la radio, Dagon dit quelque chose de long et de très satisfait. Le décodeur n'en garde que deux glyphes, ÉNERGIE et RIRE, ce qui suffit."
         ],
-        defi:{ type:"calques",
-          noms:["Les pulsations de La Lanterne","La fenêtre de la pièce","Ta rotation"],
-          texte:["Trois rythmes, sur trois bandes. Quand ils coïncident, elle boit."],
-          echec:"Ça ne coïncide pas, et la fenêtre de la pièce reste noire. L'étoile a changé de rythme : il faudra attendre qu'elle revienne au premier. Nouvelle tentative dans 5 h.",
+        defi:{ type:"livraison", objets:{"fab_cellule_d_energie":3, "fab_cablage":2},
+          texte:[
+            "Trois cellules d'énergie et deux câblages, branchés en dérivation sur les propulseurs de manœuvre, pour qu'ils tiennent le rythme de l'étoile."
+          ],
           reussite:[
-            "Les trois bandes n'en font plus qu'une. Tu cales ta rotation sur les battements de l'étoile, et à chaque pulsation, la fenêtre de la pièce s'éclaire un peu plus longtemps, s'éteint un peu moins vite, comme quelqu'un qui reprend son souffle après une longue apnée."
+            "Tu ouvres le panneau sous la console, branches les cellules l'une après l'autre, et les propulseurs reprennent un souffle régulier. Tu cales ta rotation sur les battements de l'étoile, et à chaque pulsation, la fenêtre de la pièce s'éclaire un peu plus longtemps, s'éteint un peu moins vite, comme quelqu'un qui reprend son souffle après une longue apnée.",
+            "À la radio, Dagon s'est tu. Il n'avait sans doute pas prévu que ça marcherait."
           ] } },
-
       /* ---- 3. La charge — ATTENTE (1 h) : Dagon remplit le silence ---- */
       { indice:"La Lanterne. Tiens la position.",
         cible:{ lieu:"e2_etoile_bleue" },
@@ -4642,7 +4640,7 @@ const QUETES = [
      parce qu'elle lit l'IMMATRICULATION (une navette du Terminus, « d'ici »), pas les passagers ;
      le vaisseau du joueur, immatriculé MAAR-12 (Q28), repasse. « Un registre lit des cases, pas des
      gens » (Q25). Jamais « quarantaine » ; rien ne change dans le monde (K158).
-     Épreuves : brouillage · choix · crevasse · ordre (v2.46, était une attente) · scène. Aucune ne reprend
+     Épreuves : brouillage · choix · crevasse · livraison (v3.64, était un ordre) · scène. Aucune ne reprend
      un type de Q36 (séquence, labyrinthe, piratage). */
   {
     id:"q37",
@@ -4717,32 +4715,24 @@ const QUETES = [
             "L'épave est là, posée sur rien, au fond d'une poche de gaz plus calme. Elle est petite, à peine plus grande que ton vaisseau, et dorée sous la crasse, comme les structures du Terminus. Pas une trace de choc. Elle n'est pas tombée : elle a seulement cessé d'avancer, et le Trouble l'a gardée."
           ] } },
 
-      /* ---- 4. Le journal — ORDRE (ratable ; v2.46, était une attente) : la Gorge a refusé la navette (K164) ---- */
-      { indice:"Le Trouble. Vide la mémoire de l'épave.",
+      /* ---- 4. Le journal — LIVRAISON (v3.64 : était un ORDRE ; K164 : la Gorge a refusé la navette, dans la réussite) ---- */
+      { indice:"Le Trouble. Sors jusqu'à la console de l'épave.",
         cible:{ lieu:"e2_planete_violette" },
         image:"images/quetes/q37/4.png",
         arrivee:[
-          "Tu t'arrimes contre son flanc et branches ta console sur la sienne. Il lui reste un filet d'énergie, juste assez pour se souvenir. Sa mémoire de bord passe dans la tienne, mais en désordre, les entrées mélangées par le temps, comme quelqu'un qui reprend la parole après s'être tu très longtemps et ne sait plus par où commencer.",
-          "Dagon ne dit rien. Asulf non plus. Pour une fois, tout le monde attend la même chose."
+          "Tu t'arrimes contre son flanc. Sa console ne répond à aucun appel : il lui reste un filet d'énergie, juste assez pour se souvenir, pas assez pour parler à distance. Il faut sortir, en combinaison, dans le violet, et brancher un câble à la main.",
+          "« Le gaz mange les filtres », traduit Asulf, d'après Dagon. « Il dit : trois recharges, pas une de moins. Et il dit aussi qu'il l'aurait dit, si tu n'en avais pris que deux. » Dagon ajoute un mot. Asulf ne le traduit pas."
         ],
-        defi:{ type:"ordre",   // v2.46 : était une attente de 30 min (audit, option C)
-          texte:["Six entrées de journal, dans le désordre."],
-          consigne:"Remets les entrées du journal dans l'ordre où elles ont été écrites.",
-          elements:[
-            "Départ du quai du Terminus. Cinq à bord. Cap sur la Gorge.",
-            "Entrée dans la Gorge. La pression, le noir, la coque qui chante.",
-            "Ressortis du même côté. Elle ne nous reconnaît pas. On recommence.",
-            "Deuxième essai. Même chose. Troisième essai. Pareil.",
-            "Plus de quoi tenter un quatrième. Les courants nous prennent.",
-            "Dire aux autres de ne pas essayer."
+        defi:{ type:"livraison", objets:{"fab_recharge_d_oxygene":3},
+          texte:[
+            "Trois recharges d'oxygène, pour sortir jusqu'à la console de l'épave et revenir."
           ],
-          echec:"L'histoire ne tient pas dans cet ordre-là, et la console de l'épave se rendort, à bout de souffle. Il faudra lui laisser le temps de reprendre des forces. Nouvelle tentative dans 5 h.",
           reussite:[
-            "Les entrées se remettent en place, et Asulf les relit d'un trait, pour toi et pour le Nid qui écoute. Une navette, cinq personnes, une porte qui ne s'ouvre que dans un sens.",
+            "Dehors, il n'y a plus de bruit du tout, seulement ton souffle dans le casque et le sifflement du gaz sur ta visière. Tu changes de recharge une fois en route, une fois devant la console, et tu branches le câble. Sa mémoire de bord passe dans la tienne, en désordre, et tu la remets d'aplomb sur le chemin du retour, entrée par entrée. Le départ du quai du Terminus, cinq à bord. La Gorge, la pression, la coque qui chante. Ressortis du même côté. Un deuxième essai, un troisième. Plus de quoi tenter un quatrième.",
+            "Asulf relit tout d'un trait, pour toi et pour le Nid qui écoute. Une navette, cinq personnes, une porte qui ne s'ouvre que dans un sens.",
             "« INDICATIF NON RECONNU — ORIGINE : TERMINUS. » Asulf s'arrête sur cette ligne-là. « Toi, elle te laisse repasser chaque fois. Ton vaisseau est immatriculé chez nous, MAAR-12. Le leur était d'ici. » Il renifle. « Elle lit l'étiquette, pas ce qu'il y a dedans. Comme tous les registres. »",
             "La dernière ligne tient en quelques mots. Asulf la lit deux fois, comme au Terminus, et sa voix n'est plus tout à fait la même : DIRE AUX AUTRES DE NE PAS ESSAYER. Le message est toujours là, prêt à partir. Il n'est jamais parti. À la radio, personne ne trouve quoi dire."
           ] } },
-
       /* ---- 5. Quelque chose de doré — SCÈNE, au Nid : la plaque de la navette, pour Dagon ---- */
       { indice:"Rentre au Nid.",
         cible:{ lieu:"e2_base" },
@@ -4965,7 +4955,7 @@ const QUETES = [
      Les registres du Protocole, à la station d'Ancolie : « MAAR — CORRESPONDANCE : ANNULÉE — DOSSIER
      CLASSÉ — MOTIF : [masqué] » (K92). Les deux dernières étapes ne se jouent que LE DIMANCHE (la fête du
      passage, K162 : `cible.dimanche`). Jamais « quarantaine » ; rien ne change dans le monde (K158).
-     Épreuves : scène · labyrinthe · mémoire · choix · scène. Aucune ne reprend un type de Q39
+     Épreuves : scène · mémoire · livraison (v3.64, à la place du labyrinthe) · choix · scène. Aucune ne reprend un type de Q39
      (tuyauterie, ordre). */
   {
     id:"q40",
@@ -4993,28 +4983,12 @@ const QUETES = [
         ],
         defi:{ type:"scene", rendre:"transat", bouton:"Laisser Asulf profiter de son transat" } },
 
-      /* ---- 2. Les archives — LABYRINTHE, à la station d'Ancolie ---- */
-      { indice:"La station d'Ancolie. Les archives du fond.",
-        cible:{ carte:"ancolie", lieu:"station", r:160 },
-        image:"images/quetes/q40/2.png",
-        arrivee:[
-          "À la station, Asulf ne passe pas par le bar. Il te fait signe de le suivre vers une porte que tu n'avais jamais remarquée, derrière les réserves, et l'ouvre avec une clé qu'il n'est pas censé avoir. Derrière, des couloirs étroits, des étagères de boîtiers scellés jusqu'au plafond, et une odeur de poussière et de vieux plastique.",
-          "« Les dossiers classés », chuchote-t-il, bien que personne ne puisse vous entendre. « Je connais le chemin. Enfin, je connaissais. Ils ont rangé depuis. » Il ajoute, pour être tout à fait honnête, qu'il n'a jamais eu le droit d'y venir, et que ça ne l'a jamais arrêté."
-        ],
-        defi:{ type:"labyrinthe", colonnes:7, lignes:8,
-          texte:["Les couloirs des archives, entre les étagères scellées."],
-          consigne:"Quelque part au fond, la console des dossiers classés ◆ : trouve-la.",
-          bloque:"Une étagère effondrée bloque le passage : fais le tour. Avance case par case.",
-          fini:"Au bout du couloir, une console éteinte, et une chaise que quelqu'un a usée.",
-          reussite:[
-            "La console est vieille, sale, et Asulf la caresse du plat de la main comme un animal qu'on retrouve. Sur le dossier de la chaise, quelqu'un a gravé un matricule au couteau. Tu ne demandes pas lequel."
-          ] } },
-
-      /* ---- 3. La ligne — MÉMOIRE (ratable) : ANNULÉE ; Asulf sur son transat ---- */
-      { indice:"La station. Lis vite.",
+      /* ---- 2. La ligne — MÉMOIRE (ratable) : ANNULÉE ; v3.64 : le chemin des archives (était un LABYRINTHE) passe dans l'arrivée ---- */
+      { indice:"La station d'Ancolie. Les archives du fond : lis vite.",
         cible:{ carte:"ancolie", lieu:"station", r:160 },
         image:"images/quetes/q40/3.png",
         arrivee:[
+          "À la station, Asulf ne passe pas par le bar. Il te fait passer par une porte que tu n'avais jamais remarquée, derrière les réserves, ouverte avec une clé qu'il n'est pas censé avoir. Puis des couloirs d'étagères scellées, jusqu'à une console éteinte et une chaise que quelqu'un a usée. Sur le dossier, un matricule gravé au couteau. Tu ne demandes pas lequel.",
           "Asulf entre son matricule. L'écran s'allume, hésite, puis affiche en haut une ligne rouge qui clignote : ACCÈS EN COURS DE VÉRIFICATION. « On a quelques secondes », dit-il. « Après, ça coupe. Mon matricule, il est imputé de partout. Lis. Lis tout. »"
         ],
         defi:{ type:"memoire", duree:7000,
@@ -5034,7 +5008,22 @@ const QUETES = [
             "« Annulée », dit-il à son tour, très bas. « Pas retardée. Pas reportée. Annulée, et classée. Et le motif, masqué. » Il renifle. « Je connais ce genre de ligne. On en met une quand quelqu'un, très haut, a décidé quelque chose, et ne veut pas qu'on sache pourquoi. »",
             "Puis il se relève, replie le transat avec un soin infini, et te regarde. « Il faut leur dire. Dimanche. C'est leur fête, non ? »"
           ] } },
-
+      /* ---- 3. La fête — LIVRAISON (v3.64, nouvelle) : ta part, au Nid, n'importe quel jour (pas de `dimanche` :
+         les préparatifs) ; tu ne dis encore rien ---- */
+      { indice:"Le Nid. La fête se prépare : apporte ta part.",
+        cible:{ lieu:"e2_base" },
+        image:{ src:"images/quetes/q40/fete.png", repli:"images/quetes/q40/4.png" },   // v3.64 : à dessiner ; en attendant, l'image de la fête
+        arrivee:[
+          "Au Nid, on ne t'a pas attendu pour commencer. Des enfants courent avec des lanternes trop grandes pour eux, une vieille femme recoud une toile en chantant faux, et quelqu'un a déjà goûté aux bidons. Sur les caisses du milieu, chacun pose ce qu'il a : trois fois rien, et tout le village autour.",
+          "Tu portes encore le mot de la station, et personne ici ne le sait. Aruns te fait de grands signes depuis les caisses. Dagon, lui, regarde ta soute. « La fête, c'est pour tout le monde », traduit Asulf. « Il dit que tout le monde apporte quelque chose. Il dit aussi que lui, il apporte sa présence, et que c'est déjà beaucoup. »"
+        ],
+        defi:{ type:"livraison", objets:{"fab_ration_chaude":4, "fab_biogel":2},
+          texte:[
+            "Ta part de la fête : quatre rations chaudes et deux biogels, sur les caisses du milieu."
+          ],
+          reussite:[
+            "Tu poses tes rations à côté des leurs, et les biogels, pour les anciens qui toussent. Une petite fille en prend un, le regarde à la lumière et le repose avec respect, comme une pierre précieuse. Aruns te tape dans le dos, très fort. Tu souris. Tu ne dis rien. Pas encore : ça, ce sera pour le passage."
+          ] } },
       /* ---- 4. Comment le dire — CHOIX, au Nid, LE DIMANCHE (Racines, Veilleurs, Langues) ---- */
       { indice:"Le Nid. La fête est dimanche.",
         cible:{ lieu:"e2_base", dimanche:true },
@@ -5083,8 +5072,8 @@ const QUETES = [
      elle s'ouvre au vaisseau qui se présente comme une sonde, son en-tête relayé par La Couronne (K153,
      Q31, Q35). La porte du Bureau reste FERMÉE ; rien ne change dans le monde (K158). Aucun son nouveau
      (RAN : Q42). Jamais « quarantaine », « levée », « œil ».
-     Épreuves : séquence · ronde · attente · choix · scène. Aucune ne reprend un type de Q40 (labyrinthe,
-     mémoire). */
+     Épreuves : séquence · ronde · livraison (v3.64, était une attente) · choix · scène. Aucune ne reprend un type de Q40
+     (mémoire) hors livraison. */
   {
     id:"q41",
     nom:"Dépôt accepté",   // v2.43 : renommée (« Une sonde de plus » était déjà le titre de Q31)
@@ -5131,22 +5120,23 @@ const QUETES = [
             "Tu glisses le vaisseau devant la trappe au moment exact où elle arrive. Elle s'ouvre comme on ouvre à quelqu'un qu'on attendait : sans hâte, sans question. Derrière, un sas, assez grand pour une sonde, à peine assez pour toi. Aruns serre les poings sur ses genoux pour ne pas crier."
           ] } },
 
-      /* ---- 3. Le contrôle — ATTENTE (30 min) : DÉPÔT ACCEPTÉ ---- */
-      { indice:"La Bogue. Laisse-la vérifier.",
+      /* ---- 3. Le contrôle — LIVRAISON (v3.64 : était une ATTENTE) : le dépôt d'une sonde ; DÉPÔT ACCEPTÉ ---- */
+      { indice:"La Bogue. Laisse-la vérifier ce que tu livres.",
         cible:{ lieu:"e2_planete_oeil" },
         image:"images/quetes/q41/3.png",
         arrivee:[
-          "Le sas se referme derrière toi, sans un bruit. Puis des lumières pâles sortent des parois et te balaient, de la proue à la poupe, lentement, et recommencent. Elles s'attardent sur ton immatriculation, sur ta soute, sur la place vide où une sonde porterait ses capteurs. Elle vérifie ce qu'on lui livre.",
-          "« Ça y est », dit Dagon à la radio, avec une satisfaction tranquille. « Elle a compris. Dans une minute, dehors, et je l'aurai dit. » Aruns ne répond pas. Il a posé les deux mains à plat sur la paroi du sas, comme on salue au Nid."
+          "Le sas se referme derrière toi, sans un bruit. Puis des lumières pâles sortent des parois et te balaient, de la proue à la poupe, lentement, et recommencent. Elles s'attardent sur ton immatriculation, sur ta soute, sur la place vide où une sonde porterait ses capteurs.",
+          "Au fond du sas, un tiroir s'ouvre, de la taille d'une soute de sonde, avec des logements creusés dans le métal : trois longs, pour des échantillons ; un rond, pour quelque chose de très petit et de très rare ; un carré, pour une pièce de capteur. « Une sonde ne revient jamais les mains vides », souffle Aruns. « Elle rapporte. C'est pour ça qu'on lui ouvre. »",
+          "« Ça y est », dit Dagon à la radio, avec une satisfaction tranquille. « Elle attend son dépôt, et vous n'avez rien. Dans une minute, dehors, et je l'aurai dit. » Aruns ne répond pas. Il a posé les deux mains à plat sur la paroi du sas, comme on salue au Nid."
         ],
-        defi:{ type:"attente", duree:1800*1000,
-          texte:["La Bogue vérifie la « sonde ». Attends.",
-                 "Tu peux t'éloigner et revenir : elle prendra le temps qu'il faut."],
+        defi:{ type:"livraison", objets:{"givrite":3, "cristal":1, "fab_composant_avance":1},
+          texte:[
+            "Le dépôt d'une sonde : trois échantillons de givrite, un cristal de Nyx, et un composant avancé à la place du capteur qui te manque."
+          ],
           reussite:[
-            "Les lumières s'éteignent. Au-dessus de la porte intérieure, un voyant passe du rouge au vert, et une ligne s'affiche, en ancien : DÉPÔT ACCEPTÉ. La porte s'ouvre. Elle t'a pris pour une sonde ; pour une sonde de plus.",
+            "Tu poses tout dans le tiroir, chaque chose dans son logement. Il se referme. Les lumières repassent, une fois, deux fois, plus lentement sur le composant, qui n'est pas tout à fait un capteur ; puis elles s'éteignent. Au-dessus de la porte intérieure, un voyant passe du rouge au vert, et une ligne s'affiche, en ancien : DÉPÔT ACCEPTÉ. La porte s'ouvre. Elle t'a pris pour une sonde ; pour une sonde de plus.",
             "À la radio, Dagon met un moment à trouver quelque chose à dire. « Bon », finit-il. « Ne touchez à rien. » Aruns est déjà dans le couloir."
           ] } },
-
       /* ---- 4. D'abord — CHOIX (Veilleurs, Assembleurs, Éclats) ---- */
       { indice:"La Bogue. Le dépôt.",
         cible:{ lieu:"e2_planete_oeil" },
@@ -5400,7 +5390,7 @@ const QUETES = [
      MAAR. **TAINE** appris dans CEN·TAINE (K167 ; Σ traversé, la dernière forme libre). Le passage 12 est
      parmi les premiers traits : on devait venir les chercher presque tout de suite. Pas un abandon : un dossier
      classé (Q40, K94). Jamais « quarantaine » ni « levée » (« reprise ») ; pas de « Un temps » (K168).
-     Épreuves : crevasse (v2.46, était un labyrinthe) · message · attente · choix · scène. Aucune ne reprend
+     Épreuves : livraison (v3.64, était une crevasse) · message · attente · choix · scène. Aucune ne reprend
      un type de Q43 (réaction, glyphes). */
   {
     id:"q44",
@@ -5416,23 +5406,23 @@ const QUETES = [
     ],
     etapes:[
 
-      /* ---- 1. Le fond du dépôt — CREVASSE (ratable ; v2.46, était un labyrinthe), dans la Bogue (Aruns ; Dagon guide de travers) ---- */
+      /* ---- 1. Le fond du dépôt — LIVRAISON (v3.64 : était une CREVASSE) : le chariot du rail, dans la Bogue ---- */
       { indice:"La Bogue. Le fond du dépôt.",
         cible:{ lieu:"e2_planete_oeil" },
         image:"images/quetes/q44/1.png",
         arrivee:[
           "Au-delà des dernières rangées éclairées, le dépôt continue dans le noir. Les lumières d'appoint refusent de s'allumer plus loin, comme si la Bogue estimait que personne n'avait rien à y faire. Vos lampes découpent des allées de casiers plus anciens, plus serrés, aux étiquettes à demi effacées.",
-          "À la radio, Dagon guide. « À droite. » Aruns tourne à droite, et tombe sur un mur. « Pardon, l'autre droite. » Asulf traduit, puis fait remarquer, sans la moindre ironie, que Dagon le fait exprès. Dagon ne dément pas."
+          "Les allées du fond ne se parcourent pas à pied : elles sont trop serrées, trop hautes, et les casiers glissent sur des rails, comme des tiroirs qu'on aurait mis debout. Un chariot de service attend au bout du rail, couché sur le flanc. Ses deux servomoteurs ont rendu l'âme il y a longtemps, et son plateau est fendu en deux.",
+          "À la radio, Dagon guide quand même. « Pousse-le. » Aruns pousse, et le chariot ne bouge pas d'un pouce. « Pardon : l'autre pousser. » Asulf traduit, puis fait remarquer, sans la moindre ironie, que Dagon le fait exprès. Dagon ne dément pas."
         ],
-        defi:{ type:"crevasse", n:9, rayon:1, marge:1.6,   // v2.46 : était un labyrinthe (audit, option C)
-          texte:["Les allées sombres, au-delà des lumières. Ta lampe n'éclaire que quelques casiers autour de toi."],
-          consigne:"Trouve le casier marqué REPRISE, au fond. Chaque pas compte : la batterie de vos lampes baisse.",
-          echec:"Les lampes faiblissent, puis s'éteignent l'une après l'autre. Vous revenez à tâtons vers les rangées éclairées, en suivant la voix de Dagon, qui pour une fois guide juste. Nouvelle tentative dans 5 h.",
-          fini:"Une étiquette, sous la poussière : REPRISE.",
+        defi:{ type:"livraison", objets:{"fab_servomoteur":2, "fab_panneau_composite":1},
+          texte:[
+            "Deux servomoteurs et un panneau composite, pour remettre le chariot du dépôt sur son rail."
+          ],
           reussite:[
+            "Le chariot se redresse avec un soupir de métal et repart le long du rail, dans le noir, en écartant les casiers devant lui un par un. Aruns est monté dessus sans demander. Au bout du rail, une étiquette, sous la poussière : REPRISE.",
             "Le casier est petit, à hauteur d'homme, et il ne contient qu'un seul document, rangé avec plus de soin que tout le reste du dépôt. Aruns l'ouvre avec deux doigts, comme on ouvre une lettre qui n'est pas pour soi."
           ] } },
-
       /* ---- 2. Le plan — MESSAGE (ratable) : CEN·TAINE → TAINE (K167) ---- */
       { indice:"La Bogue. Le plan de reprise.",
         cible:{ lieu:"e2_planete_oeil" },

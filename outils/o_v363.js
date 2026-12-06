@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.64 : il attend ?v=466 (le jeu est en ?v=467) ; le reste vaut toujours.
 // Banc v3.63 (l'espace en fond : page d'accueil, et côtés du jeu sur ordinateur) — lancé par l'assistant.
 // Usage : node outils/o_v363.js <racine du jeu> [dossier des images fonds/]
 const fs = require("fs"), path = require("path");

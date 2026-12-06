@@ -122,7 +122,7 @@ function itemsSoute(){ return Object.values(etat.soute||{}).reduce((a,b)=>a+b,0)
 const VAISSEAU_REFUS = {
   soute:     "Vide la soute de ton vaisseau actuel avant d'en changer.",
   sac_plein: "Sac plein.",
-  permis:    "Il te faut un permis de vaisseau pour piloter (quête à venir).",
+  permis:    "Il te faut un permis de vaisseau pour piloter : il s'obtient avec la quête « L'appareil de réserve ».",
   manque:    "Ce vaisseau n'est plus dans ton sac.",
   type:      "Ce n'est pas un vaisseau.",
   aucun:     "Aucun vaisseau équipé.",
@@ -153,7 +153,7 @@ async function _vaisseauRpc(nom, args){
 async function equiperVaisseau(id){
   if(!estVaisseau(id) || (etat.sac[id]||0)<=0) return;
   if(typeof verifierNiveau==="function" && !verifierNiveau(id)) return;   // v1.33 : niveau requis
-  if(!etat.permisVaisseau){ journal("Il te faut un permis de vaisseau pour piloter (quête à venir).","alerte"); return; }
+  if(!etat.permisVaisseau){ journal("Il te faut un permis de vaisseau pour piloter : il s'obtient avec la quête « L'appareil de réserve ».","alerte"); return; }
   if(id===etat.vaisseau) return;
   if(etat.vaisseau && itemsSoute()>0){ journal("Vide la soute de ton vaisseau actuel avant d'en équiper un autre.","alerte"); return; }
   if(typeof sauverMaintenant==="function") await sauverMaintenant();   // le permis est lu dans la sauvegarde
@@ -515,7 +515,7 @@ function majVaisseau(){
   const z=document.querySelector("#vaisseau-vue"); if(!z) return;
   _vaisMonterStyle();
   if(!etat.permisVaisseau){
-    z.innerHTML=`<p class="vide">🔒 <b>Permis de vaisseau requis.</b> Il s'obtient via la quête d'accès à l'espace (à venir). Sans lui : ni achat, ni construction, ni pilotage de vaisseau.</p>`;
+    z.innerHTML=`<p class="vide">🔒 <b>Permis de vaisseau requis.</b> Il s'obtient avec la quête « L'appareil de réserve ». Sans lui : ni achat, ni construction, ni pilotage de vaisseau.</p>`;
     return;
   }
   if(!etat.vaisseau){

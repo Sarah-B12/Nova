@@ -546,7 +546,7 @@ async function fabriquer(seuil){
   if(!await _remonterDuCoffre(ings, qtes)) return;
 
   const pid = PROD_PAR_NOM[normNom(nom)].id;
-  if(typeof estVaisseau==="function" && estVaisseau(pid) && !etat.permisVaisseau){ journal("Assemblage de vaisseau verrouillé : permis de vaisseau requis (quête à venir).","alerte"); return; }
+  if(typeof estVaisseau==="function" && estVaisseau(pid) && !etat.permisVaisseau){ journal("Assemblage de vaisseau verrouillé : permis de vaisseau requis (il s'obtient avec la quête « L'appareil de réserve »).","alerte"); return; }
   /* v2.88 (v290, K261, anti-triche) — LE SERVEUR FABRIQUE : `atelier_fabriquer(p_plot, p_seuil)` lit la
      recette dans SA copie (`_fab_recettes`, produite par outils/o_recettes.js), vérifie l'atelier (à toi,
      en état, sur Silène), le seuil (points de formation lus dans `donnees` jusqu'au morceau 8 de

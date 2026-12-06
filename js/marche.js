@@ -228,7 +228,7 @@ function _marcheVendeurs(lots){
 async function acheterOffre(offreId){
   if(refusPrison("acheter")) return;
   const o = _offresCache.find(x=>String(x.id)===String(offreId)); if(!o) return;
-  if(typeof estVaisseau==="function" && estVaisseau(o.item_id) && !etat.permisVaisseau){ journal("Achat de vaisseau verrouillé : permis de vaisseau requis (quête à venir).","alerte"); return; }
+  if(typeof estVaisseau==="function" && estVaisseau(o.item_id) && !etat.permisVaisseau){ journal("Achat de vaisseau verrouillé : permis de vaisseau requis (il s'obtient avec la quête « L'appareil de réserve »).","alerte"); return; }
   /* ⚠ v0.94 — dernier filet avant l'achat : le cache a pu vieillir pendant que
      la fenêtre restait ouverte, et le lot mourrait dans le sac à la synchro
      suivante, crédits perdus. */
