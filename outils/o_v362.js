@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.63 : il attend ?v=465 (le jeu est en ?v=466) ; le reste vaut toujours.
 // Banc v3.62 (plus de « Ouvre l'onglet Quêtes. » au journal ; « présent mais mal placé » ; plus de noms de logement) — lancé par
 // l'assistant. Usage : node outils/o_v362.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");

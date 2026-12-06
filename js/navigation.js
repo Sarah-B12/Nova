@@ -135,7 +135,19 @@ function _entreeStyle(){
   const st=document.createElement("style");
   st.textContent=`
     #page-entree{ position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:24px; overflow:auto;
-      background:radial-gradient(circle at 30% 15%, #16324a, #0a1428 62%), linear-gradient(160deg,#0a1428,#0a0f1e); }
+      /* v3.63 : l'espace en fond (images/fonds/espace.webp), un voile sombre derrière le texte, fondu vers le bas ;
+         si l'image manque, le dégradé d'avant (dernière couche). */
+      background:
+        radial-gradient(ellipse 60% 70% at 50% 50%, rgba(7,19,32,.82) 0%, rgba(7,19,32,.55) 55%, rgba(7,19,32,.20) 100%),
+        linear-gradient(to bottom, rgba(7,19,32,0) 60%, rgba(7,19,32,.85) 100%),
+        url("images/fonds/espace.webp") center / cover no-repeat,
+        radial-gradient(circle at 30% 15%, #16324a, #0a1428 62%), linear-gradient(160deg,#0a1428,#0a0f1e); }
+    @media (max-width:700px){
+      #page-entree{ background:
+        linear-gradient(to bottom, rgba(7,19,32,.55), rgba(7,19,32,.80)),
+        url("images/fonds/espace_960.webp") 70% center / cover no-repeat,
+        linear-gradient(160deg,#0a1428,#0a0f1e); }
+    }
     #page-entree[hidden]{ display:none; }
     .ent-wrap{ max-width:640px; text-align:center; }
     .ent-titre{ font-size:clamp(40px,9vw,64px); margin:0; color:var(--orange-hi,#ffb060); letter-spacing:2px; text-shadow:0 0 34px rgba(255,138,61,.45); }

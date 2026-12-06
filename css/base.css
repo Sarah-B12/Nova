@@ -32,6 +32,30 @@
   }
   .app { max-width:980px; margin:0 auto; }
 
+  /* v3.63 — L'ESPACE SUR LES CÔTÉS (demande de l'autrice). Une couche décorative DERRIÈRE le jeu (z-index -1, ne prend
+     aucun clic, ne change pas la mise en page) : la nébuleuse à gauche, la planète à droite, assombrie derrière la colonne
+     du jeu (980 px) et fondue vers le bas, pour que l'image ne s'arrête pas net.
+     ⚠ Pas de `background-attachment: fixed` (saccadé ou ignoré sur iPhone) : un calque `position: fixed`, sûr partout.
+     Sur tablette et téléphone, pas de côtés : une simple bande, derrière l'en-tête, qui se fond dans le fond.
+     Image : images/fonds/espace.webp (1672 × 941, 161 Ko) ; espace_960.webp (60 Ko) pour les petits écrans. Si elle
+     manque, rien ne s'affiche : le fond d'avant reste. */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      linear-gradient(to right, transparent calc(50% - 600px), rgba(7,19,32,.94) calc(50% - 480px),
+                      rgba(7,19,32,.94) calc(50% + 480px), transparent calc(50% + 600px)),
+      linear-gradient(to bottom, rgba(7,19,32,.10) 0%, rgba(7,19,32,0) 30%, rgba(7,19,32,0) 66%, rgba(7,19,32,.75) 88%, var(--bg) 100%),
+      url("../images/fonds/espace.webp") center 40% / cover no-repeat;
+  }
+  @media (max-width:1100px){
+    body::before{
+      position:absolute; inset:0 0 auto 0; height:420px;
+      background:
+        linear-gradient(to bottom, rgba(7,19,32,.45) 0%, rgba(7,19,32,.70) 55%, var(--bg) 100%),
+        url("../images/fonds/espace_960.webp") 72% 35% / cover no-repeat;
+    }
+  }
+
   /* Membrane = carte organique luminescente */
   .membrane {
     position:relative;
