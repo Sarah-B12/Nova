@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.57 : il attend ?v=459 (le jeu est en ?v=460) ; le reste vaut toujours.
 // Banc v3.56 (plus de récit d'expédition : le compte rendu redevient le bilan seul ; le nom des factions reste accordé)
 // — lancé par l'assistant. Usage : node outils/o_v356.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");

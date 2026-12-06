@@ -21,7 +21,20 @@ function queteEtat(){ if(!etat.quetes || typeof etat.quetes!=="object") etat.que
      PA. Les quêtes déjà faites ont forcément touché les leurs. */
   if(!Array.isArray(etat.quetes.paRecu)) etat.quetes.paRecu = etat.quetes.done.slice();
   _migrerGardiens(etat.quetes);
+  _reprendreFinQuete(etat.quetes);
   return etat.quetes; }
+/* v3.57 — UNE QUÊTE NE RESTE JAMAIS « AU-DELÀ DE SA DERNIÈRE ÉTAPE ». Jusqu'à la v3.56, « Terminer la quête »
+   enregistrait d'abord l'étape suivante (qui n'existe pas), puis demandait le paiement au serveur. Une page
+   coupée entre les deux (téléphone mis en veille) laissait une quête payée au serveur mais ouverte dans la
+   partie, à une étape introuvable : le panneau des quêtes plantait, vide, et le joueur était bloqué
+   (Q30 d'un testeur, 05/12 : calculateur jamais réparé). On le remet sur sa dernière étape, résolue : le
+   bouton « Terminer la quête » revient, le serveur répond « déjà payée », et le jeu pose ce qui manquait
+   (drapeaux, PA, quête faite). */
+function _reprendreFinQuete(qe){
+  const a = qe && qe.active; if(!a) return;
+  const q = queteData(a.id); if(!q || !Array.isArray(q.etapes) || !q.etapes.length) return;
+  if((a.etape|0) >= q.etapes.length){ a.etape = q.etapes.length - 1; a._resolu = true; a._sur = true; }
+}
 /* v1.93s — LES GARDIENS (K70) : une étape de combat INSÉRÉE dans Q11, Q16, Q19, Q27, Q30.
    Un joueur déjà arrivé à l'étape d'insertion ou au-delà ne doit pas reculer d'un cran :
    on avance son numéro d'étape d'un rang, UNE fois (`gardiens`). Il saute ainsi le gardien
@@ -277,8 +290,22 @@ async function abandonnerQuete(){
   queteEtat().active=null; journal("Quête abandonnée.","alerte");
   sauvegarder(); if(typeof sauverMaintenant==="function") sauverMaintenant(); rafraichirQuetes();
 }
+let _queteFinEnCours = false;   // v3.57 : un seul paiement de fin à la fois (double clic, rafraîchissement)
 async function avancerQuete(){
   const a=queteActive(); if(!a) return; const q=queteData(a.id);
+  /* v3.57 — LA DERNIÈRE ÉTAPE : LE SERVEUR PAIE D'ABORD, la partie n'enregistre la fin qu'ensuite. Avant, on
+     sauvegardait « étape suivante » (hors de la quête) avant la réponse : voir _reprendreFinQuete. Si le paiement
+     est refusé, ou si la page est coupée, on reste sur la dernière étape, résolue, avec son bouton. */
+  if(a.etape >= q.etapes.length - 1){
+    if(_queteFinEnCours) return;
+    _queteFinEnCours = true;
+    try{
+      a.etape = q.etapes.length - 1; a._resolu = true; a._sur = true;
+      if(await terminerQuete() === false) sauvegarder();
+    } finally { _queteFinEnCours = false; }
+    rafraichirQuetes();
+    return;
+  }
   a.etape++; a._sur=false; a._resolu=false; a._echecLe=0; a._attenteLe=0; a._memVue=false; a._memDebut=0; a._cadSecret=null; a._cadEssais=0; a._cadHist=[]; a._trav=null;
   a._chasse=null; a._affut=null; a._calq=null; a._loup=null; a._bete=null; a._beteCercle=null;   // v1.00
   /* v1.02 — l'état des mini-jeux générés était remis à zéro à l'ÉCHEC mais pas en
@@ -286,16 +313,8 @@ async function avancerQuete(){
      la même quête aurait repris la source ou la grille de la précédente. */
   a._tuy=null; a._tri=null; a._lab=null;
   if(typeof sauverMaintenant==="function") sauverMaintenant();   // v0.65 : une étape franchie ne doit pas tenir à 2,5 s de minuterie
-  if(a.etape >= q.etapes.length){
-    /* v0.97 — une récompense LIÉE (la bouture) ne se perd pas faute de place :
-       si le sac est plein, on revient à la dernière étape, résolue, et le joueur
-       relance la remise une fois la place faite. */
-    if(await terminerQuete() === false){
-      a.etape = q.etapes.length - 1; a._resolu = true; a._sur = true;
-      sauvegarder(); rafraichirQuetes();
-    }
-  }
-  else { const e=etapeActive(); journal("Étape suivante"+(e&&e.indice?` : « ${e.indice} »`:"")+".","gain"); sauvegarder(); }
+  /* (v0.97 → v3.56 : la fin de quête se jouait ici, APRÈS la sauvegarde de l'étape « suivante » ; v3.57 : plus haut.) */
+  { const e=etapeActive(); journal("Étape suivante"+(e&&e.indice?` : « ${e.indice} »`:"")+".","gain"); sauvegarder(); }
   rafraichirQuetes();
 
   /* ⚠ On vient de remettre a._sur à false, or queteArrivee() n'est appelée que
@@ -388,6 +407,9 @@ async function terminerQuete(){
   if(r.flags && r.flags.permisVaisseau) parts.push("🚀 Permis de vaisseau obtenu !");
   if(!neuf) parts.push("(récompense déjà touchée)");
   journal(`Quête « ${q.nom} » accomplie ! ${parts.join(", ")}`.trim(),"gain");
+  /* v3.57 — `fin` : ce que la récompense change dans le monde (Q30 : le calculateur), dit SEULEMENT une fois la
+     quête payée. Avant, ce texte était dans la réussite de la dernière étape, lue avant la réponse du serveur. */
+  if(q.fin) journal(q.fin, "gain");
   sauvegarder();
   return true;
 }

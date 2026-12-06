@@ -3875,10 +3875,11 @@ const QUETES = [
               journal:"Il a lu l'indicatif du bout du doigt, chiffre par chiffre. « MAAR-12/42. Ça fait un nom de famille, ça ? » Tu lui as dit que oui, et que ça en faisait même un très bon. Il a eu l'air de trouver que c'était une très bonne famille." }
           ],
           reussite:[
-            "Le lendemain, tu l'accompagnes jusqu'à La Toundra. Il fait trois pas dans la neige, s'arrête, ouvre la bouche et la referme. Puis il se tourne vers toi, les joues rouges et les cils déjà blancs, avec l'air de quelqu'un à qui l'on vient d'offrir quelque chose d'énorme. « C'est ça, froid ? » Il respire un grand coup, et tousse. « C'est complètement irresponsable. C'est génial. »",
-            "Le soir, en remontant à bord, tu essaies une route au hasard : Triptolème. Le calculateur l'accepte sans un mot. Silène, Ancolie, et maintenant tout le reste, sauf la Gorge, qui reste grise. Tu as ton ciel. Il a son froid."
+            "Le lendemain, tu l'accompagnes jusqu'à La Toundra. Il fait trois pas dans la neige, s'arrête, ouvre la bouche et la referme. Puis il se tourne vers toi, les joues rouges et les cils déjà blancs, avec l'air de quelqu'un à qui l'on vient d'offrir quelque chose d'énorme. « C'est ça, froid ? » Il respire un grand coup, et tousse. « C'est complètement irresponsable. C'est génial. »"
           ] } }
     ],
+    /* v3.57 : la réparation n'est dite qu'une fois la quête payée par le serveur (avant : dans la réussite ci-dessus). */
+    fin:"Le soir, en remontant à bord, tu essaies une route au hasard : Triptolème. Le calculateur l'accepte sans un mot. Silène, Ancolie, et maintenant tout le reste, sauf la Gorge, qui reste grise. Tu as ton ciel. Il a son froid.",
     recompense:{ credits:3300, xp:335, pa:1, flags:{ verrouMaar:false, asulfToundra:true } }   // K39 : le PA de l'arc ; K54 : la réparation ; K59
   }
   ,
