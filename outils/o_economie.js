@@ -99,12 +99,12 @@ if(SEUL_PRIX){
 /* ---------- 2. Ce que gagne un artisan ---------- */
 console.log("\n2. Les métiers : acheter les ingrédients au marché (prix moyen), revendre l'objet au prix moyen");
 console.log(`   Par construction du barème, la marge est de ${TRAVAIL} ₡ par fabrication, moins la commission de mise en vente`);
-console.log("   (10 % du prix minimum) : un artisan qui ACHÈTE ses matières ne gagne rien au prix moyen ; il gagne en les");
+console.log("   (8 % du prix minimum) : un artisan qui ACHÈTE ses matières ne gagne rien au prix moyen ; il gagne en les");
 console.log("   produisant lui-même (mine, terrain, patrouilles), ou en vendant au-dessus du prix moyen (jusqu'à 1,8 ×).");
 const MARGES = [];
 for(const id of Object.keys(RECETTES)) if(PRIX_ITEM[id]){
   const ing = RECETTES[id].reduce((a, g) => a + g.qte * (PRIX_ITEM[g.id] ? PRIX_ITEM[g.id].moy : 0), 0);
-  MARGES.push({ id, ing, moy:PRIX_ITEM[id].moy, max:PRIX_ITEM[id].max, com:Math.ceil(0.1 * PRIX_ITEM[id].min) });
+  MARGES.push({ id, ing, moy:PRIX_ITEM[id].moy, max:PRIX_ITEM[id].max, com:Math.ceil(0.08 * PRIX_ITEM[id].min) /* v3.65 : 8 % (10 % avant) */ });
 }
 const pertes = MARGES.filter(m => m.max < m.ing);
 console.log(`   Objets qu'on ne peut PAS vendre sans perte, même au prix maximum (ingrédients aux prix d'aujourd'hui) : ${pertes.length}`);

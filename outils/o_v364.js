@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.65 : il attend ?v=467 (le jeu est en ?v=468) ; le reste vaut toujours.
 // Banc v3.64 (des livraisons dans les dernières quêtes ; le permis de vaisseau nomme sa quête) — lancé par l'assistant.
 // Usage : node outils/o_v364.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");

@@ -61,14 +61,14 @@ let _posteMonId = null;
 let _postePrec = -1;
 
 /* v1.11 — PERTURBATIONS DU RÉSEAU. Quatre jours par mois (cinq avant la v1.77), tirés au hasard et sans
-   prévenir : 48 h avant qu'un envoi soit retirable, et taxe triplée. L'état
+   prévenir : 48 h avant qu'un envoi soit retirable, et taxe doublée (triplée avant v3.65). L'état
    vient du serveur (`poste_perturbee`) ; le client ne fait que l'afficher.
    ⚠ La taxe envoyée au serveur reste le BARÈME NORMAL (`p_taxe`) : c'est
    `poste_envoyer` qui multiplie. Ici, on ne multiplie que l'AFFICHAGE. */
 let _postePert = null;
 let _posteAvertiSession = false;
 function _postePerturbee(){ return !!(_postePert && _postePert.active); }
-function _posteMultTaxe(){ return _postePerturbee() ? (_postePert.taxe_mult||3) : 1; }
+function _posteMultTaxe(){ return _postePerturbee() ? (_postePert.taxe_mult||2) : 1; }
 function _posteBanniere(){
   if(!_postePerturbee())
     return `<img src="images/lieux/poste.png" alt="La Poste" class="hub-banniere" onerror="this.remove()">`;
@@ -77,7 +77,7 @@ function _posteBanniere(){
   return `<img src="images/lieux/poste_perturbee.png" alt="La Poste — perturbations" class="hub-banniere" onerror="this.remove()">
     <div class="poste-perturb">
       <div class="poste-perturb-titre">⚠ PERTURBATIONS DU RÉSEAU</div>
-      <p>Les relais dérivent. Pendant <b>4 jours</b>, tout ce que tu envoies met <b>48 h</b> à arriver chez le destinataire, et la <b>taxe est triplée</b>.</p>
+      <p>Les relais dérivent. Pendant <b>4 jours</b>, tout ce que tu envoies met <b>48 h</b> à arriver chez le destinataire, et la <b>taxe est doublée</b>.</p>
       <p>Pour ce qui presse, passe par le <b>marché</b> : il est ouvert et immédiat.</p>
     </div>`;
 }
@@ -94,7 +94,7 @@ async function _chargerPoste(){
     const cle = (_postePert && (_postePert.debut || _postePert.fin || _postePert.jusqua)) || JSON.stringify(_postePert);
     if(etat._postePertVue !== cle){
       etat._postePertVue = cle;
-      journal("La Poste est perturbée : 48 h de retard sur les envois et taxe triplée. Le marché, lui, reste immédiat.","alerte");
+      journal("La Poste est perturbée : 48 h de retard sur les envois et taxe doublée. Le marché, lui, reste immédiat.","alerte");
     }
   }
   const { data, error } = await sb.from("poste").select("*").order("cree_le",{ascending:false});
@@ -113,7 +113,7 @@ async function majPoste(){
   const envoyes= _posteCache.filter(o=>o.statut==="attente" && o.de_id===_posteMonId);
   let h = _posteBanniere();
   if((typeof surBase==="function") && surBase())
-    h += `<p class="vide" style="border-left:3px solid var(--orange);padding-left:10px">Poste du Perchoir : tout part en vaisseau. La taxe sur les <b>objets</b> est de <b>15 %</b> au lieu de 5 %.</p>`;
+    h += `<p class="vide" style="border-left:3px solid var(--orange);padding-left:10px">Poste du Perchoir : tout part en vaisseau. La taxe sur les <b>objets</b> est de <b>15 %</b> au lieu de 8 %.</p>`;
   h += `<p class="itip-gris" style="margin:0 0 10px">Le destinataire a <b>3 jours</b> pour récupérer ou refuser. Sinon, l'envoi <b>retourne à l'expéditeur</b> (3 jours de plus pour le récupérer). Passé ce délai, tout est <b>supprimé</b>. La taxe n'est jamais remboursée.</p>`;
   h += `<div class="sous-menu"><button class="sous-lien${posteVue==="boite"?" actif":""}" data-pv="boite">Boîte${(recus.length+retours.length)?` (${recus.length+retours.length})`:""}</button><button class="sous-lien${posteVue==="envoyer"?" actif":""}" data-pv="envoyer">Envoyer</button><button class="sous-lien${posteVue==="transit"?" actif":""}" data-pv="transit">En transit${envoyes.length?` (${envoyes.length})`:""}</button></div>`;   // v1.49 : onglet « En transit »
   if(posteVue==="envoyer"){ h += _vueEnvoyer(); }
@@ -246,8 +246,9 @@ function _posteBornerQte(z, id, ecrire){
 /* v0.91 — taxes revues à la baisse : 10 % → 5 % sur Silène, 25 % → 15 % depuis
    Triptolème. L'écart entre les deux reste net (le triple), mais l'envoi cesse
    d'être dissuasif au point que personne ne s'en serve. */
-function tauxPoste(){ return ((typeof surBase==="function") && surBase()) ? 0.15 : 0.05; }
-/* v2.87 (v289) — la taxe d'un objet est CALCULÉE PAR LE SERVEUR (`poste_envoyer` : 5 % sur Silène,
+/* v3.65 (v344, K379) — 8 % sur Silène : le marché (8 % aussi) passe avant, une vente par la poste demande deux envois. */
+function tauxPoste(){ return ((typeof surBase==="function") && surBase()) ? 0.15 : 0.08; }
+/* v2.87 (v289) — la taxe d'un objet est CALCULÉE PAR LE SERVEUR (`poste_envoyer` : 8 % sur Silène depuis v344 (5 % avant),
    15 % ailleurs, du prix moyen `prix_moyen`, arrondi au-dessus) ; `p_taxe` est ignoré. Ceci n'est
    que l'affichage : en pourcentage ENTIER, pour arrondir exactement comme le serveur. */
 function _taxeObjet(id, qte){ const p=(typeof PRIX_ITEM!=="undefined")?PRIX_ITEM[id]:null; return p?Math.ceil(Math.round(tauxPoste()*100)*(p.moy||0)*qte/100):0; }
@@ -261,11 +262,11 @@ function _majTaxe(z){
      c'est le serveur qui la calcule. `tauxPoste()` ne sert qu'à l'AFFICHAGE —
      les deux barèmes doivent rester d'accord, ici et dans le SQL. */
   if(t==="credits"){ const m=parseInt((z.querySelector("#poste-montant")||{}).value,10)||0;
-    const tx=Math.ceil(Math.round(tauxPoste()*100)*m/100)*_posteMultTaxe();   // v1.11 : affichage triplé si perturbé
-    el.innerHTML=`Coût total : <b>${m + tx} ₡</b> (${m} + taxe ${tx} ₡, soit ${Math.round(tauxPoste()*100)*_posteMultTaxe()} %)${_postePerturbee()?" — <b>taxe triplée</b> (réseau perturbé)":""}.`; }
+    const tx=Math.ceil(Math.round(tauxPoste()*100)*m/100)*_posteMultTaxe();   // v1.11 : affichage multiplié si perturbé (×2 depuis v3.65)
+    el.innerHTML=`Coût total : <b>${m + tx} ₡</b> (${m} + taxe ${tx} ₡, soit ${Math.round(tauxPoste()*100)*_posteMultTaxe()} %)${_postePerturbee()?" — <b>taxe doublée</b> (réseau perturbé)":""}.`; }
   else { const id=(z.querySelector("#poste-item")||{}).value; const q=_posteBornerQte(z, id, !!_posteFige);
-    const tx=_taxeObjet(id,q)*_posteMultTaxe();   // v1.11 : affichage triplé si perturbé
-    el.innerHTML=`Taxe d'envoi : <b>${tx} ₡</b> (${Math.round(tauxPoste()*100)*_posteMultTaxe()} % du prix de base)${_postePerturbee()?" — <b>taxe triplée</b>, colis remis dans 48 h (réseau perturbé)":""}.`; }
+    const tx=_taxeObjet(id,q)*_posteMultTaxe();   // v1.11 : affichage multiplié si perturbé (×2 depuis v3.65)
+    el.innerHTML=`Taxe d'envoi : <b>${tx} ₡</b> (${Math.round(tauxPoste()*100)*_posteMultTaxe()} % du prix de base)${_postePerturbee()?" — <b>taxe doublée</b>, colis remis dans 48 h (réseau perturbé)":""}.`; }
 }
 
 async function posteEnvoyer(){

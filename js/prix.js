@@ -12,7 +12,7 @@
    v2.84 (K256) — Cockpit blindé : 1 Coque blindée au lieu de 2 ; les trois implants : 1 Sélénite au lieu de 2.
    v2.85 (K258) — Fabricant d'armes : Lame et Pistolet à plasma + 1 Nyx, Fusil à ions + 2 Nyx, Tourelle + 1 Sélénite
    (le Drone de combat et le Vaisseau maître, qui les contiennent, suivent).
-   Commission de mise en vente = 10 % du min (5 % avec l'aptitude Marchand), prélevée À LA MISE EN VENTE. */
+   Commission de mise en vente = 8 % du min (4 % avec l'aptitude Marchand ; v3.65, était 10 % / 5 %), prélevée À LA MISE EN VENTE. */
 const PRIX_ITEM = {
   cendrite: { min:3, moy:4, max:7 }, // Cendrite
   voltane: { min:4, moy:6, max:11 }, // Voltane

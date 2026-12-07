@@ -1,7 +1,7 @@
 /* ===========================================================
    MARCHÉ — marché réel PAR FACTION (serveur, dépôt-vente).
    On ne voit/achète que les offres de la faction où l'on se trouve.
-   Dépôt : taxe 10 % (serveur), objet retiré du sac. Achat : atomique serveur.
+   Dépôt : taxe 8 % (serveur ; 10 % avant v3.65), objet retiré du sac. Achat : atomique serveur.
    Les crédits sont autoritatifs côté serveur (colonne profils.credits).
    =========================================================== */
 (function(){ if(document.querySelector("#marche-style-inj")) return; const st=document.createElement("style"); st.id="marche-style-inj";
@@ -348,7 +348,7 @@ function ouvrirVente(){
   const m = document.querySelector("#marche-vente");
   const vendables = TOUS_ITEMS.filter(a=>(etat.sac[a.id]||0)>0 && PRIX_ITEM[a.id]);
   let html = `<div class="picker-cadre"><div class="picker-tete"><b>Mettre en vente — ${FACTIONS.find(f=>f.id===faction).nom}</b><button class="mini" data-fermer="1">Fermer</button></div>`;
-  html += `<p class="vide" style="margin:0 0 8px"><b>Taxe : ${(typeof aptPris==="function" && aptPris("no2")) ? "5 % du prix total (Marchand)" : "10 % du prix total"}</b>, prélevée à la mise en vente (non remboursée). L'objet quitte ton sac.<br>Chaque tranche de <b>2 500 ₡ vendus</b> à d'autres joueurs, sur n'importe quel marché, te rapporte <b>+1 réputation de faction</b>, <b>2 par jour au plus</b> ; une vente compte au plus pour le prix moyen de l'objet.</p>`;   // v1.89b : K56 · v3.25 (v321, K300) : plafond du jour, prix moyen
+  html += `<p class="vide" style="margin:0 0 8px"><b>Taxe : ${(typeof aptPris==="function" && aptPris("no2")) ? "4 % du prix total (Marchand)" : "8 % du prix total"}</b>, prélevée à la mise en vente (non remboursée) ; ${(typeof aptPris==="function" && aptPris("no2")) ? "3 %" : "6 %"} si la faction de ce marché détient le Fragment de Négoce. L'objet quitte ton sac.<br>Chaque tranche de <b>2 500 ₡ vendus</b> à d'autres joueurs, sur n'importe quel marché, te rapporte <b>+1 réputation de faction</b>, <b>2 par jour au plus</b> ; une vente compte au plus pour le prix moyen de l'objet.</p>`;   // v1.89b : K56 · v3.25 (v321, K300) : plafond du jour, prix moyen
   if(!vendables.length) html += `<p class="vide">Aucun objet vendable dans ton sac.</p>`;
   for(const it of vendables){ const pr=PRIX_ITEM[it.id]; const dispo=etat.sac[it.id];
     html += `<div class="vente-ligne" data-item="${it.id}"><span class="picker-ic">${iconeItem(it.id)}</span>`
