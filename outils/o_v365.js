@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.66 : il attend ?v=468 (le jeu est en ?v=469) ; le reste vaut toujours.
 // Banc v3.65 (le marché passe avant la poste : marché 8 %, Fragment 6 %, Marchand ÷ 2 ; poste 8 % sur Silène ; perturbation ×2) —
 // lancé par l'assistant. Usage : node outils/o_v365.js <racine du jeu> [v344_taxes.sql]
 const fs = require("fs"), path = require("path"), vm = require("vm");

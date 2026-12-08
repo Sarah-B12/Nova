@@ -18,12 +18,18 @@ function raisonAction(a){
   if(etat.energie < cout) return `Pas assez d'énergie : il en faut ${cout} %, tu as ${Math.floor(etat.energie)} %. Elle remonte avec le temps (+10 %/h) et à chaque niveau.`;
   return "";
 }
+/* v3.66 — la ligne « Métier » seule : relancée aussi par _adopterFormation(), car la formation arrive du serveur
+   (formation_lire) parfois APRÈS le premier afficher() du démarrage (elle restait sur « Aucun (en formation) »). */
+function majMetierAffiche(){
+  const el = document.querySelector("#stat-metier"); if(!el || typeof etat === "undefined" || !etat) return;
+  const foAct = etat.formation && FORMATIONS[etat.formation.cle];
+  el.textContent = foAct ? (foAct.nom + " · " + palierDe(etat.formation.points||0, etat.formation.cle)) : (etat.metier || "Aucun (en formation)");
+}
 function afficher(){
   if(typeof cacherItemTip==="function") cacherItemTip();
   if(typeof verifPauseAuto==="function") verifPauseAuto();
   document.querySelector("#nom-affiche").textContent = etat.nom || "Opérateur";
-  const foAct = etat.formation && FORMATIONS[etat.formation.cle];
-  document.querySelector("#stat-metier").textContent = foAct ? (foAct.nom + " · " + palierDe(etat.formation.points||0, etat.formation.cle)) : (etat.metier || "Aucun (en formation)");
+  majMetierAffiche();
   document.querySelector("#stat-niveau").textContent = etat.niveau;
   document.querySelector("#stat-age").textContent = ageJours() + " j";
   document.querySelector("#stat-credits").textContent = etat.credits;

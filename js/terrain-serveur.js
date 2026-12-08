@@ -43,8 +43,12 @@ async function chargerTerrain(){
     if(error){ console.warn("[terrain] lecture :", error.message); return; }
     if(data && data.ok) appliquerTerrainServeur(data);
   }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "terrain-serveur.js#charger"); }
-  if(typeof chargerFormation === "function") chargerFormation();   // v3.47 (v335, K356) : la formation, au serveur
-  if(typeof chargerMunitions === "function") chargerMunitions();   // v3.49 (v338, K363 A) : le chargeur entamé, au serveur
+  /* v3.66 — attendues : le démarrage (bootstrap, via chargerIntegrite) attend chargerTerrain avant son afficher().
+     Lancées sans attendre, elles arrivaient parfois après, et la fiche affichait « Aucun (en formation) ». */
+  await Promise.all([
+    (typeof chargerFormation === "function") ? chargerFormation() : null,   // v3.47 (v335, K356) : la formation, au serveur
+    (typeof chargerMunitions === "function") ? chargerMunitions() : null    // v3.49 (v338, K363 A) : le chargeur entamé, au serveur
+  ]);
 }
 
 /* Messages des refus propres au terrain. Les refus d'`agir` (énergie, prison,

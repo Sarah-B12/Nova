@@ -246,6 +246,7 @@ function _adopterFormation(f){
   etat.formation = (f && typeof f === "object" && FORMATIONS[f.cle])
     ? { cle: f.cle, points: f.points|0, fait: (f.fait && typeof f.fait === "object") ? f.fait : {}, debutLe: f.debutLe || null }
     : null;
+  if(typeof majMetierAffiche === "function") majMetierAffiche();   // v3.66 : la fiche suit tout de suite
 }
 async function chargerFormation(){
   if(typeof SERVEUR_DISPO === "undefined" || !SERVEUR_DISPO || !etat || !etat.inscrit) return;
