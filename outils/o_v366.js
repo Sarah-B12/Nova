@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.67 : il attend ?v=469 (le jeu est en ?v=470) ; le reste vaut toujours.
 // Banc v3.66 (la fiche affichait parfois « Métier : Aucun (en formation) » au démarrage) — lancé par l'assistant.
 // Usage : node outils/o_v366.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");

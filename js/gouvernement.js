@@ -153,7 +153,7 @@ function _badgesReput(repFaction, cercles, faction){
   return badges.map(b=>{
     const vis = b.id
       ? `<img class="rep-img" src="images/blasons/${b.id}.png" alt="" loading="lazy"
-             onerror="this.outerHTML='<span class=\'rep-ic\'>${b.ic}</span>'">`
+             onerror="this.outerHTML='<span class=\\'rep-ic\\'>${b.ic}</span>'">`
       : `<span class="rep-ic">${b.ic}</span>`;
     /* v1.88g — retour des testeurs : sur iPad et téléphone, `title` ne s'affiche jamais,
        on ne voyait que des icônes. Sur la page profil (.grand), le nom court est écrit

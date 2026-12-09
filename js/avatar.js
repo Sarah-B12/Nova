@@ -60,16 +60,16 @@ function _avImg(couche, cls){
 }
 /* ===========================================================
    v1.91 — K58 : LES CADRES D'AVATAR (admins, modérateurs, bêta-testeurs).
-   ⚠ BRANCHÉS MAIS INVISIBLES : CADRES_VISIBLES = false. Tant qu'il l'est, seuls les
-   devs les voient (pour vérifier le rendu) ; les joueurs, eux compris, ne voient rien.
-   Le jour de la surprise : passer CADRES_VISIBLES à true.
+   v3.67 (09/12) : VISIBLES PAR TOUS (CADRES_VISIBLES = true). Avant, seuls les devs les voyaient
+   (« certaines personnes ne voient pas le cadre admin, moi si » — l'autrice est dev).
+   Pour les cacher de nouveau : repasser CADRES_VISIBLES à false (les devs les verront toujours).
    - Qui a quel cadre : `avatar.cadre` (« admins », « testeurs »…), posé à la main
      dans la base (voir BACKEND_PLAN §110). changer_apparence (v213) le CONSERVE : un
      joueur ne peut ni le retirer ni se l'attribuer en changeant d'apparence.
    - Image : images/cadres/cadre_<id>.png, fond transparent, même rapport que le
      portrait. Posé AU-DESSUS des calques de l'avatar, SOUS la bête.
    =========================================================== */
-const CADRES_VISIBLES = false;
+const CADRES_VISIBLES = true;
 const AV_CADRES = { admins:"Admins et modérateurs", testeurs:"Bêta-testeurs" };
 function cadreAvatarHtml(a){
   const id = a && a.cadre;

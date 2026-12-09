@@ -1,5 +1,5 @@
 // v1.36v — la bête sur la fiche du Profil. v1.91 : au pied du portrait, nom dans l'en-tête ;
-// le cadre d'avatar (K58) n'apparaît que pour un dev tant que CADRES_VISIBLES est faux.
+// le cadre d'avatar (K58) : visible par tous depuis la v3.67 (CADRES_VISIBLES = true ; avant, seulement un dev).
 (async function(){
   await new Promise(x=>setTimeout(x,1500));
   const img = document.querySelector("#fiche-compagnon"), ligne = document.querySelector("#stat-compagnon");
