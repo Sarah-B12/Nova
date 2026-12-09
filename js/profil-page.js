@@ -88,7 +88,7 @@ function _ppStyle(){
   `;
   document.head.appendChild(st);
 }
-const MUR_EMOS = ["😀","😂","😍","😎","😢","😠","😅","🙂","❤️","🔥","🎉","😏"];
+const MUR_EMOS = ["🙂","😀","😂","😍","😘","😎","😢","😠","😅","❤️","🔥","🎉","😏"];
 
 /* Palette dépliable, pour les champs SANS mise en forme (messages privés).
    ⚠ Ne pas y remettre les boutons B/I/U : les MP sont rendus bruts

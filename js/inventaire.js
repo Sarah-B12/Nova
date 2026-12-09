@@ -333,11 +333,33 @@ function joursRestantsLot(id, lieu){
 }
 
 
-/* Liste des lots d'un lieu, du plus ancien au plus récent, pour l'affichage.
+/* v3.68 — une tuile par objet ET par jour d'échéance AFFICHÉ (le badge « Xj »), et non plus une par lot.
+   Retour d'un joueur : six tuiles « Givrite · 30j » côte à côte, alors que l'aide dit « les objets identiques
+   s'empilent ». Chaque ramassage est un lot (sa propre heure d'acquisition, donc sa propre péremption) ; ceux
+   qui affichent le même nombre de jours sont maintenant réunis. Des lots qui ne périssent pas le même jour
+   restent séparés (on voit toujours ce qui part en premier). Purement visuel : le menu, le glisser et le
+   serveur travaillent par objet (et le serveur consomme toujours du plus ancien au plus récent). */
+function _joursLotAffiche(lot){
+  if(!lot || lot.acquis==null || typeof dureeVie!=="function") return "?";
+  if(typeof estObjetLie==="function" && estObjetLie(lot.item)) return "lie";
+  return Math.ceil(Math.max(0, dureeViePerso(lot.item) - (Date.now()-lot.acquis)/JOUR_MS));
+}
+function fusionLotsMemeJour(lots){
+  const vus = new Map(), out = [];
+  for(const l of lots){
+    if(!l) continue;
+    const cle = l.item + "|" + _joursLotAffiche(l);
+    const d = (l.acquis!=null) ? vus.get(cle) : null;
+    if(d){ d.qte += l.qte; continue; }
+    const c = Object.assign({}, l); out.push(c); if(l.acquis!=null) vus.set(cle, c);
+  }
+  return out;
+}
+/* Liste des lots d'un lieu, du plus ancien au plus récent, pour l'affichage (réunis par jour : v3.68).
    Repli sur les totaux tant que la synchro serveur n'a pas eu lieu. */
 function lotsAffichage(lieu){
   const l = (etat.lots||[]).filter(x => x && x.lieu===lieu && x.qte>0);
-  if(l.length) return l.slice().sort((a,b)=>a.acquis-b.acquis);
+  if(l.length) return fusionLotsMemeJour(l.slice().sort((a,b)=>a.acquis-b.acquis));
   const tot = (lieu==="coffre" ? etat.coffre : lieu==="soute" ? etat.soute : etat.sac) || {};
   return Object.keys(tot).filter(id=>tot[id]>0).map(id=>({ item:id, lieu, qte:tot[id], acquis:null }));
 }

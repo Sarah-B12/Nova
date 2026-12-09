@@ -204,14 +204,14 @@ function brancherTips(root){ if(!root || typeof montrerItemTip!=="function") ret
 function majSac(){
   document.querySelector("#sac-cap").textContent = `${placesUtilisees()}/${capaciteSac()} places`;
   const z=document.querySelector("#sac"); z.innerHTML="";
-  // Une tuile par LOT : deux acquisitions du même objet à des dates différentes
-  // s'affichent séparément, chacune avec sa propre échéance. L'ordre choisi par
+  // Une tuile par objet et par échéance (v3.68 : par jour affiché, et non plus par lot) : deux acquisitions
+  // qui ne périssent pas le même jour s'affichent séparément, chacune avec sa propre échéance. L'ordre choisi par
   // le joueur (sacOrdre) prime ; à l'intérieur d'un objet, du plus ancien au plus
   // récent — c'est aussi l'ordre dans lequel le serveur les consomme (FIFO).
   const lots = (etat.lots||[]).filter(l => l && l.lieu==="sac" && l.qte>0);
   const rang = id => { const i = (etat.sacOrdre||[]).indexOf(id); return i<0 ? 9999 : i; };
-  const stacks = lots.length
-    ? lots.slice().sort((a,b)=> (rang(a.item)-rang(b.item)) || (a.acquis-b.acquis))
+  const stacks = lots.length   // v3.68 : les lots qui affichent le même nombre de jours sont réunis
+    ? ((typeof fusionLotsMemeJour==="function") ? fusionLotsMemeJour : (x=>x))(lots.slice().sort((a,b)=> (rang(a.item)-rang(b.item)) || (a.acquis-b.acquis)))
     : (etat.sacOrdre||[]).filter(id => (etat.sac[id]||0)>0)
         .map(id => ({ item:id, lieu:"sac", qte:etat.sac[id], acquis:null }));   // repli avant la synchro
   if(stacks.length===0){ z.innerHTML=`<p class="vide" style="grid-column:1/-1">Ton sac est vide. Va miner ou récolter sur ton Terrain.</p>`; return; }

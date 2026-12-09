@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.68 : il attend ?v=470 (le jeu est en ?v=471) ; le reste vaut toujours.
 // Banc v3.67 (les cadres d'avatar visibles par tous ; le blason de secours ne plante plus) — lancé par l'assistant.
 // Usage : node outils/o_v367.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");
