@@ -270,6 +270,7 @@ function _bulle(t, type){
 /* v3.69 — au plus BULLE_MAX bulles ordinaires ET au plus ENCART_MAX encarts : un encart n'est jamais poussé dehors
    par des bulles ordinaires (avant, après une patrouille, trois lignes poussaient la plus importante dehors). */
 const ENCART_MAX = 2;
+const ENCART_MS = 5000;   // v3.70 : l'encart part seul au bout de 10 s (v3.69 : il restait jusqu'au clic — « on est obligé de les fermer à la main »)
 function _bulleLimiter(z){
   const ord = [...z.children].filter(x => !x.classList.contains("encart") && !x.classList.contains("part"));
   while(ord.length > BULLE_MAX) _bulleFermer(ord.shift(), true);
@@ -280,8 +281,8 @@ function _bulleLimiter(z){
 /* ===========================================================
    v3.69 — ENCART DE RÉSULTAT (demande de l'autrice, 10/12 : « savoir ce que l'on vient de miner, ce qu'a donné
    notre choix face à une patrouille »). Pour les moments importants : un titre, la ou les phrases du journal,
-   et des pastilles avec les icônes de ce qu'on gagne ou perd. Il reste jusqu'à ce qu'on le touche, même si on
-   change d'écran.
+   et des pastilles avec les icônes de ce qu'on gagne ou perd. Il survit au changement d'écran et part seul au bout
+   de 10 s (v3.70 ; v3.69 : jusqu'au clic) ; un clic le ferme tout de suite.
    avecEncart(titre, extra, fn) : les lignes que fn() écrit au journal (fn est SYNCHRONE) ne font pas de bulle
    ordinaire : elles sont réunies dans un seul encart. Le journal, lui, ne change pas.
    extra = { objets:{id:n}, credits:n, xp:n, moins:["−12 santé", …], type:"gain"|"alerte" } (tout facultatif ; sans
@@ -319,13 +320,18 @@ function encartResultat(titre, lignes, extra){
   for(const m of (extra.moins || [])) if(m) puces.push(`<span class="enc-puce moins"><span class="enc-ic"></span>${_encEchap(m)}</span>`);
   const b = document.createElement("div");
   b.className = "bulle encart tenace " + type;
-  b.title = "Toucher pour fermer";
+  b.title = "Toucher pour fermer (il part seul au bout de quelques secondes)";
   b.innerHTML = `<span class="enc-titre">${_encEchap(titre)}</span>`
     + lignes.map(l => `<span class="enc-txt">${_encEchap(l.t)}</span>`).join("")
     + (puces.length ? `<div class="enc-puces">${puces.join("")}</div>` : "");
   b.addEventListener("click", () => _bulleFermer(b, true));
+  // v3.70 : il part seul au bout de ENCART_MS ; le temps s'arrête tant que la souris est dessus (pour finir de lire).
+  const _depart = () => { clearTimeout(b._t); b._t = setTimeout(() => _bulleFermer(b), ENCART_MS); };
+  b.addEventListener("mouseenter", () => clearTimeout(b._t));
+  b.addEventListener("mouseleave", _depart);
   z.appendChild(b);
   _bulleLimiter(z);
+  _depart();
   return b;
 }
 

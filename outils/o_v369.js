@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.70 : il attend ?v=472 et un encart sans minuterie (il part seul au bout de 10 s) ; le reste vaut toujours.
 // Banc v3.69 (l'encart de résultat ; les bulles restent 5 s ; la mine nomme ses minerais) — lancé par l'assistant.
 // Usage : node outils/o_v369.js <racine du jeu>
 // (Le rendu dans la page — icônes, survie au changement de vue, clic qui ferme, 2 encarts au plus — a été vérifié
