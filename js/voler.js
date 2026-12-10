@@ -235,47 +235,53 @@ async function _volConclure(mode, prep, reussi, geste){
   const xp = d.reussi ? (d.vide ? XP_VOL_VIDE : XP_VOL_REUSSI) : XP_VOL_RATE;
   if(typeof gagnerXp==="function") gagnerXp(xp);
   const xpTxt = ` (+${xp} XP)`;
-  if(d.reussi){
-    if(d.vide){
-      /* v2.86 (testeuse Vortex, 11/11) : une réussite sans butin s'écrivait en ROUGE, comme un échec, et « tu fouilles…
-         mais repars les mains vides » ne disait pas si le vol avait réussi. Désormais : « réussi » écrit.
-         v3.11 (autrice, 15/11) : en BLEU comme les autres réussites (« gain ») — la couleur neutre était le gris de Système. */
-      if(soute) journal((d.sac_plein ? `Tu as ouvert la soute de ${nom}, mais ton sac est plein : tu repars les mains vides.`
-                                     : `Tu as ouvert la soute de ${nom}… mais il n'y avait rien à prendre (le carburant ne se vole pas).`)+xpTxt,"gain","vol");
-      else if(maison) journal((d.sac_plein ? `Cambriolage réussi chez ${nom}, mais ton sac est plein : tu repars les mains vides.`
-                                      : `Cambriolage réussi chez ${nom}… mais il n'y avait rien à prendre.`)+xpTxt,"gain","vol");
-      else if(mode==="vol") journal((d.sac_plein ? `Vol réussi sur ${nom}, mais ton sac est plein : tu repars les mains vides.`
-                                           : `Vol réussi sur ${nom}… mais ses poches étaient vides.`)+xpTxt,"gain","vol");
-      else journal(`Hack réussi, mais le compte de ${nom} est vide.`+xpTxt,"gain","vol");
-    } else if(soute){
-      journal(`Soute fouillée, chez ${nom} : ${_nomsButin(d.butin)}.`+(d.sac_plein?" (sac plein : tu as dû en laisser)":"")+" "
-        + (d.signe ? "Mais on t'a vu : son journal porte TON NOM." : "Personne ne t'a vu : son journal ne dira pas qui.") + xpTxt, "gain","vol");
-    } else if(maison){
-      journal(`Cambriolage réussi chez ${nom} : ${_nomsButin(d.butin)}.`+(d.sac_plein?" (sac plein : tu as dû en laisser)":"")+" "
-        + (d.signe ? "Mais on t'a vu : son journal porte TON NOM." : "Personne ne t'a vu : son journal ne dira pas qui.") + xpTxt, "gain","vol");
-    } else if(mode==="vol"){
-      journal(`Vol réussi sur ${nom} : ${_nomsButin(d.butin)}.`+(d.sac_plein?" (sac plein : tu as dû en laisser)":"")+" "
-        + (d.signe ? "Mais on t'a vu : son journal porte TON NOM." : "Personne ne t'a vu : son journal ne dira pas qui.") + xpTxt, "gain","vol");
+  /* v3.69 — le résultat dans un encart (butin avec icônes, crédits, XP). */
+  const _encT = (soute ? "Soute" : maison ? "Cambriolage" : mode==="vol" ? "Vol" : "Hack") + (d.reussi ? " réussi" : " raté");
+  const _encX = { xp, type: d.reussi ? "gain" : "alerte" };
+  if(d.reussi && !d.vide){ if(d.butin) _encX.objets = d.butin; if(mode!=="vol" && !soute && !maison) _encX.credits = d.gain|0; }
+  (typeof avecEncart==="function" ? avecEncart : (t,x,f)=>f())(_encT, _encX, ()=>{
+    if(d.reussi){
+      if(d.vide){
+        /* v2.86 (testeuse Vortex, 11/11) : une réussite sans butin s'écrivait en ROUGE, comme un échec, et « tu fouilles…
+           mais repars les mains vides » ne disait pas si le vol avait réussi. Désormais : « réussi » écrit.
+           v3.11 (autrice, 15/11) : en BLEU comme les autres réussites (« gain ») — la couleur neutre était le gris de Système. */
+        if(soute) journal((d.sac_plein ? `Tu as ouvert la soute de ${nom}, mais ton sac est plein : tu repars les mains vides.`
+                                       : `Tu as ouvert la soute de ${nom}… mais il n'y avait rien à prendre (le carburant ne se vole pas).`)+xpTxt,"gain","vol");
+        else if(maison) journal((d.sac_plein ? `Cambriolage réussi chez ${nom}, mais ton sac est plein : tu repars les mains vides.`
+                                        : `Cambriolage réussi chez ${nom}… mais il n'y avait rien à prendre.`)+xpTxt,"gain","vol");
+        else if(mode==="vol") journal((d.sac_plein ? `Vol réussi sur ${nom}, mais ton sac est plein : tu repars les mains vides.`
+                                             : `Vol réussi sur ${nom}… mais ses poches étaient vides.`)+xpTxt,"gain","vol");
+        else journal(`Hack réussi, mais le compte de ${nom} est vide.`+xpTxt,"gain","vol");
+      } else if(soute){
+        journal(`Soute fouillée, chez ${nom} : ${_nomsButin(d.butin)}.`+(d.sac_plein?" (sac plein : tu as dû en laisser)":"")+" "
+          + (d.signe ? "Mais on t'a vu : son journal porte TON NOM." : "Personne ne t'a vu : son journal ne dira pas qui.") + xpTxt, "gain","vol");
+      } else if(maison){
+        journal(`Cambriolage réussi chez ${nom} : ${_nomsButin(d.butin)}.`+(d.sac_plein?" (sac plein : tu as dû en laisser)":"")+" "
+          + (d.signe ? "Mais on t'a vu : son journal porte TON NOM." : "Personne ne t'a vu : son journal ne dira pas qui.") + xpTxt, "gain","vol");
+      } else if(mode==="vol"){
+        journal(`Vol réussi sur ${nom} : ${_nomsButin(d.butin)}.`+(d.sac_plein?" (sac plein : tu as dû en laisser)":"")+" "
+          + (d.signe ? "Mais on t'a vu : son journal porte TON NOM." : "Personne ne t'a vu : son journal ne dira pas qui.") + xpTxt, "gain","vol");
+      } else {
+        journal(`Hack réussi : +${d.gain} ₡ siphonnés à ${nom}. `
+          + (d.signe ? "Ta signature est passée : son journal porte TON NOM." : "Son journal ne verra qu'« un anonyme ».") + xpTxt, "gain","vol");
+      }
+    } else if(d.pique){
+      /* v2.06 (K122) : la cible porte une pique du Fléau. Le mini-jeu était gagné ; la
+         tentative échoue quand même. Son journal ne dit pas qui (jamais de plainte). */
+      journal((soute ? `Tu ouvrais la soute, chez ${nom}… et tu t'es pris dans une pique noire plantée à côté. Tu repars les mains vides.`
+             : maison ? `Tu forçais la porte, chez ${nom}… et tu t'es pris dans une pique noire plantée devant. Tu repars les mains vides.`
+             : mode==="vol" ? `Tu tenais les poches de ${nom}… et tu t'es pris dans une pique noire plantée devant chez ${nom}. Tu repars les mains vides.`
+                            : `Ton intrusion chez ${nom} s'est prise dans une pique noire. Tu repars les mains vides.`)
+        + " Son journal ne dira pas qui." + xpTxt, "alerte", "vol");
+      if(d.prison) journal(mode==="vol" ? "Pris la main dans le sac : direction la prison." : "Ta trace a été remontée : prison.","alerte","vol");
     } else {
-      journal(`Hack réussi : +${d.gain} ₡ siphonnés à ${nom}. `
-        + (d.signe ? "Ta signature est passée : son journal porte TON NOM." : "Son journal ne verra qu'« un anonyme ».") + xpTxt, "gain","vol");
+      if(soute) journal(`Échec ! On t'a repéré près du vaisseau de ${nom} — ton nom apparaît dans son journal.`+xpTxt,"alerte","vol");   // v3.28
+      else if(maison) journal(`Échec ! On t'a repéré chez ${nom} — ton nom apparaît dans son journal.`+xpTxt,"alerte","vol");   // v3.24
+      else if(mode==="vol") journal(`Échec ! ${nom} t'a repéré — ton nom apparaît dans son journal.`+xpTxt,"alerte","vol");
+      else journal(`Hack échoué sur ${nom}. `+(d.signe ? "Ta signature est passée : il sait QUI a essayé." : "Son journal : « un anonyme a tenté de me pirater ».")+xpTxt,"alerte","vol");
+      if(d.prison) journal(mode==="vol" ? "Pris la main dans le sac : direction la prison." : "Ta trace a été remontée : prison.","alerte","vol");
     }
-  } else if(d.pique){
-    /* v2.06 (K122) : la cible porte une pique du Fléau. Le mini-jeu était gagné ; la
-       tentative échoue quand même. Son journal ne dit pas qui (jamais de plainte). */
-    journal((soute ? `Tu ouvrais la soute, chez ${nom}… et tu t'es pris dans une pique noire plantée à côté. Tu repars les mains vides.`
-           : maison ? `Tu forçais la porte, chez ${nom}… et tu t'es pris dans une pique noire plantée devant. Tu repars les mains vides.`
-           : mode==="vol" ? `Tu tenais les poches de ${nom}… et tu t'es pris dans une pique noire plantée devant chez ${nom}. Tu repars les mains vides.`
-                          : `Ton intrusion chez ${nom} s'est prise dans une pique noire. Tu repars les mains vides.`)
-      + " Son journal ne dira pas qui." + xpTxt, "alerte", "vol");
-    if(d.prison) journal(mode==="vol" ? "Pris la main dans le sac : direction la prison." : "Ta trace a été remontée : prison.","alerte","vol");
-  } else {
-    if(soute) journal(`Échec ! On t'a repéré près du vaisseau de ${nom} — ton nom apparaît dans son journal.`+xpTxt,"alerte","vol");   // v3.28
-    else if(maison) journal(`Échec ! On t'a repéré chez ${nom} — ton nom apparaît dans son journal.`+xpTxt,"alerte","vol");   // v3.24
-    else if(mode==="vol") journal(`Échec ! ${nom} t'a repéré — ton nom apparaît dans son journal.`+xpTxt,"alerte","vol");
-    else journal(`Hack échoué sur ${nom}. `+(d.signe ? "Ta signature est passée : il sait QUI a essayé." : "Son journal : « un anonyme a tenté de me pirater ».")+xpTxt,"alerte","vol");
-    if(d.prison) journal(mode==="vol" ? "Pris la main dans le sac : direction la prison." : "Ta trace a été remontée : prison.","alerte","vol");
-  }
+  });
   apresAction(); majVoler();
 }
 

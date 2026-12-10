@@ -594,8 +594,10 @@ async function minerGravier(){
   const touche = !!r.touche;
   // v3.00 (v302, K272) : les éraflures (GRAVIER_PV) sont tirées et écrites par le serveur (gravier_miner).
   if(typeof annoncerCoqueServeur === "function") annoncerCoqueServeur(r, "éraflures d'astéroïdes");
-  if(touche && r.ajoute) journal(`Une veine s'ouvre : +1 Cristal de Nyx. (${gravierRestants()} tentative(s) restante(s))`,"gain","minage");
-  else journal(`Rien que de la roche morte. (${gravierRestants()} tentative(s) restante(s))`,"alerte","minage");
+  (typeof avecEncart==="function" ? avecEncart : (t,x,f)=>f())("Gisement", touche && r.ajoute ? { objets:{ cristal:1 } } : {}, ()=>{   // v3.69 : encart
+    if(touche && r.ajoute) journal(`Une veine s'ouvre : +1 Cristal de Nyx. (${gravierRestants()} tentative(s) restante(s))`,"gain","minage");
+    else journal(`Rien que de la roche morte. (${gravierRestants()} tentative(s) restante(s))`,"alerte","minage");
+  });
   // v2.93 (v295, K267) : les +3 XP sont donnés par le serveur (gravier_miner) ; avant : gagnerXp(3) ici.
   if(typeof r.xp_total === "number" && typeof adopterXpTotal === "function") adopterXpTotal(r.xp_total);
   if(typeof majOrbite==="function") majOrbite();

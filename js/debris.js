@@ -152,7 +152,8 @@ async function debrisFouiller(){
               : liste.map(id => "+1 " + ((typeof item === "function" && item(id)) ? item(id).nom : id)).join(", ");
     const rangMax = Math.max(0, ...Object.values(data.rangs || {}).map(Number));
     const eclat = rangMax >= 4 ? " Une pièce exceptionnelle !" : rangMax >= 3 ? " Une pièce rare !" : "";
-    journal(`Tu dégages les débris encore tièdes : ${txt}. −${DEBRIS_COUT} % énergie.${eclat}`, "gain", "voyage");
+    (typeof avecEncart==="function" ? avecEncart : (t,x,f)=>f())("Débris", { objets:data.ajoutes || {}, moins:[`−${DEBRIS_COUT} % énergie`] }, ()=>   // v3.69 : encart
+      journal(`Tu dégages les débris encore tièdes : ${txt}. −${DEBRIS_COUT} % énergie.${eclat}`, "gain", "voyage"));
     _debris.faites = (_debris.faites | 0) + 1;
     _debris.palier = undefined; _debris.tendance = null; _debris.surPoint = false;
     if(data.fini){ _debris.fini = true; journal("Il n'y a plus rien pour toi ici. Tu peux rentrer.", "", "voyage"); }

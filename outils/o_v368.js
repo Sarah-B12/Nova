@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.69 : il attend ?v=471 (le jeu est en ?v=472) ; le reste vaut toujours.
 // Banc v3.68 (le sac réunit les objets identiques qui périssent le même jour) — lancé par l'assistant.
 // Usage : node outils/o_v368.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");

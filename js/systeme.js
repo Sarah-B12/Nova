@@ -153,7 +153,7 @@ function journal(t, type="", cat=null, quand=null){
   const der = etat.journal[0];
   if(der && der.t === t && der.type === type && !!der.ctrl === ctrl){   // v2.21c : jamais fondre une ligne du contrôle dans une ligne du joueur
     der.n = (der.n || 1) + 1; der.d = Math.max(der.d||0, d);
-    majJournal(); _bulle(t, type); return;
+    majJournal(); _bulleOuEncart(t, type); return;
   }
   /* Le journal est trié du plus récent au plus ancien. Une entrée datée du
      passé ne peut donc PAS être simplement empilée en tête : on la glisse à sa
@@ -171,7 +171,7 @@ function journal(t, type="", cat=null, quand=null){
   etat.journal.splice(i, 0, e);
   _purgerJournal();
   majJournal();
-  _bulle(t, type);          // retour immédiat : le journal seul passe inaperçu
+  _bulleOuEncart(t, type);  // retour immédiat : le journal seul passe inaperçu (v3.69 : ou dans l'encart en cours)
 }
 
 /* ===========================================================
@@ -186,7 +186,7 @@ function journal(t, type="", cat=null, quand=null){
    immédiates incrémentent un compteur « ×N » au lieu de s'ajouter, et
    l'animation se désactive si le système demande moins de mouvement.
    =========================================================== */
-const BULLE_MS = 3600, BULLE_MAX = 3;
+const BULLE_MS = 5000, BULLE_MAX = 3;   // v3.69 : 5 s (3,6 s avant : « on n'a pas le temps de lire »)
 let _bulleDer = "", _bulleDerEl = null, _bulleDerN = 1;
 
 function _bulleStyle(){
@@ -213,6 +213,20 @@ function _bulleStyle(){
     .bulle.annonce{ border-left-color:#ffb060; }   /* v3.37 (K333) */
     .bulle .bn{ font-family:"Space Mono",monospace; font-size:11px; color:var(--sourdine,#8b95a8); margin-left:6px; }
     .bulle.part{ animation:bulle-out .45s ease-in forwards; }
+    /* v3.69 — l'ENCART DE RÉSULTAT : plus grand, avec les icônes, et il reste jusqu'au clic. */
+    .bulle.encart{ position:relative; padding:10px 30px 11px 12px; font-size:13px; }
+    .bulle.encart::after{ position:absolute; top:8px; right:11px; float:none; margin:0; }
+    .bulle.encart .enc-titre{ display:block; font-family:"Space Mono",monospace; font-size:11px; letter-spacing:.06em;
+      text-transform:uppercase; color:var(--orange,#ff8a3d); margin-bottom:4px; }
+    .bulle.encart.alerte .enc-titre{ color:#ff7a7e; }
+    .bulle.encart .enc-txt{ display:block; margin:2px 0; }
+    .bulle.encart .enc-puces{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+    .bulle.encart .enc-puce{ display:inline-flex; align-items:center; gap:5px; background:#15213a; border:1px solid #24344d;
+      border-radius:7px; padding:3px 7px 3px 4px; font-size:12.5px; white-space:nowrap; }
+    .bulle.encart .enc-puce.moins{ border-color:#5a2a32; background:#2a1620; color:#ffb3b6; }
+    .bulle.encart .enc-ic{ width:26px; height:26px; display:inline-grid; place-items:center; }
+    .bulle.encart .enc-ic img, .bulle.encart .enc-ic svg{ width:26px; height:26px; object-fit:contain; }
+    .bulle.encart .enc-ic:empty{ display:none; }
     @keyframes bulle-in{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
     @keyframes bulle-out{ to{ opacity:0; transform:translateY(-6px); } }
     @media (max-width:560px){ #bulles{ left:14px; align-items:stretch; } }
@@ -250,8 +264,69 @@ function _bulle(t, type){
   z.appendChild(b);
   _bulleDer = t; _bulleDerEl = b; _bulleDerN = 1;
 
-  while(z.children.length > BULLE_MAX) _bulleFermer(z.firstElementChild, true);
+  _bulleLimiter(z);
   b._t = setTimeout(()=>_bulleFermer(b), BULLE_MS);
+}
+/* v3.69 — au plus BULLE_MAX bulles ordinaires ET au plus ENCART_MAX encarts : un encart n'est jamais poussé dehors
+   par des bulles ordinaires (avant, après une patrouille, trois lignes poussaient la plus importante dehors). */
+const ENCART_MAX = 2;
+function _bulleLimiter(z){
+  const ord = [...z.children].filter(x => !x.classList.contains("encart") && !x.classList.contains("part"));
+  while(ord.length > BULLE_MAX) _bulleFermer(ord.shift(), true);
+  const enc = [...z.children].filter(x => x.classList.contains("encart"));
+  while(enc.length > ENCART_MAX) _bulleFermer(enc.shift(), true);
+}
+
+/* ===========================================================
+   v3.69 — ENCART DE RÉSULTAT (demande de l'autrice, 10/12 : « savoir ce que l'on vient de miner, ce qu'a donné
+   notre choix face à une patrouille »). Pour les moments importants : un titre, la ou les phrases du journal,
+   et des pastilles avec les icônes de ce qu'on gagne ou perd. Il reste jusqu'à ce qu'on le touche, même si on
+   change d'écran.
+   avecEncart(titre, extra, fn) : les lignes que fn() écrit au journal (fn est SYNCHRONE) ne font pas de bulle
+   ordinaire : elles sont réunies dans un seul encart. Le journal, lui, ne change pas.
+   extra = { objets:{id:n}, credits:n, xp:n, moins:["−12 santé", …], type:"gain"|"alerte" } (tout facultatif ; sans
+   type : rouge si une des lignes est une alerte).
+   =========================================================== */
+let _encartCapture = null;
+function _bulleOuEncart(t, type){
+  if(_encartCapture){ _encartCapture.push({ t, type }); return; }
+  _bulle(t, type);
+}
+function avecEncart(titre, extra, fn){
+  const cap = [], avant = _encartCapture; _encartCapture = cap;
+  try{ fn(); } finally { _encartCapture = avant; }
+  if(cap.length) encartResultat(titre, cap, extra);
+  return cap.length;
+}
+function _encEchap(x){ return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function encartResultat(titre, lignes, extra){
+  if(typeof document === "undefined" || !document.body) return null;
+  _bulleStyle();
+  let z = document.querySelector("#bulles");
+  if(!z){ z = document.createElement("div"); z.id = "bulles"; document.body.appendChild(z); }
+  lignes = (lignes || []).filter(l => l && l.t);
+  extra = extra || {};
+  const type = extra.type || (lignes.some(l => l.type === "alerte") ? "alerte" : ((lignes[0] && lignes[0].type) || "gain"));
+  const puces = [];
+  for(const id in (extra.objets || {})){
+    const n = extra.objets[id] | 0; if(n <= 0) continue;
+    const it = (typeof item === "function") ? item(id) : null;
+    let ic = "";
+    puces.push(`<span class="enc-puce"><span class="enc-ic">${ic}</span>+${n} ${_encEchap(it ? it.nom : id)}</span>`);
+  }
+  if((extra.credits | 0) > 0) puces.push(`<span class="enc-puce"><span class="enc-ic"></span>+${extra.credits | 0} ₡</span>`);
+  if((extra.xp | 0) > 0) puces.push(`<span class="enc-puce"><span class="enc-ic"></span>+${extra.xp | 0} XP</span>`);
+  for(const m of (extra.moins || [])) if(m) puces.push(`<span class="enc-puce moins"><span class="enc-ic"></span>${_encEchap(m)}</span>`);
+  const b = document.createElement("div");
+  b.className = "bulle encart tenace " + type;
+  b.title = "Toucher pour fermer";
+  b.innerHTML = `<span class="enc-titre">${_encEchap(titre)}</span>`
+    + lignes.map(l => `<span class="enc-txt">${_encEchap(l.t)}</span>`).join("")
+    + (puces.length ? `<div class="enc-puces">${puces.join("")}</div>` : "");
+  b.addEventListener("click", () => _bulleFermer(b, true));
+  z.appendChild(b);
+  _bulleLimiter(z);
+  return b;
 }
 
 /* v0.66 — les bulles suivaient le joueur d'un écran à l'autre et se

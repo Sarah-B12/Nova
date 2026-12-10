@@ -289,27 +289,37 @@ async function _patrouilleAgir(choix, item){
     return;
   }
   fermerPatrouille();
-  if(typeof d.n === "number"){
-    const j = (typeof jourDeJeu === "function") ? jourDeJeu() : new Date().toISOString().slice(0, 10);
-    etat.patrJour = { jour: j, n: d.n|0 };
-    if((d.n|0) === PATR_BUTIN_JOUR && d.issue === "victoire") journal("Les patrouilles commencent à se méfier de toi : celles qui suivront aujourd'hui n'auront plus rien sur elles, et elles seront de plus en plus dures.", "alerte");
-  }
-  if(d.issue === "faufile") journal("Tu te faufiles hors de portée de la patrouille. Rien perdu.","gain");
-  else if(d.issue === "diversion") journal(`Diversion : tu abandonnes 1 ${item(d.item) ? item(d.item).nom : d.item}. La patrouille se détourne, tu files.`,"gain");
-  else if(d.issue === "pirate") journal(`Patrouille piratée : ses capteurs te perdent et elle passe son chemin. Aucun dégât. +${d.xp|0} XP.`, "gain");   // v3.42 : sans « rien à prendre »
-  else {
-    if(d.embuscade) journal(choix === "pirater" ? "Le piratage échoue — repéré ! La patrouille te tombe dessus." : "Repéré ! La patrouille te tombe dessus.","alerte");
-    if(d.issue === "victoire"){
-      if(d.butin){
-        const btn = _butinTexte(_butinListe(d.objets));
-        journal(`Patrouille du Protocole neutralisée : +${d.credits|0} ₡${btn?`, ${btn}`:""}, +${d.xp|0} XP.`,"gain");
-      } else journal(`Patrouille du Protocole neutralisée : les patrouilles se méfient de toi, rien à prendre sur celle-ci. +${d.xp|0} XP.`,"gain");
-    } else if(d.issue === "defaite"){
-      journal(`La patrouille a pris le dessus : −${d.sante|0} santé${(d.absorbe|0)>0?` (armure : −${d.absorbe|0})`:""}, −${d.moral|0} moral${d.esquive?" (esquive !)":""}${d.embuscade?" (embuscade !)":""}. +${d.xp|0} XP quand même.`,"alerte");
-      if(d.mort && typeof ouvrirCouloirMort === "function") ouvrirCouloirMort();
+  /* v3.69 — tout le compte rendu de la rencontre dans UN encart de résultat (il reste jusqu'au clic, même quand la
+     fenêtre de la rencontre se ferme et change de vue ; avant, ses deux ou trois bulles disparaissaient aussitôt). */
+  const _encX = { xp:d.xp|0, type: d.issue === "defaite" ? "alerte" : "gain" };
+  if(d.issue === "victoire" && d.butin){ _encX.objets = d.objets || {}; _encX.credits = d.credits|0; }
+  else if(d.issue === "diversion") _encX.moins = [`−1 ${item(d.item) ? item(d.item).nom : d.item}`];
+  else if(d.issue === "defaite") _encX.moins = [`−${d.sante|0} santé`, `−${d.moral|0} moral`];
+  const _encT = d.issue === "victoire" ? "Patrouille neutralisée" : d.issue === "defaite" ? "Patrouille : défaite"
+              : d.issue === "pirate" ? "Patrouille piratée" : "Patrouille évitée";
+  (typeof avecEncart==="function" ? avecEncart : (t,x,f)=>f())(_encT, _encX, ()=>{
+    if(typeof d.n === "number"){
+      const j = (typeof jourDeJeu === "function") ? jourDeJeu() : new Date().toISOString().slice(0, 10);
+      etat.patrJour = { jour: j, n: d.n|0 };
+      if((d.n|0) === PATR_BUTIN_JOUR && d.issue === "victoire") journal("Les patrouilles commencent à se méfier de toi : celles qui suivront aujourd'hui n'auront plus rien sur elles, et elles seront de plus en plus dures.", "alerte");
     }
-    if(typeof appliquerMunitions === "function") appliquerMunitions(d.munitions);   // v3.49 (K363 A) : la balle est tirée par le serveur
-  }
+    if(d.issue === "faufile") journal("Tu te faufiles hors de portée de la patrouille. Rien perdu.","gain");
+    else if(d.issue === "diversion") journal(`Diversion : tu abandonnes 1 ${item(d.item) ? item(d.item).nom : d.item}. La patrouille se détourne, tu files.`,"gain");
+    else if(d.issue === "pirate") journal(`Patrouille piratée : ses capteurs te perdent et elle passe son chemin. Aucun dégât. +${d.xp|0} XP.`, "gain");   // v3.42 : sans « rien à prendre »
+    else {
+      if(d.embuscade) journal(choix === "pirater" ? "Le piratage échoue — repéré ! La patrouille te tombe dessus." : "Repéré ! La patrouille te tombe dessus.","alerte");
+      if(d.issue === "victoire"){
+        if(d.butin){
+          const btn = _butinTexte(_butinListe(d.objets));
+          journal(`Patrouille du Protocole neutralisée : +${d.credits|0} ₡${btn?`, ${btn}`:""}, +${d.xp|0} XP.`,"gain");
+        } else journal(`Patrouille du Protocole neutralisée : les patrouilles se méfient de toi, rien à prendre sur celle-ci. +${d.xp|0} XP.`,"gain");
+      } else if(d.issue === "defaite"){
+        journal(`La patrouille a pris le dessus : −${d.sante|0} santé${(d.absorbe|0)>0?` (armure : −${d.absorbe|0})`:""}, −${d.moral|0} moral${d.esquive?" (esquive !)":""}${d.embuscade?" (embuscade !)":""}. +${d.xp|0} XP quand même.`,"alerte");
+        if(d.mort && typeof ouvrirCouloirMort === "function") ouvrirCouloirMort();
+      }
+      if(typeof appliquerMunitions === "function") appliquerMunitions(d.munitions);   // v3.49 (K363 A) : la balle est tirée par le serveur
+    }
+  });
   if(d.issue === "victoire" || d.issue === "pirate") _registreApres(d);
   apresAction();
 }

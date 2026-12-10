@@ -238,11 +238,16 @@ async function recolterMine(i){
      nombre. `p_gains` reste envoyé vide pour les fonctions de la v334 (retour). */
   const r=await terrainRpc("terrain_miner", { p_plot:i, p_gains:{} });
   if(!r) return;
-  const pr=Object.entries(r.ajoutes||{}).filter(([k])=>k!==APT_VEINE_ITEM).reduce((a,[,b])=>a+b,0);
-  if((r.ajoutes||{})[APT_VEINE_ITEM]) journal("Veine de cristal : +1 Cristal de Sélénite !","gain");
+  /* v3.69 — le compte rendu NOMME les minerais (avant : « Mine : +5 minerai(s) », il fallait ouvrir le sac), et le
+     tout tient dans un encart de résultat, avec les icônes. */
+  const aj = r.ajoutes || {};
+  const noms = Object.entries(aj).filter(([k,n])=>k!==APT_VEINE_ITEM && n>0).map(([k,n])=>`+${n} ${item(k)?item(k).nom:k}`);
   if(typeof r.xp_total === "number") adopterXpTotal(r.xp_total);   // v2.93 (v295, K267) : +3 XP par le serveur (avant : gagnerXp(3))
-  journal(`Mine : +${pr} minerai(s). Réserve : ${r.stock}/${r.max||rmax}.`+(r.sac_plein?" (sac plein)":""),"gain");
-  _journalDouble(r);   // v2.51 (K179)
+  (typeof avecEncart==="function" ? avecEncart : (t,x,f)=>f())("Mine", { objets:aj }, ()=>{
+    journal(`Mine : ${noms.length ? noms.join(", ") : "rien"}. Réserve : ${r.stock}/${r.max||rmax}.`+(r.sac_plein?" (sac plein)":""),"gain");
+    if(aj[APT_VEINE_ITEM]) journal("Veine de cristal : +1 Cristal de Sélénite !","gain");
+    _journalDouble(r);   // v2.51 (K179)
+  });
   apresAction(); majStruct();
 }
 
@@ -277,7 +282,8 @@ async function recolterCase(ci){
   if(!res) return;
   const pr=(res.ajoutes||{})[c.plante]||0;
   if(typeof res.xp_total === "number") adopterXpTotal(res.xp_total);   // v2.93 (v295, K267) : +2 XP par le serveur (avant : gagnerXp(2))
-  journal(`Récolte : +${pr} ${nom}.`,"gain"); _journalDouble(res); apresAction(); majStruct();
+  (typeof avecEncart==="function" ? avecEncart : (t,x,f)=>f())("Récolte", { objets:res.ajoutes || {} }, ()=>{ journal(`Récolte : +${pr} ${nom}.`,"gain"); _journalDouble(res); });   // v3.69 : encart
+  apresAction(); majStruct();
 }
 
 /* v1.34h — ABANDON (plante 2 jours, animal 3 jours sans soin ; rien pendant
