@@ -444,7 +444,7 @@ function _avertirInactif(){
   if(document.querySelector("#inactif-avert")) return;
   const d = document.createElement("div");
   d.id = "inactif-avert";
-  d.style.cssText = "position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9500;"
+  d.style.cssText = "position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:10400;"   // v3.71 : devant la console (9999)
     + "background:rgba(14,22,42,.98); border:1px solid #ff9a44; border-radius:12px; padding:12px 16px;"
     + "max-width:min(420px, calc(100vw - 24px)); text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.6);";
   d.innerHTML = `<div style="margin-bottom:8px">Tu es inactif depuis 44 minutes — <b>déconnexion dans 1 minute</b>.</div>`;

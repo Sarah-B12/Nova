@@ -1440,7 +1440,8 @@ function _wireOrdre(z,d){
 function _htmlCadenas(d){
   const L=d.longueur||4, syms=d.symboles||["●","■","▲","◆","★","⬢"], maxE=d.essais||8;
   const opts=syms.map(s=>`<option value="${s}">${s}</option>`).join("");
-  const slots=Array.from({length:L},(_,i)=>`<select class="q-cad-slot" data-i="${i}"><option value="">?</option>${opts}</select>`).join("");
+  /* v3.72 — case pas encore choisie : VIDE (« ? » se prenait pour un symbole du code, retour d'un joueur, 11/12). */
+  const slots=Array.from({length:L},(_,i)=>`<select class="q-cad-slot" data-i="${i}" aria-label="Symbole ${i+1}"><option value="">&nbsp;</option>${opts}</select>`).join("");
   return `<div class="quete-etape">${_par(d.texte)}
     <p class="quete-indice">Trouve le code de ${L} symboles. ${maxE} essais — après, le sas se bloque ${VERROU_DEFI_H} h.<br>Après chaque essai : ✔ bien placé · ~ présent dans le code, mais pas à cette place.</p>
     <div class="q-cad-slots">${slots}</div>
@@ -2464,7 +2465,7 @@ function _queteStyle(){
     .q-gly-sym{ font-size:30px; color:var(--bleu); line-height:1; } .q-gly-sym img{ width:36px; height:36px; object-fit:contain; }
     .q-gly-sel{ background:#0f1830; border:1px solid var(--line); border-radius:6px; color:var(--texte); padding:4px 6px; font-family:inherit; font-size:12px; max-width:110px; }
     .q-cad-slots,.q-seq-pads{ display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
-    .q-cad-slot{ background:#0f1830; border:1px solid var(--line); border-radius:6px; color:var(--bleu); font-size:18px; padding:4px 6px; }
+    .q-cad-slot{ background:#0f1830; border:1px solid var(--line); border-radius:6px; color:var(--bleu); font-size:18px; padding:4px 6px; min-width:3.2em; }   /* v3.72 : largeur gardée quand la case est vide */
     .q-cad-hist{ display:flex; flex-direction:column; gap:4px; margin-top:8px; }
     .q-cad-ligne{ display:flex; justify-content:space-between; gap:10px; font-size:13px; }
     .q-cad-code{ font-size:18px; letter-spacing:.15em; color:var(--bleu); }

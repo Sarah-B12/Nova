@@ -1677,7 +1677,9 @@ function confirmerJoli(titre, texte, libelleOk, danger, seul, rouge){
     if(!document.querySelector("#cj-style")){
       const st=document.createElement("style"); st.id="cj-style";
       st.textContent = `
-        #cj-fond{ position:fixed; inset:0; background:rgba(4,8,18,.72); z-index:9500;
+        /* v3.71 : 10500 (était 9500) — passe DEVANT la console dev/admin (#dev-modale, 9999) : la question « joueur en ligne,
+           prendre la main ? » restait cachée derrière tant que la console était ouverte (11/12). */
+        #cj-fond{ position:fixed; inset:0; background:rgba(4,8,18,.72); z-index:10500;
           display:flex; align-items:center; justify-content:center; padding:18px;
           animation:cj-f .16s ease-out; }
         .cj-boite{ background:var(--surface,#101a30); border:1px solid var(--edge,#24344d);

@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.71 : il attend ?v=473 (le jeu est en ?v=474) ; le reste vaut toujours.
 // Banc v3.70 (l'encart de résultat part seul au bout de 10 s ; il s'arrête sous la souris) — lancé par l'assistant.
 // Usage : NODE_PATH=…/jsdom node outils/o_v370.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");
