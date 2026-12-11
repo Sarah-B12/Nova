@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.73 : il attend ?v=475 (le jeu est en ?v=476) ; le reste vaut toujours.
 // Banc v3.72 (cadenas des quêtes : une case pas encore choisie est VIDE, plus « ? ») — lancé par l'assistant.
 // Usage : node outils/o_v372.js <racine du jeu>
 const fs = require("fs"), path = require("path"), vm = require("vm");

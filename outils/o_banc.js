@@ -187,6 +187,7 @@ const DELAIS = {
   profil: { profil: 50, sac: 50, jauges: 50 },    // v1.36p : page profil (o_profil.js)
   journalcat: { profil: 50, sac: 50, jauges: 50 },
   fichebete: { profil: 50, sac: 50, jauges: 50 }, // v1.36v : bête sur la fiche (o_fichebete.js)
+  marchestable: { profil: 50, sac: 50, jauges: 50 }, // v3.75 : les lignes du marché ne bougent plus (o_marchestable.js)
   cfsaisie: { profil: 50, sac: 50, jauges: 50 },  // v1.36z : saisie des Confidences (o_cfsaisie.js)
   avertcombat: { profil: 50, sac: 50, jauges: 50 },// v1.36aa : avertissement combat (o_avertcombat.js)
   famille: { profil: 50, sac: 50, jauges: 50 },

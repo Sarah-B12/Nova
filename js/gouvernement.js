@@ -1781,10 +1781,12 @@ async function _rendreNouveaux(z){
   const depuis = iso => { const j = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
                           return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : `il y a ${j} jours`; };
   z.innerHTML = `<h4 class="gsec">Nouveaux arrivants (moins de 5 jours)</h4>`
-    + (L.length ? `<div class="reg-nouveaux">${L.map(p => `<div class="reg-nouveau"><a href="#" data-profil="${echapper(p.nom)}">${echapper(p.nom)}</a>
+    + (L.length ? `<div class="reg-nouveaux">${L.map(p => `<div class="reg-nouveau"><button class="comm-nom" data-profil="${echapper(p.nom)}">${echapper(p.nom)}</button>
          <span class="itip-gris">niveau ${p.niveau || 1} · arrivé·e ${depuis(p.arrive_le)}</span></div>`).join("")}</div>
          <p class="itip-gris">Un mot d'accueil, une Transmission, un coup de main : c'est le moment.</p>`
       : `<p class="vide">Aucun nouvel arrivant ces 5 derniers jours.</p>`);
+  /* v3.73 — le nom était un lien <a href="#"> SANS classe : le navigateur le peignait en bleu vif souligné (« ce bleu ne va pas
+     du tout avec le site », 11/12). Désormais un bouton « comm-nom », comme tous les autres noms de joueurs du jeu. */
   z.querySelectorAll("[data-profil]").forEach(a => a.addEventListener("click", ev => {
     ev.preventDefault(); if(typeof voirProfilJoueur === "function") voirProfilJoueur(a.dataset.profil); }));
 }

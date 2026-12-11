@@ -373,6 +373,7 @@
 .marche-ligne, .vente-ligne { flex-wrap:wrap; }
 .marche-nom, .vente-ligne .picker-nom { min-width:0; }
 .marche-ligne .mini, .vente-ligne .mini { white-space:nowrap; }
+.marche-ligne.marche-epuise { opacity:.45; }   /* v3.75 : épuisé pendant la visite, la ligne garde sa place */
 @media (max-width:600px){
   .marche-ligne { gap:8px 10px; padding:9px 10px; }
   .marche-nom, .vente-ligne .picker-nom { flex:1 1 calc(100% - 70px); }   /* nom seul à côté de l'icône, le reste passe dessous */

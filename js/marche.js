@@ -137,7 +137,15 @@ async function _htmlSurveillanceMarche(faction){
   const [nom, txt] = SURVEILLANCE_NIVEAUX[Math.max(0, Math.min(3, d.niveau || 0))];
   return `<p class="marche-surv"><b>${nom}</b> — <span class="itip-gris">${txt}</span></p>`;
 }
-async function renderMarche(){
+/* v3.75 — LES LIGNES NE BOUGENT PLUS SOUS LE DOIGT (retour de l'autrice, 12/12 : « parfois l'objet change de place avec un autre
+   et quand on clique sur Acheter, c'est un autre qu'on achète »). Les lignes suivaient le prix le plus bas de chaque objet :
+   acheter la dernière unité du lot le moins cher (ou l'achat d'un autre joueur, ou un nouveau dépôt) faisait monter ou descendre
+   la ligne, et le marché se redessine à chaque action. Désormais :
+   · ordre ALPHABÉTIQUE à l'ouverture (et à chaque changement d'onglet) ;
+   · pendant la visite, l'ordre est GARDÉ : un objet qui arrive se met en bas, un objet épuisé reste à sa place,
+     grisé, « Plus en vente » (il disparaît à la prochaine ouverture). */
+let _marcheVue = { cle:"", ordre:[] };
+async function renderMarche(opts){
   if(typeof cacherItemTip==="function") cacherItemTip();
   const z = document.querySelector("#marche-vue"); if(!z) return;
   const _rendreScroll = _marcheGardeScroll();
@@ -164,7 +172,6 @@ async function renderMarche(){
   // purge horaire ; d'ici là, elles ne doivent ni s'afficher ni se vendre.
   const achat = _offresCache.filter(o=>o.vendeur_id!==_marcheMonId && categorieMarche(o.item_id)===marcheTab && !_offreMorte(o));
   html += `<div class="marche-liste">`;
-  if(!achat.length) html += `<p class="vide">Aucun objet en vente dans cette catégorie.</p>`;
   /* ⚠ UNE SEULE LIGNE PAR OBJET, tous vendeurs et tous prix confondus. Le
      marché affichait autant de lignes qu'il y avait de lots, ce qui donnait
      plusieurs « Couteau de survie » d'affilée et rendait la comparaison
@@ -175,12 +182,21 @@ async function renderMarche(){
      ⚠ On ne fusionne pas les lots eux-mêmes : acheter_offre() prend
      l'identifiant d'UN lot et l'achète en entier. Le bouton dit donc combien
      d'unités il rapporte. */
-  const _grp = {}; const _ordre = [];
-  for(const o of achat){
-    if(!_grp[o.item_id]){ _grp[o.item_id] = []; _ordre.push(o.item_id); }
-    _grp[o.item_id].push(o);
-  }
-  for(const iid of _ordre){
+  const _grp = {};
+  for(const o of achat){ (_grp[o.item_id] = _grp[o.item_id] || []).push(o); }
+  // v3.75 : l'ordre des lignes (voir _marcheVue).
+  const _cleVue = faction + "|" + marcheTab;
+  if((opts && opts.ouvrir) || _marcheVue.cle !== _cleVue) _marcheVue = { cle:_cleVue, ordre:[] };
+  const _parNom = (a,b) => String((item(a)||{}).nom||a).localeCompare(String((item(b)||{}).nom||b), "fr", { sensitivity:"base", numeric:true });
+  const _nouveaux = Object.keys(_grp).filter(iid => !_marcheVue.ordre.includes(iid)).sort(_parNom);
+  _marcheVue.ordre = _marcheVue.ordre.concat(_nouveaux);
+  for(const iid of _marcheVue.ordre){
+    if(!_grp[iid]){   // épuisé pendant la visite : la ligne reste, grisée, pour que les autres ne remontent pas
+      html += `<div class="marche-ligne marche-epuise" data-item="${iid}"><span class="marche-ic">${iconeItem(iid)}</span>`
+        + `<span class="marche-nom">${item(iid) ? item(iid).nom : iid}<span class="qte">Plus en vente</span></span>`
+        + `<span class="marche-prix">—</span><button class="mini" disabled>Épuisé</button></div>`;
+      continue;
+    }
     const lots = _grp[iid].sort((a,b) =>
       (a.prix - b.prix) || (new Date(a.cree_le) - new Date(b.cree_le)));
     const o = lots[0];                                   // la moins chère, la plus ancienne à égalité
@@ -205,6 +221,7 @@ async function renderMarche(){
       + `<span class="marche-prix ${cls}">${o.prix} ₡</span>`
       + `<button class="mini" data-acheter="${o.id}" title="Vendu par ${echapper(o.vendeurNom||"?")} — ${o.prix} ₡ l'unité${o.quantite>1?` (${o.quantite} dispo)`:""}">Acheter 1</button>${(_estArchitecte && _utileALaDefense(iid))?`<button class="mini" data-acheterfac="${o.id}" title="Payé par la caisse, va dans la réserve de faction">Pour la faction</button>`:""}</div>`;
   }
+  if(!_marcheVue.ordre.length) html += `<p class="vide">Aucun objet en vente dans cette catégorie.</p>`;
   html += `</div>`;
   z.innerHTML = html;
   if(typeof brancherTips==="function") brancherTips(z);

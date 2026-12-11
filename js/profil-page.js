@@ -10,6 +10,7 @@
   st.textContent = `
     .comm-nom{ background:none!important; border:none!important; color:var(--bleu,#5aa8e6); cursor:pointer; font:inherit; text-decoration:underline; padding:0; font-weight:700; }
     .comm-nom:hover{ filter:brightness(1.2); }
+    .pp-ami{ white-space:nowrap; }   /* v3.74 : un nom et son « · » ne se séparent pas */
     .mur-x{ background:none!important; border:none!important; color:#ff5257; cursor:pointer; font-size:15px; float:right; padding:0 4px; line-height:1.2; }
     .mur-ecrire{ margin-top:16px; }
     .mur-outils{ display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
@@ -88,7 +89,7 @@ function _ppStyle(){
   `;
   document.head.appendChild(st);
 }
-const MUR_EMOS = ["🙂","😀","😂","😍","😘","😎","😢","😠","😅","❤️","🔥","🎉","😏"];
+const MUR_EMOS = ["😀","😂","😍","😎","😢","😠","😅","🙂","❤️","🔥","🎉","😏"];
 
 /* Palette dépliable, pour les champs SANS mise en forme (messages privés).
    ⚠ Ne pas y remettre les boutons B/I/U : les MP sont rendus bruts
@@ -333,9 +334,13 @@ async function _ppChargerAmis(profilId){
   const z=document.querySelector("#pp-amis"); if(!z) return;
   try{
     const { data:la } = await sb.rpc("amis_de",{cible:profilId});
-    const noms=(la||[]).map(x=>x.nom);
+    /* v3.74 — par ORDRE ALPHABÉTIQUE (« la liste d'amis est un peu en bordel », 11/12), comme la liste d'amis de la
+       messagerie (comm.js, parNom) : sans tenir compte des majuscules ni des accents. Chaque nom garde son « · » sur sa ligne
+       (avant, un « · » pouvait commencer une ligne) ; les noms sont échappés. */
+    const noms=(la||[]).map(x=>String(x.nom||"")).filter(Boolean)
+      .sort((a,b)=>a.localeCompare(b, "fr", { sensitivity:"base", numeric:true }));
     if(!noms.length){ z.innerHTML=`<p class="vide">Aucun ami.</p>`; return; }
-    z.innerHTML = noms.map(n=>`<button class="comm-nom" data-profil="${n}">${n}</button>`).join(" · ");
+    z.innerHTML = noms.map((n,i)=>`<span class="pp-ami"><button class="comm-nom" data-profil="${echapper(n)}">${echapper(n)}</button>${i<noms.length-1?" ·":""}</span>`).join(" ");
     z.querySelectorAll("[data-profil]").forEach(b=>b.addEventListener("click",()=>ouvrirPageProfil(b.dataset.profil)));
   }catch(e){ z.innerHTML=`<p class="vide">—</p>`; }
 }
