@@ -25,7 +25,7 @@
   const CFG = {
     taux: PATROUILLE_TAUX, taux_discret: PATROUILLE_TAUX_DISCRET, plafond: 0.6, lentille: FLEAU_LENTILLE,
     debris: { freq: DEBRIS_PATR_FREQ, durete: DEBRIS_PATR_DURETE, xp: DEBRIS_PATR_XP },
-    xp: { combat: XP_PATROUILLE, hack: XP_PATROUILLE_HACK, defaite: 3 },
+    xp: { combat: XP_PATROUILLE, hack: XP_PATROUILLE_HACK, defaite: 3, faufile: XP_PATROUILLE_FAUFILE },   // v3.76 : + faufile
     registre: reg,
     faufiler: { base: 0.30, agi: 300, om1: 0.15, max: 0.90 },
     hack: { base: HACK_BASE, intrusion: HACK_INTRUSION, int: 500, max: HACK_PLAFOND, min: 0.05, item: ITEM_HACK },

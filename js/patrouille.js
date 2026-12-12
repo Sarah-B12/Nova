@@ -36,6 +36,7 @@ const PATROUILLE_CRISTAL       = 0.02;   // chance de lâcher un Cristal de Nyx 
    fichiers, pour ne pas créer un barème en double de plus. */
 const XP_PATROUILLE      = 10;   // vaincue au combat (actions.js)
 const XP_PATROUILLE_HACK = 8;    // piratée sans dégâts (ici)
+const XP_PATROUILLE_FAUFILE = 5; // v3.76 (v345, K381) : se faufiler rapporte de l'XP (× Registre) ; avant : rien
 const ITEM_HACK = "fab_ordinateur_de_hacking";
 /* v2.61 (K202, K203) — LA chance de pirater une patrouille ET de brouiller une
    sonde : une seule formule, ici. Avant : 45 % + Intrusion 25, plafond 90 %
@@ -245,7 +246,7 @@ function ouvrirPatrouille(){
     <p class="patr-desc">Une patrouille de sentinelles du Protocole te barre la route. Que fais-tu ?</p>
     <div class="patr-choix">
       <button class="patr-opt" data-p="combattre"><b>Combattre</b><span class="patr-sous">Force + équipement · butin possible</span></button>
-      <button class="patr-opt" data-p="faufiler"><b>Se faufiler</b><span class="patr-sous">Agilité + Discrétion · échec = embuscade</span></button>
+      <button class="patr-opt" data-p="faufiler"><b>Se faufiler</b><span class="patr-sous">Agilité + Discrétion · +${XP_PATROUILLE_FAUFILE} XP · échec = embuscade</span></button>
       <button class="patr-opt" data-p="hacker" ${aHack?"":"disabled"}><b>Hacker la patrouille</b><span class="patr-sous">${aHack?"Ordinateur de hacking · passer sans dégât, sans butin · échec = embuscade":"Équipe un Ordinateur de hacking"}</span></button>
       <button class="patr-opt" data-p="diversion" ${aObjet?"":"disabled"}><b>Créer une diversion</b><span class="patr-sous">${aObjet?"Sacrifie un objet du sac · fuite assurée":"Aucun objet à sacrifier"}</span></button>
     </div>
@@ -303,7 +304,7 @@ async function _patrouilleAgir(choix, item){
       etat.patrJour = { jour: j, n: d.n|0 };
       if((d.n|0) === PATR_BUTIN_JOUR && d.issue === "victoire") journal("Les patrouilles commencent à se méfier de toi : celles qui suivront aujourd'hui n'auront plus rien sur elles, et elles seront de plus en plus dures.", "alerte");
     }
-    if(d.issue === "faufile") journal("Tu te faufiles hors de portée de la patrouille. Rien perdu.","gain");
+    if(d.issue === "faufile") journal(`Tu te faufiles hors de portée de la patrouille. Rien perdu${d.xp ? `, +${d.xp} XP` : ""}.`,"gain");   // v3.76 (K381) : + XP
     else if(d.issue === "diversion") journal(`Diversion : tu abandonnes 1 ${item(d.item) ? item(d.item).nom : d.item}. La patrouille se détourne, tu files.`,"gain");
     else if(d.issue === "pirate") journal(`Patrouille piratée : ses capteurs te perdent et elle passe son chemin. Aucun dégât. +${d.xp|0} XP.`, "gain");   // v3.42 : sans « rien à prendre »
     else {

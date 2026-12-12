@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.76 : il attend ?v=478 (le jeu est en ?v=479) ; le reste vaut toujours.
 // Banc v3.75 (le marché : les lignes ne bougent plus sous le doigt) — lancé par l'assistant.
 // Usage : NODE_PATH=…/jsdom node outils/o_v375.js <racine du jeu>   (lance aussi le scénario jsdom « marchestable »)
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
