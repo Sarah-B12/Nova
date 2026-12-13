@@ -556,7 +556,7 @@ async function _chargerAnnonces(){
   const ids=[...new Set(rows.map(a=>a.auteur_id))];
   const info={};
   if(ids.length){ const { data:pubs } = await sb.from("profils_publics").select("id,nom,faction").in("id",ids); for(const p of (pubs||[])) info[p.id]={ nom:p.nom, faction:p.faction }; }
-  const toutes = rows.map(a=>({ id:a.id, objet:a.objet, texte:a.texte, tag:a.tag||"divers", auteur:(info[a.auteur_id]&&info[a.auteur_id].nom)||"(inconnu)", faction:(info[a.auteur_id]&&info[a.auteur_id].faction)||null, moi:a.auteur_id===_monId }));
+  const toutes = rows.map(a=>({ id:a.id, objet:a.objet, texte:a.texte, tag:a.tag||"divers", auteur:(info[a.auteur_id]&&info[a.auteur_id].nom)||"(inconnu)", faction:(info[a.auteur_id]&&info[a.auteur_id].faction)||null, moi:a.auteur_id===_monId, cree_le:a.cree_le }));   // v3.77 : + la date de publication (suggestion d'un joueur, 13/12)
   const miennes = toutes.filter(a=>a.moi).length;
   return { toutes, miennes };
 }
@@ -698,7 +698,7 @@ function _carteAnnonce(a){
   return `<div class="annonce-carte${a.moi?" moi":""}">
     <div class="annonce-obj"><span class="j-cat j-social">${_annTagNom(a.tag)}</span> ${(a.objet||"(sans objet)").replace(/</g,"&lt;")}</div>
     <div class="annonce-txt">${(a.texte||"").replace(/</g,"&lt;")}</div>
-    <div class="annonce-sign">— <button class="comm-nom" data-profil="${echapper(a.auteur||"")}">${echapper(a.auteur||"?")}</button>${fac?` · ${fac}`:""}${a.moi?` <button class="annonce-suppr" data-suppr="${a.id}">supprimer</button>`:""}${(!a.moi && typeof estAdmin==="function" && estAdmin())?` <button class="annonce-suppr" data-admann="${a.id}" style="color:#ff5257">✕ modérer</button>`:""}</div>
+    <div class="annonce-sign">— <button class="comm-nom" data-profil="${echapper(a.auteur||"")}">${echapper(a.auteur||"?")}</button>${fac?` · ${fac}`:""}${a.cree_le?` · <span class="annonce-date">le ${_dateHeure(a.cree_le)}</span>`:""}${a.moi?` <button class="annonce-suppr" data-suppr="${a.id}">supprimer</button>`:""}${(!a.moi && typeof estAdmin==="function" && estAdmin())?` <button class="annonce-suppr" data-admann="${a.id}" style="color:#ff5257">✕ modérer</button>`:""}</div>
   </div>`;
 }
 function brancherAnnonces(z){

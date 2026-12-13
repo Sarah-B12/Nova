@@ -118,7 +118,7 @@ function _majFicheRegistre(){
     + `Le Protocole tient un registre de ceux qu'il cherche. Chaque action contre lui t'y fait monter ; le calme t'en fait redescendre, un peu chaque jour (pas pendant une pause ni au Couloir).<br>`
     + `Plus tu es haut, plus ses patrouilles te trouvent et résistent — mais plus elles rapportent.<br><br>`
     + `<b>Ton palier : ${R.nom}</b><br>${_registreEffetsTexte(R)}<br><br>`
-    + `<b>Ce qui compte</b><br>Patrouille battue ou piratée (<b>5 par jour au plus</b>), expédition victorieuse contre le Protocole, hack de l'Ombre, sonde détruite (<b>10 par jour au plus</b>). Au-delà, tu gagnes toujours ton butin, mais le Registre ne compte plus.<br><br>`
+    + `<b>Ce qui compte</b><br>Patrouille battue ou piratée (<b>5 par jour au plus</b>), expédition victorieuse contre le Protocole, hack de l'Ombre, sonde détruite (<b>10 par jour au plus</b>). Au-delà, le Registre ne compte plus.<br>Et après 5 patrouilles battues ou piratées dans la journée, les suivantes se méfient : <b>plus de butin</b> (ni crédits ni objets), et elles sont de plus en plus dures ; l'XP, elle, reste.<br><br>`   /* v3.78 : « tu gagnes toujours ton butin » était faux pour les patrouilles (méfiance, PATR_BUTIN_JOUR) — signalé par un joueur, 13/12 */
     + `Paliers : Inconnu du registre → Signalé → Recherché → Prioritaire.</span></span>`;
 }
 async function chargerRegistre(){

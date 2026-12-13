@@ -1008,7 +1008,10 @@ async function _gainChoixQ(quete, idx){
     }
     const g = data.gains || {};
     if(data.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(data.etat);
-    if(typeof data.credits === "number") etat.credits = data.credits;
+    /* v3.79 : appliquerSoldeServeur, pas « etat.credits = … » : sinon le prochain envoi (pousserCredits, chaque minute) renvoyait au
+         serveur l'écart comme un nouveau gain ou une nouvelle dépense (crediter : gain refusé et journalisé « crediter_refuse »,
+         dépense débitée UNE SECONDE FOIS). */
+    if(typeof data.credits === "number") appliquerSoldeServeur(data.credits);
     if(typeof data.xp === "number" && typeof adopterXpTotal === "function") adopterXpTotal(data.xp);
     if(g.comp) _compChoixAppliquer(quete, g.comp);   // v3.58 : + la marque « appliquée » (voir _compRattraper)
     journal(`Ce choix te rapporte aussi : ${_texteGainChoix(g)}.`, "gain", "quete");
@@ -1040,7 +1043,10 @@ async function choixRetro(){
   const payes = data.payes || [];
   if(payes.length){
     if(data.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(data.etat);
-    if(typeof data.credits === "number") etat.credits = data.credits;
+    /* v3.79 : appliquerSoldeServeur, pas « etat.credits = … » : sinon le prochain envoi (pousserCredits, chaque minute) renvoyait au
+         serveur l'écart comme un nouveau gain ou une nouvelle dépense (crediter : gain refusé et journalisé « crediter_refuse »,
+         dépense débitée UNE SECONDE FOIS). */
+    if(typeof data.credits === "number") appliquerSoldeServeur(data.credits);
     if(typeof data.xp === "number" && typeof adopterXpTotal === "function") adopterXpTotal(data.xp);
     for(const p of payes){
       const g = p.gains || {};

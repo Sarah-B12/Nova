@@ -917,7 +917,10 @@ async function acheterReserve(id, bouton){
   try{ if(typeof sauverMaintenant === "function") await sauverMaintenant(); ({ data } = await sb.rpc("reserves_acheter", { p_item:id })); }
   catch(e){ if(typeof _catchLog === "function") _catchLog(e, "bar.js#reserves-achat"); }
   if(!data || !data.ok){ journal((data && RESERVES_ERREURS[data.err]) || "Les réserves ne répondent pas. Réessaie dans un instant.", "alerte"); majReserves(); return; }
-  if(typeof data.credits === "number") etat.credits = data.credits;
+  /* v3.79 : appliquerSoldeServeur, pas « etat.credits = … » : sinon le prochain envoi (pousserCredits, chaque minute) renvoyait au
+     serveur l'écart comme un nouveau gain ou une nouvelle dépense (crediter : gain refusé et journalisé « crediter_refuse »,
+     dépense débitée UNE SECONDE FOIS). */
+  if(typeof data.credits === "number") appliquerSoldeServeur(data.credits);
   if(data.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(data.etat);
   const it = item(id);
   journal(`L'automate te tend : ${it ? it.nom : id} (−${VIVRES_STATION[id].prix.toLocaleString("fr-FR")} ₡). ${_imputeA("habilitation")}`, "eco");   // v1.99

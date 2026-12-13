@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.77 : il attend ?v=479 (le jeu est en ?v=480) ; le reste vaut toujours.
 // Banc v3.76 (v345 : l'expéditeur apprend que son envoi est récupéré ; se faufiler rapporte de l'XP) — lancé par l'assistant.
 // Usage : node outils/o_v376.js <racine du jeu> [v345_poste_patrouille.sql]
 const fs = require("fs"), path = require("path"), vm = require("vm");
