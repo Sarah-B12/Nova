@@ -250,9 +250,15 @@ async function _tqPister(cible, nom, apres){
               prison:"Tu es en prison.", mort:"Tu es mort.", pause:"Tu es en pause : pas de traque tant qu'elle dure." }[d && d.err] || "Le serveur n'a pas répondu — rien n'a été dépensé.","alerte","vol");
     if(apres) apres(); return;
   }
+  if(typeof noterEngagement==="function") noterEngagement("traque");   // v3.81 : 15 s au moins
   if(typeof d.energie==="number"){ etat.energie = d.energie; etat.energieMaj = Date.now(); }
   if(typeof afficher==="function") afficher();
   const fin = async (gagne)=>{
+    if(gagne && typeof patienterMin==="function"){
+      const reste = 15400 - (Date.now() - ((typeof _engagements!=="undefined" && _engagements.traque) || Date.now()));
+      if(reste > 1500) journal("Tu recoupes les indices…","","vol");
+      await patienterMin("traque", 15400);
+    }
     const r = await _tqRpc(()=>sb.rpc("traque_essai_fin", { p_id: d.id, p_reussi: !!gagne }), "essai_fin");
     if(r && r.ok && r.gagne && r.piste)
       journal(`Trace trouvée : ${nom} était à ${_tqSecteurNom(r.piste.secteur)}, au point ${r.piste.x} · ${r.piste.y}. Rends-toi exactement là, puis Traquer depuis la carte.`,"gain","vol");

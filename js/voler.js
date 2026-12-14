@@ -218,6 +218,7 @@ async function _volPreparer(mode, geste){
     } else journal((_VOL_REFUS[d.err]||(()=>`Action refusée par le serveur (${d.err||"réponse vide"}).`))(),"alerte","vol");
     if(typeof afficher==="function") afficher(); majVoler(); return null;
   }
+  if(typeof noterEngagement==="function") noterEngagement("vol");   // v3.81 : 4 s au moins
   _volAppliquer(d);
   if(typeof sauverSurServeur==="function"){ try{ sauverSurServeur(); }catch(e){ if(typeof _catchLog==="function") _catchLog(e,"voler.js#sauver"); } }
   return d;
@@ -226,6 +227,7 @@ async function _volConclure(mode, prep, reussi, geste){
   const maison = mode === "vol" && geste === "maison";   // v3.24 : le cambriolage
   const soute  = mode === "vol" && geste === "soute";    // v3.28 : la soute
   const score = mode==="vol" ? agiliteEffective() : intelligenceEffective();
+  if(reussi && typeof patienterMin==="function") await patienterMin("vol", 4400);   // v3.81
   const d = await _volRpc(()=>sb.rpc("vol_conclure", { p_id:prep.id, p_reussi:!!reussi, p_score:Math.round(score) }), "conclure");
   const nom = (d && d.cible) || prep.cible || "ta cible";
   if(!d || !d.ok){ journal("Le serveur n'a pas enregistré l'issue — elle comptera comme un échec.","alerte","vol"); apresAction(); majVoler(); return; }

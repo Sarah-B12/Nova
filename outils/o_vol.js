@@ -1,5 +1,6 @@
 // v1.22 — vrai vol : deux appels serveur, rien n'est tiré ici (node o_banc.js .. vol)
 (async function(){
+  if(typeof patienterMin === "function") patienterMin = async () => 0;   // v3.81 : ce scénario teste les textes, pas le temps minimum
   const r = {}; const dort = ms => new Promise(x => setTimeout(x, ms));
   const appels = []; let rep = {};
   const orig = sb.rpc.bind(sb);

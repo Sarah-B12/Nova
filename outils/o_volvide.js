@@ -1,6 +1,7 @@
 // v2.86 — un vol ou un hack RÉUSSI mais sans butin s'écrit en couleur normale, et dit « réussi » (testeuse Vortex, 11/11).
 //   node outils/o_banc.js . volvide
 (async function(){
+  if(typeof patienterMin === "function") patienterMin = async () => 0;   // v3.81 : ce scénario teste les textes, pas le temps minimum
   const r = {}; const dort = ms => new Promise(x => setTimeout(x, ms));
   const orig = sb.rpc.bind(sb); let rep = {};
   sb.rpc = (n, a) => rep[n] ? Promise.resolve({ data: rep[n](a), error: null }) : orig(n, a);

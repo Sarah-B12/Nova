@@ -23,6 +23,7 @@ document.querySelectorAll(".onglet").forEach(o => o.addEventListener("click", ()
   if(o.dataset.onglet==="parametres" && typeof majParametres==="function") majParametres();
   if(o.dataset.onglet==="comm" && typeof changerComm==="function") changerComm(typeof commVue!=="undefined"?commVue:"amis");
   if(o.dataset.onglet==="couple" && typeof majCouple==="function") majCouple();   // v1.36
+  if(o.dataset.onglet==="profil" && typeof majMur==="function") majMur();   // v3.80 : le mur se relit à chaque ouverture de l'onglet (avant : seulement après une action)
 }));
 
 /* ---------- Câblage ---------- */

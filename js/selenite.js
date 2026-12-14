@@ -142,11 +142,13 @@ async function seleniteDegager(z){
     journal((d && SELENITE_REFUS[d.err]) || "Le serveur n'a pas répondu — réessaie.", "alerte");
     if(b) b.disabled = false; majSelenite(z); return;
   }
+  if(typeof noterEngagement === "function") noterEngagement("selenite");   // v3.81 : 3 s au moins
   if(typeof d.energie === "number"){ etat.energie = d.energie; etat.energieMaj = Date.now(); }
   const zone = z.querySelector("#sel-jeu"); if(!zone) return;
   if(typeof goupillesMoteur !== "function"){ journal("Rien ne se passe.", "alerte"); return; }
   const conclure = async (reussi) => {
     try{
+      if(reussi && typeof patienterMin === "function") await patienterMin("selenite", 3400);   // v3.81
       const rep = await sb.rpc("selenite_conclure", { p_reussi: reussi });
       if(rep && rep.error) throw new Error(rep.error.message);
       return rep && rep.data;

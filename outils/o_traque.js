@@ -1,5 +1,6 @@
 // v1.24 — la chasse : Wanted, mini-jeu, outils de carte, Traquer (node o_banc.js .. traque)
 (async function(){
+  if(typeof patienterMin === "function") patienterMin = async () => 0;   // v3.81 : ce scénario teste les issues, pas le temps minimum
   const r = {}; const dort = ms => new Promise(x => setTimeout(x, ms));
   const appels = []; let rep = {};
   const orig = sb.rpc.bind(sb);

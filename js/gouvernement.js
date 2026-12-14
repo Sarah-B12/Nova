@@ -1096,6 +1096,10 @@ function _tonServeur(texte, cat){
   return "gain";
 }
 async function _evenementsAppliquerFond(evs){
+    /* v3.80 — « X a écrit sur ton mur » : le mur se recharge tout de suite (s'il est affiché ; sinon à l'ouverture de l'onglet).
+       Avant, il fallait recharger la page (retour d'un joueur, 13/12). Lu sur le texte BRUT, avant rendreLibelles. */
+    const _murNeuf = Array.isArray(evs) && evs.some(e => e && / a écrit sur ton mur/.test(String(e.texte || "")));
+    if(_murNeuf && typeof majMur === "function") setTimeout(majMur, 0);
     if(Array.isArray(evs) && evs.length){
       /* v0.63 — tout arrivait en rouge « alerte », y compris « colis reçu » ou
          « ta vente est partie ». Le ton suit la catégorie déposée par le serveur. */

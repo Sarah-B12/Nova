@@ -270,7 +270,7 @@ function _bulle(t, type){
 /* v3.69 — au plus BULLE_MAX bulles ordinaires ET au plus ENCART_MAX encarts : un encart n'est jamais poussé dehors
    par des bulles ordinaires (avant, après une patrouille, trois lignes poussaient la plus importante dehors). */
 const ENCART_MAX = 2;
-const ENCART_MS = 5000;   // v3.70 : l'encart part seul au bout de 10 s (v3.69 : il restait jusqu'au clic — « on est obligé de les fermer à la main »)
+const ENCART_MS = 10000;   // v3.70 : l'encart part seul au bout de 10 s (v3.69 : il restait jusqu'au clic — « on est obligé de les fermer à la main »)
 function _bulleLimiter(z){
   const ord = [...z.children].filter(x => !x.classList.contains("encart") && !x.classList.contains("part"));
   while(ord.length > BULLE_MAX) _bulleFermer(ord.shift(), true);
@@ -289,6 +289,23 @@ function _bulleLimiter(z){
    type : rouge si une des lignes est une alerte).
    =========================================================== */
 let _encartCapture = null;
+
+/* ===========================================================
+   v3.81 — LE TEMPS MINIMUM DES PARTIES (anti-triche du serveur). Plusieurs mini-jeux s'ouvrent au serveur, qui
+   n'accepte ensuite une victoire qu'après un temps minimum (sonde 2 s, piratage/espionnage/Sélénite/missions 3 s,
+   vol 4 s, traque 15 s). Gagner PLUS VITE (un premier tir au but sur la sonde, une grille vite résolue) faisait
+   compter la victoire pour rien : « La sonde se disloque. Le duel n'a pas été enregistré : ni crédit ni XP. »
+   (retour de l'autrice, 14/12). Désormais le jeu note l'heure d'ouverture et, si besoin, ATTEND le reste du
+   temps avant d'annoncer une victoire au serveur.
+   =========================================================== */
+const _engagements = {};
+function noterEngagement(cle){ _engagements[cle] = Date.now(); }
+async function patienterMin(cle, ms){
+  const t = _engagements[cle]; if(!t) return 0;
+  const reste = ms - (Date.now() - t);
+  if(reste > 0) await new Promise(r => setTimeout(r, reste));
+  return Math.max(0, reste);
+}
 function _bulleOuEncart(t, type){
   if(_encartCapture){ _encartCapture.push({ t, type }); return; }
   _bulle(t, type);

@@ -204,6 +204,7 @@ async function sondeCombat(){
     else journal("Le serveur n'a pas répondu — réessaie.","alerte");
     ouvrirSonde(); return;
   }
+  if(typeof noterEngagement === "function") noterEngagement("sonde");   // v3.81 : le serveur veut 2 s au moins
   if(typeof r.energie === "number"){ etat.energie = r.energie; etat.energieMaj = Date.now(); }
   if(r.jauges){ etat.jauges = etat.jauges || {}; Object.assign(etat.jauges, r.jauges); }
   lancerTirSonde(_sondeGagne, _sondePerdu, { durci: (typeof enCeres === "function") && enCeres() });   // v1.96 : K65 à Cérès
@@ -212,6 +213,7 @@ async function sondeCombat(){
    « Vols/hacks » où le mot « sonde » les rangeait (retour de l'autrice, 15/11). */
 async function _sondeGagne(){
   let d = null;
+  if(typeof patienterMin === "function") await patienterMin("sonde", 2400);   // v3.81 : un tir au but trop rapide n'était pas compté
   try{
     const r = await rpcAvecSolde("sonde_victoire", {});   // applique le solde renvoyé
     if(r && r.error) throw new Error(r.error.message);
@@ -221,7 +223,8 @@ async function _sondeGagne(){
      avant : gagnerXp(10) ici, même quand le serveur refusait. */
   if(d && typeof d.xp_total === "number" && typeof adopterXpTotal === "function") adopterXpTotal(d.xp_total);
   if(d && d.err === "pas_de_duel"){   // v2.89 (v291) : duel non engagé au serveur (ou trop vieux)
-    journal("La sonde se disloque. Le duel n'a pas été enregistré : ni crédit ni XP.","alerte","combat");
+    // v3.81 : la victoire trop rapide attend désormais ; reste le duel resté ouvert plus de 10 minutes (ou réglé ailleurs).
+    journal("La sonde se disloque, mais le duel n'a pas été enregistré (resté ouvert plus de 10 minutes ?) : ni crédit ni XP.","alerte","combat");
   } else if(d && (d.err === "pause" || d.err === "mort")){   // v3.48 (v337)
     journal("La sonde se disloque. Ton personnage n'est plus en état d'en profiter : ni crédit ni XP.","alerte","combat");
   } else if(!d || !d.ok){

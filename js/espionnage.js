@@ -125,8 +125,10 @@ async function majBureauOmbre(el, fac){
       let eng = null; try{ ({ data:eng } = await sb.rpc("jeu_engager",{ p_jeu:"espion", p_detail: cible + ":" + info })); }
       catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#engager"); }
       if(!eng || !eng.ok){ journal(eng && eng.err==="pas_ombre" ? "Seule l'Ombre de ta faction peut espionner." : ((typeof _gouvRefus==="function" && _gouvRefus(eng)) || "Espionnage impossible pour l'instant."),"alerte"); return; }
+      if(typeof noterEngagement==="function") noterEngagement("espion");   // v3.81 : 3 s au moins
       const jeu=Math.random()<0.5?_espF1:_espF2;
       const reussi=await jeu(_det + (_contre?3:0));
+      if(reussi && typeof patienterMin==="function") await patienterMin("espion", 3400);
       const { data:res, error } = await sb.rpc("espionner",{ p_cible:cible, p_info:info, p_reussi:reussi });
       if(error || !res || !res.ok){ if(res&&res.err==="limite") journal("Limite atteinte.","alerte"); else journal((typeof _gouvRefus==="function" && _gouvRefus(res)) || "Espionnage impossible.","alerte"); return; }
       if(res.reussi){ if(typeof gagnerXp==="function") gagnerXp(5);
@@ -153,7 +155,9 @@ async function hackerProtocoleDepuisCarte(){
   let eng = null; try{ ({ data:eng } = await sb.rpc("jeu_engager",{ p_jeu:"hack", p_detail:"" })); }
   catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#engager-hack"); }
   if(!eng || !eng.ok){ journal(eng && eng.err==="anneau" ? "Approche-toi du mur du Protocole pour le hacker." : ((typeof _gouvRefus==="function" && _gouvRefus(eng)) || "Hack impossible pour l'instant."),"alerte"); return; }   // v3.45 (v333)
+  if(typeof noterEngagement==="function") noterEngagement("hack");   // v3.81 : 3 s au moins
   const reussi=await _lancerHackProto();
+  if(reussi && typeof patienterMin==="function") await patienterMin("hack", 3400);
   const { data:res, error } = await sb.rpc("hacker_protocole",{ p_reussi:reussi });
   if(error || !res || !res.ok){ if(res&&res.err==="limite") journal(`Déjà ${(res.limite||1)} tentative(s) faite(s) aujourd'hui.`,"alerte");
     else if(res&&res.err==="anneau") journal("Tu t'es éloigné du mur du Protocole : le hack n'a pas abouti.","alerte");   // v3.45 (v333)

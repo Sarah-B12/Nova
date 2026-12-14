@@ -1,6 +1,7 @@
 // v1.20 — sondes : énergie débitée avant, gain décidé par le serveur (node o_banc.js .. sondes)
 // v2.89 (v291) : l'énergie part par sonde_engager (le duel engagé), plus par agir.
 (async function(){
+  if(typeof patienterMin === "function") patienterMin = async () => 0;   // v3.81 : ce scénario teste les issues, pas le temps minimum
   const r = {}; const dort = ms => new Promise(x => setTimeout(x, ms));
   const appels = []; let rep = {};
   const orig = sb.rpc.bind(sb);

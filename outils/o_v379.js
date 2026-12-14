@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.80 : il attend ?v=482 (le jeu est en ?v=483) ; le reste vaut toujours.
 // Banc v3.79 (un solde renvoyé par le serveur n'est plus renvoyé une 2e fois par pousserCredits) — lancé par l'assistant.
 // Usage : NODE_PATH=…/jsdom node outils/o_v379.js <racine du jeu>   (lance le scénario jsdom « soldeserveur »)
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

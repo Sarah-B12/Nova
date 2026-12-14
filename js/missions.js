@@ -55,6 +55,7 @@ async function _mEssaiPayer(mid){
     else journal(MISSION_ERREURS[err] || "Le serveur n'a pas répondu — réessaie.","alerte","quete");
     return false;
   }
+  if(typeof noterEngagement === "function") noterEngagement("mission");   // v3.81 : 3 s au moins (_jeu_partie)
   if(typeof d.energie === "number"){ etat.energie = d.energie; etat.energieMaj = Date.now(); }
   if(d.etat && typeof _appliquerEtatStocks === "function") _appliquerEtatStocks(d.etat);
   return true;
@@ -192,8 +193,12 @@ function missionsAffaireEnCours(){
 }
 
 /* ---------- Appels ---------- */
+/* v3.81 — les gestes qui exigent une partie ouverte depuis 3 s (serveur : _jeu_partie) attendent ce temps s'il le faut. */
+const _MISSION_PARTIE = ["balise_crevasse","balise_message","balise_noeud","casse_poste","infiltration_breche","infiltration_ranger",
+  "satellite_coeur","satellite_sas","satellite_tir"];
 async function _missionAppel(nom, args, okTexte){
   try{
+    if(_MISSION_PARTIE.includes(nom) && typeof patienterMin === "function") await patienterMin("mission", 3400);
     const { data, error } = await sb.rpc(nom, args || {});
     if(error){ journal("Échec : " + error.message, "alerte", "quete"); return null; }
     if(!data || data.ok === false){
