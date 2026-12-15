@@ -26,7 +26,7 @@
      air_respirable (serveur, déjà prêts pour 'suaire') + enZone* (data.js). */
 const SURFACES = {
   braise: {
-    nom:"La Braise", orbite:"planete_chaude", img:"images/carte_braise.png", w:2400, h:1600,
+    nom:"La Braise", orbite:"planete_chaude", planete:true,   // v3.82 (v346) : descente et remontée à 8 L (coutSautPlanete) img:"images/carte_braise.png", w:2400, h:1600,
     o2Mult:2,                                     // O₂ ×2 : pas d'air, chaleur, cendre
     vaisseau:{ x:1656, y:875, r:70 },
     lieux:[
@@ -45,7 +45,7 @@ const SURFACES = {
      (1536×1024 → monde ×1.5625). Noms provisoires tant que Q12-Q13 ne sont pas
      écrites. Tout est zone FROIDE (enZoneFroide) : l'aptitude de la Toundra joue. */
   suaire: {
-    nom:"Le Suaire", orbite:"planete_froide", img:"images/carte_suaire.png", w:2400, h:1600,
+    nom:"Le Suaire", orbite:"planete_froide", planete:true,   // v3.82 (v346) : descente et remontée à 8 L (coutSautPlanete) img:"images/carte_suaire.png", w:2400, h:1600,
     o2Mult:2,                                     // O₂ ×2 : pas d'air, froid mordant
     vaisseau:{ x:1000, y:610, r:70 },
     lieux:[
@@ -102,7 +102,17 @@ const SURFACES = {
   }
 };
 /* v1.85 — coût d'un trajet Silène ⇄ Ancolie : un saut × coutMult (0,5 depuis v1.87m). */
+/* ⚠ v3.82 (v346, K382) — retour de l'autrice (15/12) : DESCENDRE sur La Braise ou Le Suaire depuis leur orbite, et en
+   REMONTER, coûte 8 L au lieu de 18 (un saut entier : la navette légère, 40 L, arrivait presque à sec). Un saut × 8/18,
+   arrondi au-dessus, APRÈS les réductions (Voyageur…) — exactement _carburant_saut(…, 'planete') côté serveur, qui facture
+   (carte_changer). L'énergie reste celle d'un saut. */
+const PLANETE_LITRES = [8, 18];
+function coutSautPlanete(){
+  const cs = (typeof coutSaut==="function") ? coutSaut() : null; if(!cs) return null;
+  return Object.assign({}, cs, { litres:Math.ceil(cs.litres * PLANETE_LITRES[0] / PLANETE_LITRES[1]), type:"planete" });
+}
 function coutSautSurface(c){
+  if(c && c.planete) return coutSautPlanete();   // v3.82 : Braise, Suaire
   const cs = (typeof coutSaut==="function") ? coutSaut() : null; if(!cs) return null;
   const m = (c && c.coutMult) || 1;
   return Object.assign({}, cs, { litres:Math.ceil(cs.litres * m), energie:Math.ceil(cs.energie * m),
@@ -165,14 +175,14 @@ async function descendreBraise(){
   const cle = surOrbitePlanete(), c = surfaceCfg(cle);
   if(!c){ journal("Il faut être en orbite au-dessus d'une planète pour descendre.","alerte"); return; }
   if(typeof vaisseauCloue==="function" && vaisseauCloue()){ journal("Coque hors service : ton vaisseau ne se posera nulle part.","alerte"); return; }
-  const cs = coutSaut(); if(!cs){ journal("Aucun vaisseau équipé.","alerte"); return; }
+  const cs = coutSautPlanete(); if(!cs){ journal("Aucun vaisseau équipé.","alerte"); return; }   // v3.82 : 8 L
   // Comme au décollage de Silène : pas de descente sans de quoi REMONTER.
   const auto = (typeof autonomieCarburant==="function") ? autonomieCarburant() : (etat.carburant||0);
   if(auto < 2*cs.litres){
     journal(`Descente refusée : il faut de quoi remonter. Se poser et redécoller coûte ${2*cs.litres} L, tu n'as que ${Math.round(auto)} L en tout.`,"alerte","voyage");
     return;
   }
-  if(!await _payerSaut(`Descente sur ${c.nom}`, null, cle)) return;   // v3.02 : carte_changer
+  if(!await _payerSaut(`Descente sur ${c.nom}`, cs, cle)) return;   // v3.02 : carte_changer
   etat.secteur = cle;
   etat.surface = { x:c.vaisseau.x, y:c.vaisseau.y, abord:true };
   journal(c.arrivee,"gain","voyage");
@@ -208,7 +218,7 @@ async function decollerBraise(){
   }
   if(_viseeSol) _viseeSol.effacer();
   if(c.depuisSilene){ await _decollerVersSilene(c); return; }
-  if(!await _payerSaut(`Décollage — ${c.nom}`, null, "ecart")) return;   // v3.02 : carte_changer (au-dessus de la planète)
+  if(!await _payerSaut(`Décollage — ${c.nom}`, coutSautPlanete(), "ecart")) return;   // v3.82 : 8 L   // v3.02 : carte_changer (au-dessus de la planète)
   etat.secteur = "ecart";
   etat.surface = null;
   journal(c.depart,"gain","voyage");
@@ -474,8 +484,7 @@ function majCarteBraise(){
   const bb = document.querySelector("#braise-bord"), bd = document.querySelector("#braise-decoller");
   if(bb){ const ok = !abord && auVaisseauBraise(); bb.disabled = !ok; bb.style.display = abord ? "none" : ""; }
   if(bd){ bd.hidden = !!cfg.depuisSilene; bd.style.display = cfg.depuisSilene ? "none" : "";   // v1.93t : Ancolie → bouton « Partir pour Silène » du panneau
-    bd.disabled = !(abord || auVaisseauBraise());   /* v1.34f : depuis l'aire aussi */ const cs = (typeof coutSaut==="function") ? coutSaut() : null;
-    const cs2 = cfg.depuisSilene ? coutSautSurface(cfg) : cs;
+    bd.disabled = !(abord || auVaisseauBraise());   /* v1.34f : depuis l'aire aussi */ const cs2 = coutSautSurface(cfg);   // v3.82 : Braise/Suaire 8 L, Ancolie × 0,5
     bd.textContent = cs2 ? `${cfg.depuisSilene ? "Rentrer sur Silène" : "Décoller"} — ${cs2.litres} L, ${cs2.energie} % énergie` : "Décoller"; }
   if(typeof majDebris==="function") majDebris();   // v1.31 : panneau des débris
 }
@@ -489,7 +498,7 @@ function fermerCarteBraise(){ const m=document.querySelector("#modale-braise"); 
 function majDescente(){
   const z = document.querySelector("#hub-descente"); if(!z) return;
   const c = surfaceCfg(surOrbitePlanete()); if(!c){ z.innerHTML=""; return; }
-  const cs = (typeof coutSaut==="function") ? coutSaut() : null;
+  const cs = (typeof coutSautPlanete==="function") ? coutSautPlanete() : null;   // v3.82 : 8 L
   // v1.54 — bannière hors quête au-dessus de « Descendre » : images/lieux/<braise|suaire>.png
   const sect = (typeof surOrbitePlanete === "function") ? surOrbitePlanete() : "";
   z.innerHTML = `<h3 style="margin:2px 0">${c.nom}</h3>

@@ -376,7 +376,7 @@ function vueMessages(recus, envoyes){
   h+=`<div class="msg-liste">`;
   liste.forEach((m,i)=>{
     const qui = msgVue==="recus"?("De "+m.de):("À "+m.a);
-    const nonlu = !m.lu ? " nonlu" : "";               // reçu non ouvert OU envoyé pas encore lu → mis en valeur
+    const nonlu = !m.lu ? (msgVue==="recus" ? " nonlu nouveau" : " nonlu") : "";   // reçu non ouvert OU envoyé pas encore lu → mis en valeur ; v3.82 : « nouveau » = reçu non lu (halo)
     /* ⚠ La ligne était un <button> : on ne peut pas y imbriquer la croix
        (bouton dans un bouton = HTML invalide, et le clic remonterait au
        parent). D'où un conteneur avec deux boutons frères. */
@@ -794,6 +794,11 @@ function _commStyle(){
     .msg-supprime .msg-item{ opacity:.6; border-style:dashed; }
     .msg-item.nonlu{ border-left:3px solid var(--orange); }
     .msg-item.nonlu .msg-obj{ font-weight:700; }
+    /* v3.82 — retour de l'autrice (variante « Halo », 15/12) : l'objet d'un message REÇU non lu brille, pour qu'on le voie
+       mieux. Les envois pas encore lus par l'autre gardent seulement le liseré orange. */
+    .msg-item.nouveau .msg-obj{ color:#fff; padding:1px 8px; margin-left:-8px; border-radius:6px;
+      background:radial-gradient(ellipse at center, rgba(255,160,80,.32) 0%, rgba(255,138,61,.12) 55%, rgba(255,138,61,0) 80%);
+      text-shadow:0 0 8px rgba(255,170,90,.85); }
     .msg-obj{ color:var(--texte); } .msg-qui{ color:var(--sourdine); font-size:12px; }
     .msg-ligne{ display:flex; align-items:stretch; gap:6px; }
     .msg-ligne .msg-item{ flex:1; min-width:0; }

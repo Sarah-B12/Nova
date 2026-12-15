@@ -313,6 +313,16 @@
   #marche-vente[hidden] { display:none; }
   #marche-mesventes { position:fixed; inset:0; z-index:200; background:rgba(4,8,20,.7); display:grid; place-items:center; padding:20px; }
   #marche-mesventes[hidden] { display:none; }
+  /* v3.82 — « Mes ventes » : c'est la fenêtre qui défile, pas le marché derrière ; les autres marchés en volets (lecture seule). */
+  html.mv-ouverte, html.mv-ouverte body { overflow:hidden; }
+  #marche-mesventes { overscroll-behavior:contain; }
+  #marche-mesventes .picker-cadre { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .mv-sous { color:var(--sourdine); font-size:12px; margin:10px 0 2px; text-transform:uppercase; letter-spacing:.05em; }
+  .mv-bloc { margin-top:8px; }
+  .mv-bloc > summary { cursor:pointer; display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--edge); border-radius:10px; background:rgba(255,255,255,.02); }
+  .mv-pt { width:9px; height:9px; border-radius:50%; display:inline-block; flex:0 0 auto; }
+  .mv-n { margin-left:auto; color:var(--sourdine); font-size:12px; }
+  .vente-ligne.mv-loin { margin-top:6px; padding:6px 10px; border-style:dashed; }
   .inn-banniere{ position:relative; width:100%; aspect-ratio:4/1; max-height:220px; border:1px solid var(--edge); border-radius:var(--r-s); overflow:hidden; margin-bottom:12px; background:linear-gradient(120deg, rgba(255,138,61,.18), rgba(90,168,230,.12)); }
   .inn-banniere img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   /* v1.48 — bannières des lieux (Boutique, Arène, Gravier, Prison) : images 3:1, comme les quêtes. */

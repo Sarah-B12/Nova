@@ -388,14 +388,35 @@ function ouvrirVente(){
 
 /* --- Modale : mes ventes (retrait) --- */
 let _mesVentesMonte = false;
-function monterMesVentesModal(){ if(_mesVentesMonte) return; const m=document.createElement("div"); m.id="marche-mesventes"; m.hidden=true; document.body.appendChild(m); m.addEventListener("click",e=>{ if(e.target===m) m.hidden=true; }); _mesVentesMonte=true; }
-function ouvrirMesVentes(){
+function monterMesVentesModal(){ if(_mesVentesMonte) return; const m=document.createElement("div"); m.id="marche-mesventes"; m.hidden=true; document.body.appendChild(m); m.addEventListener("click",e=>{ if(e.target===m) m.hidden=true; });
+  // v3.82 : la page derrière ne défile pas tant que la fenêtre est ouverte (quelle que soit la façon de la fermer).
+  const bloquer = () => document.documentElement.classList.toggle("mv-ouverte", !m.hidden);
+  const MO = window.MutationObserver; if(MO) new MO(bloquer).observe(m, { attributes:true, attributeFilter:["hidden"] });
+  _mesVentesMonte=true; }
+/* ⚠ v3.82 — retour de l'autrice (15/12) : « Mes ventes » montre AUSSI ce qu'on a mis en vente sur les AUTRES marchés,
+   en LECTURE SEULE (son choix : on ne retire, ni ne change rien, depuis ailleurs — il faut y aller). Ici : comme avant
+   (retrait possible). Ailleurs : un volet par marché, fermé sauf le premier. ⚠ Le serveur, lui, accepte retirer_offre
+   de partout (v327) : seule cette fenêtre l'interdit.
+   ⚠ La liste peut être longue : c'est la FENÊTRE qui défile (picker-cadre, max-height 82vh), jamais le marché derrière —
+   html.mv-ouverte bloque la page tant qu'elle est ouverte (observateur sur `hidden` : toutes les façons de fermer). */
+async function _mesOffresPartout(){
+  if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO || !_marcheMonId) return _offresCache.filter(o=>o.vendeur_id===_marcheMonId);
+  const { data, error } = await sb.from("offres").select("*").eq("vendeur_id", _marcheMonId).limit(300);
+  if(error){ console.warn("[marche]", error.message); return _offresCache.filter(o=>o.vendeur_id===_marcheMonId); }
+  return data || [];
+}
+async function ouvrirMesVentes(){
   const faction = marcheFaction(); if(!faction) return;
   monterMesVentesModal();
   const m = document.querySelector("#marche-mesventes");
-  const mes = _offresCache.filter(o=>o.vendeur_id===_marcheMonId).sort((a,b)=> item(a.item_id).nom.localeCompare(item(b.item_id).nom) || a.prix-b.prix);
-  let html = `<div class="picker-cadre"><div class="picker-tete"><b>Mes ventes — ${FACTIONS.find(f=>f.id===faction).nom}</b><button class="mini" data-fermer="1">Fermer</button></div>`;
+  const _tri = (a,b)=> String((item(a.item_id)||{}).nom||a.item_id).localeCompare(String((item(b.item_id)||{}).nom||b.item_id), "fr", { sensitivity:"base", numeric:true }) || a.prix-b.prix;
+  const toutes = await _mesOffresPartout();
+  const mes = _offresCache.filter(o=>o.vendeur_id===_marcheMonId).sort(_tri);
+  const fNom = id => { const f = FACTIONS.find(x=>x.id===id); return f ? f.nom : id; };
+  const fCoul = id => { const f = FACTIONS.find(x=>x.id===id); return f ? f.couleur : "var(--sourdine)"; };
+  let html = `<div class="picker-cadre"><div class="picker-tete"><b>Mes ventes</b><button class="mini" data-fermer="1">Fermer</button></div>`;
   html += `<p class="vide" style="margin:0 0 8px">Retirer une offre te rend l'objet — tout le lot ou la quantité choisie. La taxe déjà payée n'est pas remboursée.</p>`;
+  html += `<div class="mv-sous">Ici — <span style="color:${fCoul(faction)}">${fNom(faction)}</span></div>`;
   if(!mes.length) html += `<p class="vide">Tu n'as rien en vente ici.</p>`;
   for(const o of mes){
     // v0.94 : le vendeur voit ce qui va être purgé, et peut le retirer avant.
@@ -407,6 +428,22 @@ function ouvrirMesVentes(){
           ? `<input type="number" class="vente-qte" min="1" max="${o.quantite}" value="${o.quantite}" data-retq="${o.id}" title="Quantité à retirer" style="max-width:58px">`
           : ``)
       + `<button class="mini danger" data-retirer="${o.id}">Retirer</button></div>`;
+  }
+  // v3.82 : les autres marchés, en lecture seule.
+  const ailleurs = FACTIONS.map(f=>f.id).filter(id => id !== faction)
+    .map(id => [id, toutes.filter(o => o.faction === id && item(o.item_id)).sort(_tri)]).filter(([,l]) => l.length);
+  if(ailleurs.length){
+    html += `<div class="mv-sous" style="margin-top:16px">Sur les autres marchés</div>`;
+    html += `<p class="vide" style="margin:0 0 4px;font-size:12px">Pour voir seulement : pour retirer une de ces offres, il faut aller à ce marché.</p>`;
+    ailleurs.forEach(([fid, l], k) => {
+      html += `<details class="mv-bloc"${k===0?" open":""}><summary><span class="mv-pt" style="background:${fCoul(fid)}"></span><b>${fNom(fid)}</b><span class="mv-n">${l.length} offre${l.length>1?"s":""}</span></summary>`;
+      for(const o of l){
+        const mort = _offreMorte(o), _j = _offreJours(o);
+        html += `<div class="vente-ligne mv-loin" data-item="${o.item_id}"${_j!=null?` data-jours="${_j.toFixed(3)}"`:""}><span class="picker-ic">${iconeItem(o.item_id)}</span>`
+          + `<span class="picker-nom"><b>${item(o.item_id).nom}</b>${mort ? ` <span class="picker-usure usure-critique">périmé</span>` : _offreBadge(o)} <span class="qte">×${o.quantite} à ${o.prix} ₡</span></span></div>`;
+      }
+      html += `</details>`;
+    });
   }
   html += `</div>`;
   m.innerHTML = html; m.hidden = false;

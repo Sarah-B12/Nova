@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.82 : il attend ?v=484 (le jeu est en ?v=485) ; le reste vaut toujours.
 // Banc v3.81 (le temps minimum des parties : une victoire trop rapide attend avant d'être annoncée au serveur) — lancé par l'assistant.
 // Usage : NODE_PATH=…/jsdom node outils/o_v381.js <racine du jeu>   (lance le scénario jsdom « tempsmin »)
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

@@ -5,6 +5,7 @@
 //   · `cas` : 600 vols et sauts tirés au hasard (graine fixe), calculés par le JEU (coutVol, coutSaut, coutSautSurface,
 //     _coutRetourBase) avec vaisseaux, coques (avarie ou non), régulateur, aptitudes, Intelligence, boissons variés.
 //     Le banc SQL refait chaque cas avec `_carburant_vol` / `_carburant_saut` et compare : aucun écart permis.
+//   v3.82 (v346) : + `planete` (Braise/Suaire : ceil(saut × 8/18), énergie d'un saut) — _carburant_saut(…, 'planete').
 //   node outils/o_banc.js . espsrv
 (async function(){
   await new Promise(x => setTimeout(x, 300));
@@ -43,10 +44,10 @@
     etat.boisson = mods ? { id: "essai", mods: { ...mods }, fin: new Date(Date.now() + 3600e3).toISOString() } : null;
     etat.jauges.moral = moral; etat.sac = {};
     const c = coutVol(dest), r = c ? _coutRetourBase(dest) : null;
-    const s = coutSaut(false), sg = coutSaut(true), sa = coutSautSurface(SURFACES.ancolie);
+    const s = coutSaut(false), sg = coutSaut(true), sa = coutSautSurface(SURFACES.ancolie), sp = coutSautSurface(SURFACES.braise);   // v3.82 : + planete
     cas.push({ i, sect, vid, pv, regul, module, pris, mods, equipement, intel, moral, depart, dest,
                court: !c, d: c ? Math.round(c.d * 1000) / 1000 : null, e: c ? c.energie : null, l: c ? c.litres : null,
-               retour: r ? r.litres : null, saut: [s.litres, s.energie], gorge: [sg.litres, sg.energie], ancolie: [sa.litres, sa.energie],
+               retour: r ? r.litres : null, saut: [s.litres, s.energie], gorge: [sg.litres, sg.energie], ancolie: [sa.litres, sa.energie], planete: [sp.litres, sp.energie],
                avarie: vaisseauAvarie(), int: intelligenceEffective() });
   }
   const s = JSON.parse(s0);
