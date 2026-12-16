@@ -1090,6 +1090,7 @@ function _tonServeur(texte, cat){
   const s = _sansPicto(texte);
   if(_estBataille(s)) return "bataille";
   if(_ANNONCE_MOTIFS.some(r => r.test(s))) return "annonce";
+  if(/ te salue après votre duel/.test(s)) return "message";   // v3.84 (K385) : quelqu'un s'adresse à toi → vert, même en « combat »
   if(cat === "combat" || cat === "alerte" || cat === "couple") return "alerte";   // couple : le sort des enfants au divorce, au veuvage
   if(_PERTE_MOTIFS.some(r => r.test(s))) return "alerte";
   if(_MESSAGE_MOTIFS.some(r => r.test(s))) return "message";

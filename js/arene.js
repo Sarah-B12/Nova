@@ -158,6 +158,7 @@ async function majArene(){
 
   z.querySelectorAll("[data-arene-defi]").forEach(b =>
     b.addEventListener("click", () => _areneDefier(b.dataset.areneDefi, b)));
+  _areneBrancherRecits(z, hist);   // v3.84 (K385)
   z.querySelectorAll("[data-arene-oui]").forEach(b =>
     b.addEventListener("click", () => _areneRepondre(b.dataset.areneOui, true, b)));
   z.querySelectorAll("[data-arene-non]").forEach(b =>
@@ -225,6 +226,7 @@ async function rendreDuelsComm(z){
     b.addEventListener("click", () => _areneRepondre(b.dataset.areneOui, true, b)));
   z.querySelectorAll("[data-arene-non]").forEach(b =>
     b.addEventListener("click", () => _areneRepondre(b.dataset.areneNon, false, b)));
+  _areneBrancherRecits(z, hist);   // v3.84 (K385)
 }
 
 /* ⚠ Après une réponse, on ne sait pas D'OÙ le joueur a cliqué : l'arène du
@@ -243,13 +245,27 @@ function _areneRafraichir(){
    Égalité, et l'historique affichait « — » sur une victoire nette.
    `rapport.vainqueur` porte l'identifiant depuis le début : le serveur SAVAIT.
    Une déduction est toujours plus fragile qu'une lecture. */
+/* v3.84 (K385) — « Voir le récit » au bout de chaque duel combattu (option « Récit des duels » des Paramètres) :
+   celui qui a défié le voit ici, celui qui a accepté l'a vu en acceptant (et peut le revoir). Les duels de l'historique
+   sont gardés par numéro dans _areneHisto, pour retrouver le bon au clic. */
+const _areneHisto = new Map();
+function _areneBrancherRecits(z, hist){
+  if(typeof _recitStyle === "function" && z.querySelector("[data-recit]")) _recitStyle();
+  (hist || []).forEach(h => _areneHisto.set(String(h.id), h));
+  z.querySelectorAll("[data-recit]").forEach(b => b.addEventListener("click", () => {
+    const h = _areneHisto.get(String(b.dataset.recit));
+    if(h && typeof ouvrirRecitDuel === "function") ouvrirRecitDuel(h, true);
+  }));
+}
 function _areneLigneHisto(h){
   const r = h.rapport || {};
   const monXp = (h.jetais === "challenger") ? r.xp_challenger : r.xp_defie;
   const v = (h.gagne === true) ? { t:"gagné", c:"#8bd450" }
           : (h.gagne === false) ? { t:"perdu", c:"#ff5257" }
           : { t:"—", c:"inherit" };   // vieux duels sans le champ : on n'invente pas
-  return `<p class="itip-gris" style="margin:2px 0;font-size:12px">${_areneFmt(h.quand)} — ${h.adversaire} · <b style="color:${v.c}">${v.t}</b> · +${monXp||0} XP</p>`;
+  const voir = (typeof h.gagne === "boolean" && typeof recitDuelsActif === "function" && recitDuelsActif())
+    ? `<button class="mini arene-recit" data-recit="${h.id}">Voir le récit</button>` : "";   // v3.84 (K385)
+  return `<p class="itip-gris" style="margin:2px 0;font-size:12px">${_areneFmt(h.quand)} — ${h.adversaire} · <b style="color:${v.c}">${v.t}</b> · +${monXp||0} XP${voir}</p>`;
 }
 
 function _areneFacNom(id){
@@ -338,6 +354,8 @@ async function _areneRepondre(id, accepte, bouton){
         journal(`⚔️ ${issue} contre ${data.adversaire}.${xp > 0 ? ` +${xp} XP.` : ""}${rep}${bis}`,   // v1.99 : plus de « ta force : N »
                 "bataille", "combat");   // v3.35 (K331) : un duel s'écrit en violet, victoire ou défaite (le texte dit l'issue)
       }
+      // v3.84 (K385) : celui qui accepte voit le récit tout de suite (option des Paramètres ; sinon, la ligne seule, comme avant).
+      if(typeof recitApresAcceptation === "function") recitApresAcceptation(id);
     }
   }catch(e){
     if(typeof _catchLog==="function") _catchLog(e, "arene.js#3");

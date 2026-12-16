@@ -395,7 +395,8 @@ function monterMesVentesModal(){ if(_mesVentesMonte) return; const m=document.cr
   _mesVentesMonte=true; }
 /* ⚠ v3.82 — retour de l'autrice (15/12) : « Mes ventes » montre AUSSI ce qu'on a mis en vente sur les AUTRES marchés,
    en LECTURE SEULE (son choix : on ne retire, ni ne change rien, depuis ailleurs — il faut y aller). Ici : comme avant
-   (retrait possible). Ailleurs : un volet par marché, fermé sauf le premier. ⚠ Le serveur, lui, accepte retirer_offre
+   (retrait possible). Ailleurs : un volet par marché, TOUS fermés (v3.85, retour d'une joueuse : le premier ouvert d'office
+   était étrange). ⚠ Le serveur, lui, accepte retirer_offre
    de partout (v327) : seule cette fenêtre l'interdit.
    ⚠ La liste peut être longue : c'est la FENÊTRE qui défile (picker-cadre, max-height 82vh), jamais le marché derrière —
    html.mv-ouverte bloque la page tant qu'elle est ouverte (observateur sur `hidden` : toutes les façons de fermer). */
@@ -435,8 +436,8 @@ async function ouvrirMesVentes(){
   if(ailleurs.length){
     html += `<div class="mv-sous" style="margin-top:16px">Sur les autres marchés</div>`;
     html += `<p class="vide" style="margin:0 0 4px;font-size:12px">Pour voir seulement : pour retirer une de ces offres, il faut aller à ce marché.</p>`;
-    ailleurs.forEach(([fid, l], k) => {
-      html += `<details class="mv-bloc"${k===0?" open":""}><summary><span class="mv-pt" style="background:${fCoul(fid)}"></span><b>${fNom(fid)}</b><span class="mv-n">${l.length} offre${l.length>1?"s":""}</span></summary>`;
+    ailleurs.forEach(([fid, l]) => {
+      html += `<details class="mv-bloc"><summary><span class="mv-pt" style="background:${fCoul(fid)}"></span><b>${fNom(fid)}</b><span class="mv-n">${l.length} offre${l.length>1?"s":""}</span></summary>`;
       for(const o of l){
         const mort = _offreMorte(o), _j = _offreJours(o);
         html += `<div class="vente-ligne mv-loin" data-item="${o.item_id}"${_j!=null?` data-jours="${_j.toFixed(3)}"`:""}><span class="picker-ic">${iconeItem(o.item_id)}</span>`

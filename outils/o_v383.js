@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.84 : il attend ?v=486 (le jeu est en ?v=487) ; le reste vaut toujours.
 // Banc v3.83 — correctif : en v3.82, un commentaire ajouté au milieu des lignes de La Braise et du Suaire (js/braise.js)
 // avalait img, w, h → cartes vides. Vérifie que CHAQUE surface (Braise, Suaire, Ancolie) a son image et sa taille HORS commentaire.
 // Usage : node outils/o_v383.js <racine du jeu>

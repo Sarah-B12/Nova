@@ -390,7 +390,13 @@ function majParametres(){
       <button id="param-mdp-valider">Valider</button>
     </div>` : "";
 
+  // v3.84 (K385) — le récit des duels (js/recit-duel.js) : activé par défaut ; désactivé = la ligne du journal, comme avant.
+  const recitOn = !(etat && etat.recitDuels === false);
+  const recitP = recitOn ? "À la fin d'un duel, une fenêtre raconte le combat en quelques secondes, et tu peux saluer ton adversaire."
+                         : "Désactivé : seulement la ligne dans le journal, comme avant (tu reçois quand même les saluts des autres).";
+
   z.innerHTML=`
+    <div class="reglage"><div><b>Récit des duels</b><p>${recitP}</p></div><button id="param-recit">${recitOn ? "Désactiver" : "Activer"}</button></div>
     <div class="reglage"><div><b>Personnage</b><p>${pauseP}</p></div>${pauseBtn}</div>
     <div class="reglage"><div><b>Changer de faction</b><p>${factionP}</p></div>${factionCtrl}</div>
     <div class="reglage"><div><b>Apparence</b><p>${appP}</p></div>${appBtn}</div>
@@ -400,6 +406,7 @@ function majParametres(){
     ${mdpForm}${(typeof estAdmin==="function" && estAdmin()) ? `<div class="reglage"><div><b>Console d'administration</b><p>Sur ordinateur : Ctrl + Maj + D. Ici, d'un toucher.</p></div><button id="param-dev">Ouvrir</button></div>` : ""}`;   // v1.90 : la console au doigt (admins et devs)
 
   const bp=z.querySelector("#param-pause"); if(bp) bp.addEventListener("click", basculerPause);
+  const br=z.querySelector("#param-recit"); if(br) br.addEventListener("click", ()=>{ etat.recitDuels = (etat.recitDuels === false); sauvegarder(); majParametres(); });   // v3.84 (K385)
   const bd=z.querySelector("#param-dev"); if(bd) bd.addEventListener("click", ()=>{ if(typeof ouvrirDev==="function") ouvrirDev(); });   // v1.90
   const bf=z.querySelector("#param-faction-btn"); if(bf) bf.addEventListener("click", ()=>{ const s=z.querySelector("#param-faction-sel"); if(s) changerFaction(s.value); });
   const be=z.querySelector("#param-email"); if(be) be.addEventListener("click", basculerEmail);   // v3.14 (K286)

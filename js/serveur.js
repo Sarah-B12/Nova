@@ -159,7 +159,9 @@ async function reprendreSession(){
 }
 function alerteSessionPerdue(){
   if(_sessionAlertee || _deconnexionVolontaire) return; _sessionAlertee = true;
-  const msg = "Ta session a expiré : recharge la page pour te reconnecter. Rien n'a été débité.";
+  /* v3.85 — retour d'une joueuse : l'ancienne fin de phrase (« rien … débité ») faisait penser à une opération bancaire en cours. La phrase rassurait
+     sur la dernière action (refusée par le serveur, donc sans effet) : on le dit avec des mots de jeu. */
+  const msg = "Ta session a expiré : recharge la page pour te reconnecter. Ton personnage n'a rien perdu.";
   if(typeof journal==="function") journal(msg,"alerte");
   // v1.36l : boîte maison (un seul bouton) plutôt que l'alert() du navigateur.
   try{ if(typeof alerterJoli==="function") alerterJoli("Session expirée", msg, "Recharger").then(()=>location.reload()); else alert(msg); }catch(e){}
