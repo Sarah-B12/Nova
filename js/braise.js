@@ -26,7 +26,7 @@
      air_respirable (serveur, déjà prêts pour 'suaire') + enZone* (data.js). */
 const SURFACES = {
   braise: {
-    nom:"La Braise", orbite:"planete_chaude", planete:true,   // v3.82 (v346) : descente et remontée à 8 L (coutSautPlanete) img:"images/carte_braise.png", w:2400, h:1600,
+    nom:"La Braise", orbite:"planete_chaude", planete:true, img:"images/carte_braise.png", w:2400, h:1600,   // v3.82 (v346) : planete = descente et remontée à 8 L ; ⚠ v3.83 : le commentaire avalait img, w, h (carte vide)
     o2Mult:2,                                     // O₂ ×2 : pas d'air, chaleur, cendre
     vaisseau:{ x:1656, y:875, r:70 },
     lieux:[
@@ -45,7 +45,7 @@ const SURFACES = {
      (1536×1024 → monde ×1.5625). Noms provisoires tant que Q12-Q13 ne sont pas
      écrites. Tout est zone FROIDE (enZoneFroide) : l'aptitude de la Toundra joue. */
   suaire: {
-    nom:"Le Suaire", orbite:"planete_froide", planete:true,   // v3.82 (v346) : descente et remontée à 8 L (coutSautPlanete) img:"images/carte_suaire.png", w:2400, h:1600,
+    nom:"Le Suaire", orbite:"planete_froide", planete:true, img:"images/carte_suaire.png", w:2400, h:1600,   // v3.82 (v346) : planete = descente et remontée à 8 L ; ⚠ v3.83 : le commentaire avalait img, w, h (carte vide)
     o2Mult:2,                                     // O₂ ×2 : pas d'air, froid mordant
     vaisseau:{ x:1000, y:610, r:70 },
     lieux:[

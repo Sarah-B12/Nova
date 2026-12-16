@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.83 : il attend ?v=485 (le jeu est en ?v=486) ; le reste vaut toujours.
 // Banc v3.82 (descente sur La Braise / Le Suaire à 8 L ; halo des messages reçus non lus ; « Mes ventes » sur tous les marchés,
 // en lecture seule ailleurs) — lancé par l'assistant.
 // Usage : NODE_PATH=…/jsdom node outils/o_v382.js <racine du jeu>   (lance le scénario jsdom « mesventes »)
