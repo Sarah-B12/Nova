@@ -660,7 +660,7 @@ const SECOURS_FRAIS_PALIER = 100;   // v2.62 (K212) : sans vaisseau, palier 25
 const SECOURS_SEC = 0.20, SECOURS_SEC_PALIER = 0.10;   // v2.62 (K208, K212) : à sec, part des crédits
 
 /* ⚠ LE SEUIL DÉPEND DU VAISSEAU, jamais d'un forfait. Une Navette se remplit
-   avec du Biocarburant (320 ₡ les 20 L) et il lui faut 18 L : une unité suffit.
+   avec du Biocarburant (280 ₡ les 20 L depuis la v3.87) et il lui faut 18 L : une unité suffit.
    Un Cargo brûle 108 L de raffiné (1 400 ₡ les 60 L) : il lui en faut DEUX,
    soit 2 800 ₡. Un seuil unique aurait laissé un pilote de Cargo coincé avec
    1 000 ₡ en poche, ce qui est précisément le cas qu'on cherche à fermer.

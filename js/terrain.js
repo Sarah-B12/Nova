@@ -252,6 +252,14 @@ async function recolterMine(i){
 }
 
 // --- BIO-DÔME : 4 cases · planter → arroser 1×/jour → récolter (5-9) ---
+/* v3.86 — retour d'un joueur : avec le Verger, le bouton annonçait encore 5 à 9. La fourchette affichée suit
+   _recolte_tirer (serveur, v335) : 5-9, 7-11 avec le Verger (cu2), puis × 1,5 Surrégime (ro4) arrondi (8-14, 11-17).
+   La boisson « récolte » n'y est PAS : ses effets restent secrets (v3.49, K366) — elle s'ajoute au tirage sans s'afficher. */
+function recolteFourchette(){
+  const v = (typeof _apt === "function") && _apt("cu2");
+  const lot = n => (typeof aptStructureLot === "function") ? aptStructureLot(n) : n;
+  return [lot(v ? 7 : 5), lot(v ? 11 : 9)];
+}
 // Combien d'un objet possède-t-on (sac + coffre de la maison) ?
 function nbStock(id){ return (etat.sac[id]||0) + ((etat.coffre && etat.coffre[id]) || 0); }
 function possedeStock(id){ return nbStock(id) > 0; }
@@ -436,7 +444,7 @@ function renderStructActions(p, el){
       el.appendChild(listeP); return;
     }
     el.innerHTML=`<p style="margin:0 0 8px"><b>${plante(c.plante).nom}</b> — croissance ${c.croissance}%</p>`;
-    if(c.croissance>=PLANT_MAX) btn("Récolter (5-9)",()=>recolterCase(ci),false,"recolter");
+    if(c.croissance>=PLANT_MAX){ const [rmn, rmx] = recolteFourchette(); btn(`Récolter (${rmn}-${rmx})`,()=>recolterCase(ci),false,"recolter"); }   // v3.86
     else btn(memeJour(c.arrose)?"Arrosé aujourd'hui":"Arroser (+"+(Math.round(plante(c.plante).croissance * (_apt("pr2") ? 1.25 : 1)) + (mousseVoisine(structSel) ? MOUSSE_BONUS : 0))+"%"+(mousseVoisine(structSel)?", Mousse-amie":"")+")",()=>arroserCase(ci), memeJour(c.arrose), "arroser");   // v1.63 · v3.47 : + Cultures vivaces (pr2), comme le serveur
     btn("Retirer",()=>retirerCase(ci, "plante"));
   } else {

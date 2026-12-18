@@ -190,6 +190,7 @@ const DELAIS = {
   marchestable: { profil: 50, sac: 50, jauges: 50 }, // v3.75 : les lignes du marché ne bougent plus (o_marchestable.js)
   mesventes: { profil: 50, sac: 50, jauges: 50 },    // v3.82 : Mes ventes partout, halo des messages, descente à 8 L (o_mesventes.js)
   recitduel: { profil: 50, sac: 50, jauges: 50 },    // v3.84 : récit des duels et salut (o_recitduel.js)
+  fourchette: { profil: 50, sac: 50, jauges: 50 },   // v3.86 : la fourchette de « Récolter » (o_fourchette.js)
   soldeserveur: { profil: 50, sac: 50, jauges: 50 }, // v3.79 : un solde du serveur n'est pas renvoyé une 2e fois (o_soldeserveur.js)
   murneuf: { profil: 50, sac: 50, jauges: 50 }, // v3.80 : le mur se recharge (o_murneuf.js)
   tempsmin: { profil: 50, sac: 50, jauges: 50 }, // v3.81 : une victoire trop rapide attend le temps minimum (o_tempsmin.js)

@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie par la v3.86 : il attend ?v=488 (le jeu est en ?v=489) ; le reste vaut toujours.
 // Banc v3.85 — deux retours de joueuses : « Mes ventes » ouvre tous les autres marchés FERMÉS ; le message de session
 // expirée ne dit plus « Rien n'a été débité » (on croyait à une opération bancaire). Lance le scénario jsdom « mesventes ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v385.js <racine du jeu>
