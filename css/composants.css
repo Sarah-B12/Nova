@@ -345,6 +345,13 @@
   .menu-act:hover { border-color:var(--bleu); color:#fff; }
   .menu-act.brader { color:var(--orange-hi,#ff9e54); }
   .menu-act.brader:hover { border-color:var(--orange); }
+  /* v3.88 (K389) — « Ranger à la maison » : bleu (garder), pour ne pas se confondre avec « Brader » (orange, vendre). */
+  .menu-maison .menu-groupe-t { color:#9fd3ff; }
+  .menu-act.ranger { color:#9fd3ff; border-color:rgba(120,190,255,.45); }
+  .menu-act.ranger:hover { border-color:#9fd3ff; }
+  .menu-maison.off { opacity:.75; }
+  .menu-maison.off .menu-groupe-t { color:var(--sourdine); }
+  .menu-maison-note { margin:4px 0 2px; font-size:13px; color:var(--sourdine); }
   .menu-groupe { margin-top:11px; padding:9px 10px 10px; border:1px solid var(--line);
     border-radius:10px; background:rgba(255,158,84,.05); }
   .menu-groupe-t { font-size:11.5px; letter-spacing:.04em; text-transform:uppercase;
