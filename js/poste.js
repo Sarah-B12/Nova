@@ -61,13 +61,21 @@ let _posteMonId = null;
 let _postePrec = -1;
 
 /* v1.11 — PERTURBATIONS DU RÉSEAU. Quatre jours par mois (cinq avant la v1.77), tirés au hasard et sans
-   prévenir : 48 h avant qu'un envoi soit retirable, et taxe doublée (triplée avant v3.65). L'état
+   prévenir : 48 h avant qu'un envoi soit retirable (v3.89, K390 : jamais après la fin de la perturbation), et taxe
+   doublée (triplée avant v3.65). L'état
    vient du serveur (`poste_perturbee`) ; le client ne fait que l'afficher.
    ⚠ La taxe envoyée au serveur reste le BARÈME NORMAL (`p_taxe`) : c'est
    `poste_envoyer` qui multiplie. Ici, on ne multiplie que l'AFFICHAGE. */
 let _postePert = null;
 let _posteAvertiSession = false;
 function _postePerturbee(){ return !!(_postePert && _postePert.active); }
+/* v3.89 (K390) — dans combien de temps un envoi fait MAINTENANT sera livré : 48 h, ou la fin de la perturbation si
+   elle vient avant (même calcul que `poste_envoyer`). */
+function _posteDelaiEnvoi(){
+  const h48 = Date.now() + ((_postePert && _postePert.retard_h) || 48) * 3600000;
+  const fin = _postePert && _postePert.fin ? new Date(_postePert.fin).getTime() : NaN;
+  return _resteAvant(new Date(isNaN(fin) ? h48 : Math.min(h48, fin)).toISOString());
+}
 function _posteMultTaxe(){ return _postePerturbee() ? (_postePert.taxe_mult||2) : 1; }
 function _posteBanniere(){
   if(!_postePerturbee())
@@ -77,7 +85,7 @@ function _posteBanniere(){
   return `<img src="images/lieux/poste_perturbee.png" alt="La Poste — perturbations" class="hub-banniere" onerror="this.remove()">
     <div class="poste-perturb">
       <div class="poste-perturb-titre">⚠ PERTURBATIONS DU RÉSEAU</div>
-      <p>Les relais dérivent. Pendant <b>4 jours</b>, tout ce que tu envoies met <b>48 h</b> à arriver chez le destinataire, et la <b>taxe est doublée</b>.</p>
+      <p>Les relais dérivent. Pendant <b>4 jours</b>, tout ce que tu envoies met <b>jusqu'à 48 h</b> à arriver chez le destinataire (tout est livré dès la fin des perturbations), et la <b>taxe est doublée</b>.</p>
       <p>Pour ce qui presse, passe par le <b>marché</b> : il est ouvert et immédiat.</p>
     </div>`;
 }
@@ -94,7 +102,7 @@ async function _chargerPoste(){
     const cle = (_postePert && (_postePert.debut || _postePert.fin || _postePert.jusqua)) || JSON.stringify(_postePert);
     if(etat._postePertVue !== cle){
       etat._postePertVue = cle;
-      journal("La Poste est perturbée : 48 h de retard sur les envois et taxe doublée. Le marché, lui, reste immédiat.","alerte");
+      journal("La Poste est perturbée : jusqu'à 48 h de retard sur les envois (tout est livré dès la fin des perturbations) et taxe doublée. Le marché, lui, reste immédiat.","alerte");
     }
   }
   const { data, error } = await sb.from("poste").select("*").order("cree_le",{ascending:false});
@@ -266,7 +274,7 @@ function _majTaxe(z){
     el.innerHTML=`Coût total : <b>${m + tx} ₡</b> (${m} + taxe ${tx} ₡, soit ${Math.round(tauxPoste()*100)*_posteMultTaxe()} %)${_postePerturbee()?" — <b>taxe doublée</b> (réseau perturbé)":""}.`; }
   else { const id=(z.querySelector("#poste-item")||{}).value; const q=_posteBornerQte(z, id, !!_posteFige);
     const tx=_taxeObjet(id,q)*_posteMultTaxe();   // v1.11 : affichage multiplié si perturbé (×2 depuis v3.65)
-    el.innerHTML=`Taxe d'envoi : <b>${tx} ₡</b> (${Math.round(tauxPoste()*100)*_posteMultTaxe()} % du prix de base)${_postePerturbee()?" — <b>taxe doublée</b>, colis remis dans 48 h (réseau perturbé)":""}.`; }
+    el.innerHTML=`Taxe d'envoi : <b>${tx} ₡</b> (${Math.round(tauxPoste()*100)*_posteMultTaxe()} % du prix de base)${_postePerturbee()?` — <b>taxe doublée</b>, colis remis dans ${_posteDelaiEnvoi()} (réseau perturbé)`:""}.`; }
 }
 
 async function posteEnvoyer(){
@@ -306,7 +314,7 @@ async function posteEnvoyer(){
   if(res.etat && typeof _appliquerEtatStocks==="function") _appliquerEtatStocks(res.etat);
   if(typeof rechargerCredits==="function") await rechargerCredits();
   const quoi = type==="credits" ? `${p_montant} ₡` : `${p_qte}× ${item(p_item)?item(p_item).nom:p_item}`;
-  journal(`Envoyé à ${dest} : ${quoi}${type==="cadeau"?" (cadeau)":""}.`,"gain","poste");   // v3.37 (K333) : ton propre geste, en bleu
+  journal(`Envoyé à ${dest} : ${quoi}${type==="cadeau"?" (cadeau)":""}${res.perturbe && res.dispo_le ? ` (réseau perturbé : disponible dans ${_resteAvant(res.dispo_le)})` : ""}.`,"gain","poste");   // v3.37 (K333) : ton propre geste, en bleu
   apresAction(); majPoste();
 }
 

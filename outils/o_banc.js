@@ -192,6 +192,7 @@ const DELAIS = {
   recitduel: { profil: 50, sac: 50, jauges: 50 },    // v3.84 : récit des duels et salut (o_recitduel.js)
   fourchette: { profil: 50, sac: 50, jauges: 50 },   // v3.86 : la fourchette de « Récolter » (o_fourchette.js)
   maisonsac: { profil: 50, sac: 50, jauges: 50 },    // v3.88 : « Ranger à la maison » depuis le sac (o_maisonsac.js)
+  liensip:   { profil: 50, sac: 50, jauges: 50 },    // v3.89 : marche_offres, délai de la Poste perturbée, console (o_liensip.js)
   soldeserveur: { profil: 50, sac: 50, jauges: 50 }, // v3.79 : un solde du serveur n'est pas renvoyé une 2e fois (o_soldeserveur.js)
   murneuf: { profil: 50, sac: 50, jauges: 50 }, // v3.80 : le mur se recharge (o_murneuf.js)
   tempsmin: { profil: 50, sac: 50, jauges: 50 }, // v3.81 : une victoire trop rapide attend le temps minimum (o_tempsmin.js)

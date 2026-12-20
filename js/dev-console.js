@@ -32,7 +32,7 @@ const DEV_ONGLETS = [
     { id:"liste", titre:"📋 Tous les personnages", items:[ { sel:"#dev-liste-go", bloc:true, titre:false } ] } ] },
   /* v2.28 — demande de l'autrice : les envois par la Poste entre personnages liés par l'adresse IP. */
   { id:"alertes", nom:"Alertes", sections:[
-    { id:"poste", titre:"📦 Envois entre personnages liés par l'adresse IP", note:"Un <b>indice</b>, pas une preuve : un opérateur mobile, un wifi public ou un lycée mettent souvent beaucoup de gens derrière une même adresse.", items:[ { sel:"#dev-alertes-go", bloc:true, titre:false } ] } ] },
+    { id:"poste", titre:"🔗 Poste, marché et arène entre personnages liés par l'adresse IP", note:"Un <b>indice</b>, pas une preuve : une famille, une colocation, un wifi public mettent souvent plusieurs personnes derrière une même adresse. v3.89 : au marché, deux personnages liés ne voient plus les lots l'un de l'autre ; pour les « délier », passe par leur fiche (onglet Joueurs).", items:[ { sel:"#dev-alertes-go", bloc:true, titre:false } ] } ] },
   { id:"perso", nom:"Mon perso", devSeul:true, sections:[
     { id:"etat", titre:"❤️ État", note:"Tests sur <b>ce personnage</b> seulement.", items:[
       { sel:"#dev-energie", bouton:true }, { sel:"#dev-pause", bouton:true }, { sel:"#dev-prison", bouton:true },
@@ -119,7 +119,7 @@ async function _devChargerCalendrier(){
   const nomCarte = c => (typeof debrisNomCarte==="function") ? debrisNomCarte(c) : c;
   const L = [];   // { t: date de tri, quand, quoi, detail }
   for(const e of d.debris) L.push({ t:J(e.debut), quand:`${fj(e.debut)} → ${fj(e.fin)}`, quoi:"☄️ Chute de débris", detail:`${nomCarte(e.carte)}${e.test?" · <i>test dev</i>":""}${e.annonce?"":" · pas encore annoncée"}` });
-  for(const p of d.poste) L.push({ t:J(p.debut), quand:`${fh(p.debut)} → ${fh(p.fin)}`, quoi:"📮 Poste perturbée", detail:"retard 48 h, taxe ×2" });
+  for(const p of d.poste) L.push({ t:J(p.debut), quand:`${fh(p.debut)} → ${fh(p.fin)}`, quoi:"📮 Poste perturbée", detail:"retard de 48 h au plus (jamais après la fin), taxe ×2" });
   for(const a of d.protocole) L.push({ t:J(a.date), quand:fh(a.date), quoi:"🤖 Attaque du Protocole", detail:`${echapper(String(a.cible||"?"))} · puissance ${a.puissance}` });
   // v1.46 — Registre (v171) : jours de forteresse, secrets pour les joueurs.
   for(const f of (d.forteresses || [])) L.push({ t:J(f), quand:fj(f), quoi:"🏰 Jour de forteresse", detail:"quai barricadé : défense du Protocole 250 (plafond 400), pour toutes les factions" });
@@ -968,6 +968,33 @@ async function devChercherJoueur(){
   z.querySelectorAll("[data-fiche]").forEach(b=>b.addEventListener("click",()=>_devAfficherFiche(l[+b.dataset.fiche])));
 }
 
+/* v3.89 (K391) — les personnages liés à `p` par l'adresse IP (ip_liens), avec « Délier » / « Relier ». */
+async function _devLiensIp(zone, p){
+  if(!zone || !p || !p.id) return;
+  let d = null;
+  try{ const r = await sb.rpc("admin_liens_ip", { p_profil: p.id }); d = r.data; if(r.error) d = { ok:false, err:r.error.message }; }catch(e){ d = { ok:false, err:String(e) }; }
+  if(!d || !d.ok){ zone.innerHTML = `<p class="dev-note">Indisponible : ${echapper((d && d.err) || "?")}</p>`; return; }
+  const L = d.liens || [];
+  if(!L.length){ zone.innerHTML = `<p class="dev-note">Aucun autre personnage n'est passé par ses adresses.</p>`; return; }
+  zone.innerHTML = `<table class="dev-table"><tbody>${L.map(x => `<tr>
+      <td><b>${echapper(x.nom)}</b></td>
+      <td class="dev-note">même adresse le ${_devDate(x.premier)}${x.dernier && x.dernier !== x.premier ? `, encore le ${_devDate(x.dernier)}` : ""}</td>
+      <td>${x.delie ? `<span class="dev-pastille vert">délié${x.delie_par ? ` par ${echapper(x.delie_par)}` : ""} le ${_devDate(x.delie_le)}</span>` : `<span class="dev-pastille orange">lié : lots cachés au marché</span>`}</td>
+      <td><button class="mini${x.delie ? "" : " danger"}" data-lien-ip="${echapper(x.id)}" data-delier="${x.delie ? "0" : "1"}">${x.delie ? "Relier" : "Délier"}</button></td>
+    </tr>`).join("")}</tbody></table>`;
+  zone.querySelectorAll("[data-lien-ip]").forEach(b => b.addEventListener("click", async () => {
+    const delier = b.dataset.delier === "1";
+    const nom = (L.find(x => x.id === b.dataset.lienIp) || {}).nom || "?";
+    if(!confirm(delier ? `Délier ${p.nom} et ${nom} ? Ils verront de nouveau les lots l'un de l'autre au marché.`
+                       : `Relier ${p.nom} et ${nom} ? Leurs lots seront de nouveau cachés l'un à l'autre.`)) return;
+    b.disabled = true;
+    let r = null;
+    try{ r = (await sb.rpc("admin_delier_ip", { p_profil: p.id, p_autre: b.dataset.lienIp, p_delier: delier })).data; }catch(e){ r = null; }
+    if(!r || !r.ok){ b.disabled = false; zone.insertAdjacentHTML("beforeend", `<p class="dev-note">Échec : ${echapper((r && r.err) || "?")}</p>`); return; }
+    _devLiensIp(zone, p);
+  }));
+}
+
 function _devAfficherFiche(p){
   _ficheJoueur = p;
   const z = document.querySelector("#dev-res"); if(!z) return;
@@ -1048,6 +1075,11 @@ function _devAfficherFiche(p){
     <div class="dev-bloc"><h4>Mouvements (objets et crédits, 7 jours)</h4>
       <div class="dev-champ"><button class="mini" id="f-mouvements">Afficher</button></div>
       <div id="f-mouvements-zone"></div>
+    </div>
+
+    <div class="dev-bloc"><h4>Liés par l'adresse IP</h4>
+      <div id="f-liens-ip"><p class="dev-note">Chargement…</p></div>
+      <p class="dev-note">v3.89 : deux personnages liés ne voient pas les lots l'un de l'autre au marché. <b>Délier</b> (colocation, famille, amis) : ils se revoient, même s'ils repassent par la même adresse. Tracé dans le journal du staff.</p>
     </div>`;
 
   if(!document.querySelector("#dev-fiche-style")){
@@ -1177,6 +1209,8 @@ function _devAfficherFiche(p){
     if(error || !data || !data.ok){ alert("Échec : "+((data&&data.err)||(error&&error.message)||"?")); return; }
     journal(data.leves ? `[STAFF] ${data.leves} verrou(s) levé(s) pour ${p.nom}.` : `[STAFF] ${p.nom} n'avait aucun verrou${qid?" sur "+qid.toUpperCase():""}.`, "gain");
   });
+
+  _devLiensIp(z.querySelector("#f-liens-ip"), p);   // v3.89 (K391)
 
   // v0.96 — rendu partagé avec la page profil (profil-page.js)
   z.querySelector("#f-mouvements").addEventListener("click", ()=>{
@@ -1316,11 +1350,13 @@ async function _devListeCharger(){
 function _devAlertesConstruire(){
   const z = document.querySelector("#dev-alertes-zone"); if(!z || z.dataset.pret) return;
   z.dataset.pret = "1";
-  z.innerHTML = `<div class="dev-bloc"><h4>Envois suspects</h4>
-    <div class="dev-champ"><select id="dev-alertes-jours"><option value="7">7 derniers jours</option><option value="30" selected>30 derniers jours</option><option value="90">90 derniers jours</option><option value="183">6 mois</option></select>
+  z.innerHTML = `<div class="dev-bloc"><h4>Échanges et duels entre personnages liés</h4>
+    <div class="dev-champ"><select id="dev-alertes-type"><option value="">Tous les types</option><option value="poste">📦 Poste</option><option value="marche">⚖️ Marché</option><option value="arene">⚔️ Arène</option></select>
+      <select id="dev-alertes-jours"><option value="7">7 derniers jours</option><option value="30" selected>30 derniers jours</option><option value="90">90 derniers jours</option><option value="183">6 mois</option></select>
       <button class="mini" id="dev-alertes-go">Afficher</button></div>
     <div id="dev-alertes"><p class="dev-note">Clique « Afficher ».</p></div></div>`;
   z.querySelector("#dev-alertes-go").addEventListener("click", _devAlertesCharger);
+  z.querySelector("#dev-alertes-type").addEventListener("change", _devAlertesCharger);
 }
 async function _devAlertesCharger(){
   const zl = document.querySelector("#dev-alertes"); if(!zl) return;
@@ -1329,17 +1365,24 @@ async function _devAlertesCharger(){
   let d = null;
   try{ const r = await sb.rpc("admin_alertes", { p_jours: j }); d = r.data; if(r.error) d = { ok:false, err:r.error.message }; }catch(e){ d = { ok:false, err:String(e) }; }
   if(!d || !d.ok){ zl.innerHTML = `<p class="dev-note">Échec : ${echapper((d && d.err) || "?")}</p>`; return; }
-  const L = d.alertes || [];
-  if(!L.length){ zl.innerHTML = `<p class="dev-note">Aucun envoi suspect sur cette période.</p>`; return; }
+  /* v3.89 (K392) — trois types : poste (un envoi), marche (un achat : « de » = le vendeur, « a » = l'acheteur),
+     arene (un duel accepté : « de » = le challenger). */
+  const typ = (document.querySelector("#dev-alertes-type") || {}).value || "";
+  const L = (d.alertes || []).filter(x => !typ || (x.type || "poste") === typ);
+  if(!L.length){ zl.innerHTML = `<p class="dev-note">Rien sur cette période.</p>`; return; }
+  const TYPES = { poste:"📦 Poste", marche:"⚖️ Marché", arene:"⚔️ Arène" };
   const nomItem = id => { const it = (typeof item === "function") ? item(id) : null; return it ? it.nom : id; };
   const quoi = x => { const t = x.detail || {};
+    if(x.type === "marche") return `<b>${t.quantite || 1} × ${echapper(nomItem(t.item))}</b> pour ${t.montant} ₡${t.caisse ? " (payé par la caisse)" : ""}`;
+    if(x.type === "arene") return `duel n° ${echapper(String(t.defi || "?"))}${x.vainqueur ? ` — gagné par <b>${echapper(x.vainqueur)}</b>` : ""}`;
     return t.envoi === "credits" ? `<b>${t.montant} ₡</b>` : `<b>${t.quantite || 1} × ${echapper(nomItem(t.item))}</b>${t.envoi === "cadeau" ? " (cadeau)" : t.montant ? ` (contre ${t.montant} ₡)` : ""}`; };
   const pourquoi = x => [x.meme_ip ? `<span class="dev-pastille rouge">même adresse en ce moment</span>` : "",
-                         x.lien_premier ? `<span class="dev-pastille orange">ont partagé une adresse (depuis le ${_devDate(x.lien_premier)})</span>` : ""].join(" ");
-  zl.innerHTML = `<p class="dev-note">${L.length} envoi${L.length > 1 ? "s" : ""} sur ${j} jours.</p>
+                         x.lien_premier ? `<span class="dev-pastille orange">ont partagé une adresse (depuis le ${_devDate(x.lien_premier)})</span>` : "",
+                         x.delie ? `<span class="dev-pastille vert">déliés par un modérateur</span>` : ""].join(" ");
+  zl.innerHTML = `<p class="dev-note">${L.length} ligne${L.length > 1 ? "s" : ""} sur ${j} jours. Marché : vendeur → acheteur. Arène : challenger → défié.</p>
     <div class="dev-table-defile"><table class="dev-table">
-      <thead><tr><th>Quand</th><th>De → à</th><th>Envoi</th><th>Pourquoi</th><th>Adresse de l'envoi</th></tr></thead>
-      <tbody>${L.map(x => `<tr><td>${_devDate(x.quand)}</td>
+      <thead><tr><th>Quand</th><th>Type</th><th>De → à</th><th>Quoi</th><th>Pourquoi</th><th>Adresse</th></tr></thead>
+      <tbody>${L.map(x => `<tr><td>${_devDate(x.quand)}</td><td style="white-space:nowrap">${TYPES[x.type || "poste"] || echapper(x.type)}</td>
         <td><button class="dev-lien" data-liste-nom="${echapper(x.de)}">${echapper(x.de)}</button> → <button class="dev-lien" data-liste-nom="${echapper(x.a)}">${echapper(x.a)}</button></td>
         <td>${quoi(x)}</td><td>${pourquoi(x)}</td><td><span class="dev-ip">${echapper(x.ip || "—")}</span></td></tr>`).join("")}</tbody></table></div>`;
   zl.querySelectorAll("[data-liste-nom]").forEach(b => b.addEventListener("click", () => {

@@ -77,7 +77,10 @@ async function _syncCredits(){
 }
 async function _chargerOffres(faction){
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return [];
-  const { data, error } = await sb.from("offres").select("*").eq("faction", faction).order("prix",{ascending:true}).limit(300);
+  /* v3.89 (K391) — le serveur choisit les lots à montrer (`marche_offres`) : jamais ceux d'un personnage lié à toi par
+     l'adresse IP, sauf si un modérateur vous a déliés. Repli sur la table si la fonction manque (serveur pas encore à jour). */
+  let { data, error } = await sb.rpc("marche_offres", { p_faction: faction });
+  if(error){ ({ data, error } = await sb.from("offres").select("*").eq("faction", faction).order("prix",{ascending:true}).limit(300)); }
   if(error){ console.warn("[marche]", error.message); return []; }
   const rows=data||[]; const ids=[...new Set(rows.map(o=>o.vendeur_id))];
   const noms={}; if(ids.length){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",ids); for(const p of (pubs||[])) noms[p.id]=p.nom; }

@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.89 : ?v=492). Voir o_v389.js.
 // Banc v3.88 (K389) — « Ranger à la maison » dans la fenêtre d'un objet du sac (maquette A). Lance le scénario « maisonsac ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v388.js <racine du jeu>
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
