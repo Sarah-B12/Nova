@@ -365,6 +365,18 @@ function texteSac(){
   //   « PLEIN » reste, parce que c'est un avertissement et pas une information.
   return `<span class="sac-jauge${libre<=0?" plein":(libre<=5?" bas":"")}">Sac : ${uti}/${cap}${libre<=0?" · PLEIN":""}</span>`;
 }
+/* v3.90 (K395) — tout est fait pour aujourd'hui dans un bio-dôme ou un enclos (idée d'un joueur) : au moins un
+   emplacement occupé ; chaque plante arrosée aujourd'hui et pas encore mûre (mûre = une récolte attend) ; chaque animal
+   adulte et tondu aujourd'hui (un jeune compte toujours comme « à faire », Ferragave ou pas : choix de l'autrice). Les
+   emplacements vides ne comptent pas. Structure à l'arrêt : on ne dit rien. */
+function structFaitAujourdhui(i){
+  const p = etat.terrain && etat.terrain.parcelles[i];
+  if(!p || (p.type!=="biodome" && p.type!=="enclos") || !Array.isArray(p.cases)) return false;
+  if(typeof structureHS==="function" && structureHS(i)) return false;
+  const occ = p.cases.filter(Boolean); if(!occ.length) return false;
+  if(p.type==="biodome") return occ.every(c => c.croissance < PLANT_MAX && memeJour(c.arrose));
+  return occ.every(c => c.repas >= animal(c.animal).repasAdulte && memeJour(c.tonte));
+}
 function majStruct(){
   const m=document.querySelector("#modale-struct"); if(!m) return;
   const p = structSel!=null ? etat.terrain.parcelles[structSel] : null;
@@ -397,6 +409,11 @@ function majStruct(){
     const b=document.createElement("button"); b.className="mini"; b.innerHTML=`Miner <span class="cout">−${COUT_TERRAIN.miner} % én.</span>`; b.disabled=stock<=0||placesLibres()<=0; b.addEventListener("click",()=>recolterMine(structSel)); row.appendChild(b);
     corps.innerHTML=`<p class="vide" style="margin:0 0 10px">Réserve : <b class="or">${stock}</b>/${p.max||MINE_MAX} minerais. Chaque extraction sort jusqu'à ${aptStructureLot(MINE_LOT)} minerais, selon leur rareté.${stock<=0?' <span style="color:var(--coral)">Mine épuisée — à démolir.</span>':''}</p>`;
     corps.appendChild(row); return;
+  }
+  if(structFaitAujourdhui(structSel)){   // v3.90 (K395)
+    const f=document.createElement("div"); f.className="struct-fait";
+    f.innerHTML = `✓ Tout est fait pour aujourd'hui. <small>${p.type==="biodome" ? "L'arrosage revient à minuit." : "La tonte revient à minuit."}</small>`;
+    corps.appendChild(f);
   }
   const grille=document.createElement("div"); grille.className="struct-grille";
   p.cases.forEach((c,ci)=>{
@@ -509,6 +526,7 @@ function majRecolte(){
     }
     // v0.91 : pastille d'intégrité (+ bulle au survol), seulement si abîmée.
     if(p && p.type!=="mousse" && typeof marqueIntegrite==="function") cell.insertAdjacentHTML("beforeend", marqueIntegrite(i));
+    if(p && structFaitAujourdhui(i)){ cell.insertAdjacentHTML("beforeend", `<span class="fait-ok" title="Tout est fait pour aujourd'hui">✓</span>`); cell.title = cell.title || "Tout est fait pour aujourd'hui"; }   // v3.90 (K395)
     g.appendChild(cell);
   });
   const pa=document.querySelector("#plot-actions"); if(!pa) return; pa.innerHTML="";

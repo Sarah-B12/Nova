@@ -13,6 +13,17 @@
     .pp-ami{ white-space:nowrap; }   /* v3.74 : un nom et son « · » ne se séparent pas */
     .mur-x{ background:none!important; border:none!important; color:#ff5257; cursor:pointer; font-size:15px; float:right; padding:0 4px; line-height:1.2; }
     .mur-ecrire{ margin-top:16px; }
+    /* v3.90 (K393) — aperçu du mur : le texte passe sous le nom, et le champ écrit à la taille du mur (15 px), pour que
+       les retours à la ligne tapés tombent là où ils tomberont sur le mur. */
+    .mur-msg .mur-txt{ display:block; margin-top:3px; }
+    .mur-msg{ line-height:1.5; }
+    .mur-ecrire textarea{ font-size:15px; line-height:1.5; }
+    .mur-apercu{ border:1px dashed var(--line); border-radius:8px; padding:4px 12px 2px; background:rgba(255,255,255,.02); min-height:72px; }
+    .mur-apercu-titre{ font-family:"Space Mono",monospace; font-size:11px; color:var(--sourdine); text-transform:uppercase; letter-spacing:.08em; padding-top:4px; }
+    .mur-apercu .mur-msg{ border-bottom:none; }
+    .pp-mur .mur-apercu .mur-msg{ border:none; padding:8px 0; margin:0; }
+    .mur-apercu .comm-nom{ cursor:default; }
+    .mur-bas-btns{ display:flex; gap:6px; }
     .mur-outils{ display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
     .emo-panneau{ display:flex; flex-wrap:wrap; gap:3px; width:100%; margin-top:5px;
                   background:#0f1830; border:1px solid var(--line); border-radius:8px; padding:6px; }
@@ -143,6 +154,30 @@ function _formatMur(t){
      .replace(/\[i\]([\s\S]*?)\[\/i\]/gi,"<i>$1</i>")
      .replace(/\[u\]([\s\S]*?)\[\/u\]/gi,"<u>$1</u>");
   return s.replace(/\n/g,"<br>");
+}
+/* v3.90 (K393) — bouton « Aperçu » d'un mur (idée d'une joueuse : « mes textes longs s'affichent tout moches »). Le champ
+   est remplacé par le message tel qu'il paraîtra sur le mur (même rendu, même taille de texte) ; « Modifier » revient au
+   champ. Publier marche depuis les deux, et revient au champ. Rien n'est envoyé au serveur. */
+function _brancherApercuMur(champSel){
+  const champ=document.querySelector(champSel); if(!champ) return;
+  const bloc=champ.closest(".mur-ecrire"); const bas=bloc && bloc.querySelector(".mur-bas"); if(!bas || bas.querySelector(".mur-apercu-b")) return;
+  const pub=bas.querySelector("button");
+  const grp=document.createElement("span"); grp.className="mur-bas-btns";
+  const b=document.createElement("button"); b.className="mini mur-apercu-b"; b.type="button"; b.textContent="Aperçu";
+  if(pub){ pub.replaceWith(grp); grp.append(b, pub); } else { bas.appendChild(b); }
+  const ap=document.createElement("div"); ap.className="mur-apercu"; ap.hidden=true; champ.after(ap);
+  const outils=bloc.querySelector(".mur-outils");
+  const edition=()=>{ ap.hidden=true; champ.hidden=false; if(outils) outils.hidden=false; b.textContent="Aperçu"; };
+  b.addEventListener("click", ()=>{
+    if(!ap.hidden){ edition(); champ.focus(); return; }
+    const t=(champ.value||"").trim();
+    const nom=(typeof etat!=="undefined" && etat.nom) ? etat.nom : "Toi";
+    ap.innerHTML=`<div class="mur-apercu-titre">Aperçu — comme sur le mur</div>`+(t
+      ? `<div class="mur-msg"><span class="mur-date itip-gris">maintenant</span> <span class="comm-nom">${echapper(nom)}</span> <span class="mur-txt">${_formatMur(t)}</span></div>`
+      : `<p class="vide">Rien à montrer : écris d'abord ton message.</p>`);
+    ap.hidden=false; champ.hidden=true; if(outils) outils.hidden=true; b.textContent="Modifier";
+  });
+  if(pub) pub.addEventListener("click", ()=>setTimeout(edition, 0));
 }
 function _brancherCompteurMur(champSel, compteSel, max){
   const champ=document.querySelector(champSel), cpt=document.querySelector(compteSel);
@@ -290,6 +325,7 @@ async function ouvrirPageProfil(nom){
   const champ=m.querySelector("#pp-mur-champ"); if(champ) champ.addEventListener("keydown",e=>{ if(e.key==="Enter" && (e.ctrlKey||e.metaKey)) _ppPublierMur(p.id); });
   _brancherCompteurMur("#pp-mur-champ","#pp-mur-compte",500);
   _remplirBarreMur("#pp-mur-outils"); _brancherOutilsMur("#pp-mur-champ","#pp-mur-outils");
+  _brancherApercuMur("#pp-mur-champ");   // v3.90 (K393)
   _ppChargerJauges(p.id);   // asynchrone : le serveur décide si le lien d'amitié autorise l'affichage
 
   _ppChargerMur(p.id);

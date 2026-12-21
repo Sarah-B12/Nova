@@ -101,6 +101,10 @@
   .ip-bulle .ip-etat { color:currentColor; }
   /* Les deux dernières colonnes de la grille : la bulle sortirait de l'écran. */
   .plot:nth-child(6n) .ip-bulle, .plot:nth-child(6n-1) .ip-bulle { right:auto; left:0; }
+  /* v3.90 (K395) — bio-dôme ou enclos : tout est fait pour aujourd'hui (en haut à gauche ; l'intégrité est à droite). */
+  .fait-ok { position:absolute; top:4px; left:4px; width:18px; height:18px; border-radius:50%; background:var(--vert,#8bd450); color:#0a1a10; font-size:12px; font-weight:700; line-height:1; display:grid; place-items:center; box-shadow:0 0 0 2px rgba(6,14,30,.8), 0 0 8px rgba(139,212,80,.6); z-index:3; pointer-events:none; }
+  .struct-fait { margin:0 0 12px; padding:8px 12px; border-radius:8px; border:1px solid rgba(139,212,80,.4); background:rgba(139,212,80,.08); color:var(--vert,#8bd450); font-size:14px; }
+  .struct-fait small { color:var(--sourdine); font-size:12px; }
   .badge-hs { position:absolute; top:2px; left:2px; right:18px; text-align:center; font-family:"Space Mono",monospace; font-size:9px; color:#ff5257; background:rgba(6,14,30,.78); border-radius:4px; padding:1px 2px; pointer-events:none; }
   .badge-plot { position:absolute; bottom:2px; left:2px; right:2px; text-align:center; font-family:"Space Mono",monospace; font-size:9px; color:var(--orange-hi); background:rgba(6,14,30,.72); border-radius:4px; padding:1px 2px; }
   .plot-actions { margin-top:4px; }

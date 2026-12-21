@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.90 : ?v=493). Voir o_v390.js.
 // Banc v3.89 (K390, K391, K392) — Poste perturbée (jamais après la fin), marché sans les lots des personnages liés par
 // l'adresse IP (marche_offres), console : alertes Poste / Marché / Arène et « Délier ». Lance le scénario « liensip ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v389.js <racine du jeu>

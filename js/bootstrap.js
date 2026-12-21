@@ -77,6 +77,7 @@ document.querySelector("#mur-publier").addEventListener("click", publierMur);
 document.querySelector("#mur-champ").addEventListener("keydown", e => { if(e.key==="Enter" && (e.ctrlKey||e.metaKey)) publierMur(); });
 if(typeof _brancherCompteurMur==="function") _brancherCompteurMur("#mur-champ","#mur-compte",500);
 if(typeof _remplirBarreMur==="function"){ _remplirBarreMur("#mur-outils"); _brancherOutilsMur("#mur-champ","#mur-outils"); }
+if(typeof _brancherApercuMur==="function") _brancherApercuMur("#mur-champ");   // v3.90 (K393)
 document.querySelector("#mur-visibilite").addEventListener("change", e => { etat.murOuvertA=e.target.value; sauvegarder(); });
 document.querySelector("#auth-valider").addEventListener("click", validerAuth);
 document.querySelector("#auth-tab-c").addEventListener("click", ()=>basculerAuth("connexion"));

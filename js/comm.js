@@ -572,13 +572,19 @@ function vueAnnonces(toutes, miennes){
      compte : une barre de sept boutons dont cinq vides serait du décor. */
   const parTag = {}; for(const a of toutes) parTag[a.tag||"divers"] = (parTag[a.tag||"divers"]||0)+1;
   const dispo = ANNONCE_TAGS.filter(t=>parTag[t.id]);
-  if(dispo.length > 1){
+  /* v3.90 (K394) — « Mes annonces » (demande d'une joueuse : retrouver les siennes sans tout parcourir) : seulement si
+     on en a publié une ET qu'il y en a d'autres (sinon le filtre ne filtre rien). */
+  const nMiennes = toutes.filter(a=>a.moi).length;
+  const btnMiennes = (nMiennes && nMiennes < toutes.length) ? `<button class="jf-b${_annFiltre==="miennes"?" actif":""}" data-af="miennes">Mes annonces (${nMiennes})</button>` : "";
+  if(_annFiltre==="miennes" && !btnMiennes) _annFiltre = "tout";
+  if(dispo.length > 1 || btnMiennes){
     h+=`<div class="journal-filtres" id="ann-filtres">`
       + `<button class="jf-b${_annFiltre==="tout"?" actif":""}" data-af="tout">Toutes (${toutes.length})</button>`
-      + dispo.map(t=>`<button class="jf-b${_annFiltre===t.id?" actif":""}" data-af="${t.id}">${t.nom} (${parTag[t.id]})</button>`).join("")
+      + btnMiennes
+      + (dispo.length > 1 ? dispo : []).map(t=>`<button class="jf-b${_annFiltre===t.id?" actif":""}" data-af="${t.id}">${t.nom} (${parTag[t.id]})</button>`).join("")
       + `</div>`;
   }
-  const vues = toutes.filter(a=>_annFiltre==="tout" || (a.tag||"divers")===_annFiltre);
+  const vues = toutes.filter(a=>_annFiltre==="tout" || (_annFiltre==="miennes" ? a.moi : (a.tag||"divers")===_annFiltre));
   h+=`<div class="annonce-mur">`;
   if(!toutes.length) h+=`<p class="vide">Aucune annonce pour l'instant. Sois le premier à publier !</p>`;
   else if(!vues.length) h+=`<p class="vide">Aucune annonce dans cette rubrique.</p>`;
