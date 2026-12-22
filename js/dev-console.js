@@ -612,8 +612,8 @@ function majDev(){
         <p class="dev-note"><b>Ouvrir (gratuit)</b> : le serveur croit à un premier choix — aucun coût, et <b>le genre redevient modifiable</b>. <b>Ouvrir (payant)</b> : le verrou est écoulé mais le régime normal s'applique — genre figé, 5 000 ₡. <b>Refermer</b> : reverrouillé 180 jours. Tracé dans le journal admin.</p></div>`;
       h += `<div class="dev-bloc"><h4>Donner des points d'Aptitude</h4>
         <div class="dev-champ"><input id="dev-pa-pseudo" placeholder="Pseudo"><input id="dev-pa-n" type="number" min="1" max="30" value="1" style="width:5em">
-          <button class="mini" id="dev-pa-btn">Donner</button></div>
-        <p class="dev-note">1 à 30 PA. Le joueur les reçoit à sa prochaine relève (au plus 2 min s'il est en ligne, sinon à sa connexion), avec un message dans son journal. Journalisé.</p></div>`;   // v1.26
+          <button class="mini" id="dev-pa-btn">Donner</button> <button class="mini" id="dev-respec-btn">Offrir une réattribution</button></div>
+        <p class="dev-note">1 à 30 PA. Le joueur les reçoit à sa prochaine relève (au plus 2 min s'il est en ligne, sinon à sa connexion), avec un message dans son journal. Journalisé.<br><b>Offrir une réattribution</b> (v3.91) : sa prochaine réattribution d'aptitudes ne lui coûtera rien (le bouton de son onglet Aptitudes affiche « offert » à la prochaine ouverture). Journalisé.</p></div>`;   // v1.26
       h += `<div class="dev-bloc"><h4>Chute de débris (test)</h4>
         <div class="dev-champ"><select id="dev-debris-carte"><option value="">Au hasard</option><option value="braise">La Braise</option><option value="suaire">Le Suaire</option><option value="silene">Silène</option></select>
           <button class="mini" id="dev-debris-lancer">Lancer maintenant</button><button class="mini danger" id="dev-debris-arreter">Arrêter</button></div>
@@ -670,6 +670,7 @@ function majDev(){
     g.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click", ()=>_appAppel(b.dataset.app)));
     g.querySelector("#dev-nom-btn").addEventListener("click", devNommer);
     const _paB = g.querySelector("#dev-pa-btn"); if(_paB) _paB.addEventListener("click", devDonnerPA);   // v1.26
+    const _rsB = g.querySelector("#dev-respec-btn"); if(_rsB) _rsB.addEventListener("click", devOffrirReattribution);   // v3.91 (K398)
     const _dbL = g.querySelector("#dev-debris-lancer");  if(_dbL) _dbL.addEventListener("click", devDebrisLancer);    // v1.31
     const _dbA = g.querySelector("#dev-debris-arreter"); if(_dbA) _dbA.addEventListener("click", devDebrisArreter);   // v1.31
     // v1.61 — Missions
@@ -693,6 +694,15 @@ async function devDonnerPA(){
   if(error || !res || !res.ok){ alert("Échec : "+((res&&res.err)||(error&&error.message)||"?")); return; }
   journal(`[DEV] ${n} PA donné${n>1?"s":""} à ${res.nom}.`,"alerte");
   if(id === (typeof _monId!=="undefined" ? _monId : null)) aptConsommerDons();
+}
+/* v3.91 (v351, K398) — la prochaine réattribution des aptitudes d'un joueur redevient offerte. */
+async function devOffrirReattribution(){
+  const pseudo = (document.querySelector("#dev-pa-pseudo").value||"").trim();
+  if(!pseudo){ alert("Indique un pseudo."); return; }
+  const id = (typeof _idDe==="function") ? await _idDe(pseudo) : null; if(!id){ alert("Pseudo introuvable."); return; }
+  const { data:res, error } = await sb.rpc("admin_offrir_reattribution", { p_profil:id });
+  if(error || !res || !res.ok){ alert("Échec : "+((res&&res.err)||(error&&error.message)||"?")); return; }
+  journal(`[DEV] Réattribution des aptitudes offerte à ${res.nom}${res.deja ? " (elle l'était déjà)" : ""}.`,"alerte");
 }
 /* v1.61 — MISSIONS (v182-v183). Noms : reflet de mission_types (console seulement). */
 const DEV_MISSIONS = { bouture:"La bouture capricieuse", balise:"La balise sous la glace", infiltration:"L'infiltration",

@@ -520,7 +520,78 @@ const FAB_REFUS = {
   pause:       "Tu es en pause : rien ne se fabrique d'ici ton retour.",
   permis:      "Assemblage de vaisseau verrouillé : permis de vaisseau requis."
 };
-async function fabriquer(seuil){
+/* Maître-artisan : −1 sur la plus grosse matière première (min 1). Partagé par fabriquer et _fabMax (v3.91). */
+function _fabQtes(ings){
+  const qtes = ings.map(g => g.qte);
+  if(aptFabMaitre()){
+    let bi = -1;
+    ings.forEach((g,i)=>{ if(g.id && item(g.id).type==="matiere" && qtes[i]>1 && (bi<0 || qtes[i]>qtes[bi])) bi=i; });
+    if(bi>=0) qtes[bi] -= 1;
+  }
+  return qtes;
+}
+/* v3.91 (K399) — FABRIQUER PLUSIEURS FOIS D'UN COUP (demande d'un joueur, choix B de l'autrice : − / + et « Fabriquer ×3 »).
+   Le plafond est ce que permettent les matières (sac + coffre si on y a accès, Maître-artisan compris) : 9 Cendrite →
+   2 lingots (4 chacun). Règle de l'autrice : « quand on demande à en faire 3, le jeu en fait 3, c'est tout » — pas de
+   compteur ni d'« Arrêter » ; si le sac ne peut pas tout recevoir, rien n'est fabriqué et le journal le dit (calcul fait
+   AVANT, objet par objet : ce qui sort du coffre, ce qui est consommé, ce qui sort de l'atelier). Le jeu enchaîne ensuite
+   les fabrications une par une (chacune contrôlée par le serveur, comme avant) et écrit UNE ligne au journal. */
+function _fabMax(ings){
+  if(ings.some(g => g.id === null)) return 0;
+  const q = _fabQtes(ings);
+  return Math.max(0, Math.min(...ings.map((g,i) => Math.floor(dispoFab(g.id) / Math.max(1, q[i])))));
+}
+function _fabQteSortie(nom){ const m = String(nom).match(/[×x]\s*(\d+)/); return m ? parseInt(m[1], 10) : 1; }
+/* Le sac peut-il recevoir n fabrications ? (places = unités ; la Production en série, tirée par le serveur, n'est pas
+   comptée : s'il manque alors la place, le serveur refuse cet objet-là et le journal le dit.) */
+function _fabPlaceOk(ings, n, nom){
+  const q = _fabQtes(ings), sac = {}, cof = {}; let libre = placesLibres();
+  ings.forEach(g => { sac[g.id] = etat.sac[g.id] || 0; cof[g.id] = coffreAccessible() ? (etat.coffre[g.id] || 0) : 0; });
+  const sortie = _fabQteSortie(nom);
+  for(let k = 0; k < n; k++){
+    for(let i = 0; i < ings.length; i++){
+      const id = ings[i].id, manque = q[i] - sac[id];
+      if(manque > 0){ if(cof[id] < manque) return false; cof[id] -= manque; sac[id] += manque; libre -= manque; if(libre < 0) return false; }
+    }
+    ings.forEach((g, i) => { sac[g.id] -= q[i]; libre += q[i]; });
+    libre -= sortie; if(libre < 0) return false;
+  }
+  return true;
+}
+const _fabQte = {};          // quantité choisie par recette (seuil → n), gardée d'un redessin à l'autre
+let _fabSerie = false;       // une série est en cours (les boutons de l'atelier sont grisés)
+async function fabriquerSerie(seuil, n){
+  if(_fabSerie || _fabEnCours) return;
+  const f = etat.formation; if(!f) return;
+  const rec = FORMATIONS[f.cle].recettes.find(r => r[0] === seuil); if(!rec) return;
+  const [, nom, ingTxt] = rec, ings = parseIngredients(ingTxt);
+  n = Math.max(1, n|0);
+  if(n > _fabMax(ings)){ journal(`Pas assez de matières pour ${n}× ${nom}.`, "alerte"); return; }
+  if(!_fabPlaceOk(ings, n, nom)){ journal(`Pas assez de place dans ton sac pour fabriquer ${n}× ${nom} : rien n'a été fabriqué.`, "alerte"); return; }
+  _fabSerie = true;
+  const _defil = _noterDefilement(document.querySelector(".atelier-liste"));
+  if(typeof majStruct === "function") majStruct();
+  const tot = { n:0, serie:0, points:0, xp:0, recup:{} };
+  try{
+    for(let k = 0; k < n; k++){
+      const r = await fabriquer(seuil, true);
+      if(!r) break;
+      tot.n++; if(r.serie) tot.serie++; tot.points += r.points; tot.xp += r.xp;
+      if(r.recup) tot.recup[r.recup] = (tot.recup[r.recup] || 0) + 1;
+    }
+  } finally {
+    _fabSerie = false; _fabQte[seuil] = 1;
+  }
+  if(tot.n){
+    const rec = Object.entries(tot.recup).map(([id, c]) => `+${c} ${item(id) ? item(id).nom : id}`).join(", ");
+    journal(`Fabriqué : ${tot.n}× ${nom}${tot.serie ? ` (+${tot.serie} en série)` : ""}.` + (rec ? ` Récup : ${rec}.` : "")
+      + (tot.points > 0 ? ` +${tot.points} pt${tot.points > 1 ? "s" : ""} de formation.` : " (recette épuisée, +0 pt)")
+      + (tot.xp > 0 ? ` +${tot.xp} XP.` : "") + (tot.n < n ? ` (${n - tot.n} non fabriqué${n - tot.n > 1 ? "s" : ""} : voir ci-dessus)` : ""), "gain");
+  }
+  apresAction(); if(typeof majStruct === "function") majStruct();
+  _rendreDefilement(_defil);
+}
+async function fabriquer(seuil, enSerie){
   if(typeof enPrison==="function" && enPrison()){ journal("Tu es en prison — impossible d'agir jusqu'à ta libération.","alerte"); return; }
   const f = etat.formation; if(!f) return;
   f.fait = f.fait || {};
@@ -531,13 +602,7 @@ async function fabriquer(seuil){
   const ings = parseIngredients(ingTxt);
   if(ings.some(g => g.id === null)){ journal("Cette recette exige un intermédiaire d'un autre métier, pas encore disponible.", "alerte"); return; }
 
-  // Maître-artisan : −1 sur la plus grosse matière première (min 1)
-  const qtes = ings.map(g => g.qte);
-  if(aptFabMaitre()){
-    let bi = -1;
-    ings.forEach((g,i)=>{ if(g.id && item(g.id).type==="matiere" && qtes[i]>1 && (bi<0 || qtes[i]>qtes[bi])) bi=i; });
-    if(bi>=0) qtes[bi] -= 1;
-  }
+  const qtes = _fabQtes(ings);   // Maître-artisan : −1 sur la plus grosse matière première (min 1)
   for(let i=0;i<ings.length;i++){
     if(dispoFab(ings[i].id) < qtes[i]){
       journal(`Il manque ${qtes[i] - dispoFab(ings[i].id)}× ${item(ings[i].id).nom}${coffreAccessible()?" (sac + coffre)":""}.`, "alerte"); return;
@@ -570,14 +635,16 @@ async function fabriquer(seuil){
   const gagne = res.points|0;                       // v3.47 (v335, K356) : comptés par le serveur
   if(res.formation !== undefined) _adopterFormation(res.formation);
   const xpA = res.xp|0;   // v2.49 (K173) : les gros objets rapportent de l'XP — v2.88 : créditée par le serveur
-  journal(`Fabriqué : ${nom}${bonus2?" ×2 (série)":""}.` + (rendu?` Récup : +1 ${rendu}.`:"") + (gagne > 0 ? ` +${gagne} pt${gagne>1?"s":""} de formation.` : " (recette épuisée, +0 pt)") + (xpA > 0 ? ` +${xpA} XP.` : ""), "gain");
+  if(!enSerie) journal(`Fabriqué : ${nom}${bonus2?" ×2 (série)":""}.` + (rendu?` Récup : +1 ${rendu}.`:"") + (gagne > 0 ? ` +${gagne} pt${gagne>1?"s":""} de formation.` : " (recette épuisée, +0 pt)") + (xpA > 0 ? ` +${xpA} XP.` : ""), "gain");
   if(typeof res.xp_total === "number" && typeof adopterXpTotal === "function") adopterXpTotal(res.xp_total);   // après la ligne : un « Niveau N atteint » vient ensuite
   /* v1.86 — retour de l'autrice : la liste remontait tout en haut après chaque
      fabrication (on enchaîne vingt lingots de Givrite tout en bas). On note le
      défilement des conteneurs AVANT le redessin et on le rend APRÈS. */
+  if(enSerie) return { serie:bonus2, recup:res.recup || null, points:gagne, xp:xpA };   // v3.91 : la série écrit une seule ligne
   const _defil = _noterDefilement(document.querySelector(".atelier-liste"));
   apresAction(); majStruct();
   _rendreDefilement(_defil);
+  return true;
 }
 function _noterDefilement(el){
   const l = [{ el:null, top:(typeof window!=="undefined" ? window.scrollY : 0) }];
@@ -634,10 +701,32 @@ function renderAtelier(corps){
       `<span class="recette-seuil">${seuil}</span>
        <span class="recette-corps"><b class="recette-nom">${nom}</b>${_mentionNivFab(nom)} <small class="recette-gain">+${ptsFab(nom)} pt${ptsFab(nom)>1?"s":""}${xpAtelier(nom) > 0 ? ` · +${xpAtelier(nom)} XP` : ""}</small><span class="recette-ing">${ingHtml}</span>
        ${inconnu ? '<span class="recette-note">intermédiaire d\'un autre métier requis</span>' : (epuise ? '<span class="recette-note">recette épuisée (+0 pt)</span>' : "")}</span>`;
-    const b = document.createElement("button"); b.className = "mini"; b.textContent = "Fabriquer";
-    b.disabled = manque;
-    b.addEventListener("click", () => fabriquer(seuil));
-    l.appendChild(b);
+    /* v3.91 (K399) : − n + et « Fabriquer ×n » (n ≤ ce que permettent les matières) ; pendant une série, tous les
+       boutons de l'atelier sont grisés (pas de compteur : choix de l'autrice). */
+    const zone = document.createElement("span"); zone.className = "fab-qte";
+    const b = document.createElement("button"); b.className = "mini";
+    const serie = _fabSerie;
+    {
+      const max = manque ? 0 : _fabMax(ings);
+      const n = Math.max(1, Math.min(_fabQte[seuil] || 1, max || 1));
+      _fabQte[seuil] = n;
+      b.textContent = n > 1 ? `Fabriquer ×${n}` : "Fabriquer";
+      b.disabled = manque || serie;
+      if(max > 1){
+        const pas = document.createElement("span"); pas.className = "fab-pas";
+        pas.innerHTML = `<button type="button" class="fab-moins" aria-label="Un de moins"${n <= 1 || serie ? " disabled" : ""}>−</button><span class="fab-n">${n}</span><button type="button" class="fab-plus" aria-label="Un de plus"${n >= max || serie ? " disabled" : ""}>+</button>`;
+        const maj = d => { _fabQte[seuil] = Math.max(1, Math.min(max, (_fabQte[seuil] || 1) + d)); const v = _fabQte[seuil];
+          pas.querySelector(".fab-n").textContent = v; pas.querySelector(".fab-moins").disabled = v <= 1; pas.querySelector(".fab-plus").disabled = v >= max;
+          b.textContent = v > 1 ? `Fabriquer ×${v}` : "Fabriquer"; };
+        pas.querySelector(".fab-moins").addEventListener("click", () => maj(-1));
+        pas.querySelector(".fab-plus").addEventListener("click", () => maj(+1));
+        pas.title = `${max} au plus avec tes matières`;
+        zone.appendChild(pas);
+      }
+      b.addEventListener("click", () => { const k = _fabQte[seuil] || 1; if(k > 1) fabriquerSerie(seuil, k); else fabriquer(seuil); });
+    }
+    zone.appendChild(b);
+    l.appendChild(zone);
     liste.appendChild(l);
   });
   if(liste.children.length === 0) liste.innerHTML = `<p class="vide">Aucune recette débloquée pour l'instant.</p>`;

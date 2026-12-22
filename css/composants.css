@@ -20,6 +20,12 @@
   .form-remplissage { height:100%; background:linear-gradient(90deg, var(--orange), var(--orange-hi)); }
   /* Atelier : lignes de recette fabricables */
   .atelier-liste { max-height:52vh; overflow:auto; }
+  /* v3.91 (K399) — fabriquer plusieurs fois : − n + à gauche du bouton. */
+  .fab-qte { display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:auto; }
+  .fab-pas { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .fab-pas button { background:transparent; border:none; color:var(--text); width:24px; height:26px; cursor:pointer; font-size:15px; padding:0; }
+  .fab-pas button:disabled { opacity:.35; cursor:default; }
+  .fab-pas .fab-n { min-width:22px; text-align:center; font-family:"Space Mono",monospace; font-size:13px; }
   .recette-ligne .mini { margin-left:auto; align-self:center; flex:0 0 auto; }
   .recette-ing .ing-tag { display:inline-block; margin-right:4px; }
   .recette-ing .ing-tag.ok { color:var(--bleu); }

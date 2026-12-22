@@ -132,7 +132,7 @@ function aptCombatDegats(d){ let m = 1; if(_apt("sv3")) m *= 0.75; return Math.m
 /* ---------- Mine (v3.47, v335, K357) ----------
    Le minage est TIRÉ PAR LE SERVEUR (_mine_tirer) : lot 3 à 6, Surrégime (ro4) × 1,5, Fournaise (ig2, zone chaude)
    × 1,15, boisson « mine » ; chaque minerai : Isolation (to1, zone froide) 15 % de Givrite, sinon Cendrite 40 (24 avec
-   l'Œil du mineur, pr3), Voltane 30, Silite 18, Givrite 9 ; Veine de cristal (to4, zone froide) 2,5 % d'un Cristal de
+   l'Œil du mineur, pr3), Voltane 30, Silite 18, Givrite 9 ; Veine de cristal (to4, zone froide ; v3.91 : après Q23, seleniteConnue) 2 % d'un Cristal de
    Sélénite, hors réserve et jamais doublé (K179, K184). aptMoinsCendrite, aptMineLot, aptGivriteForcee et
    aptVeineCristal sont retirées (plus rien ne les lisait). Changer une de ces règles = changer _mine_tirer. */
 const APT_VEINE_ITEM = "selenite";   // le Cristal de la Veine, à part dans le compte rendu du minage

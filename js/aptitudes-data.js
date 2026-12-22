@@ -83,7 +83,7 @@ const APT_FACTIONS = {
        2) ; nouveau 4ᵉ nœud (2 PA) : l'aiguille de Sélénite pousse un jour plus vite. Les PA en trop sont rendus
        (_aptMigrer, APT_VERSION 254). */
     { id:"to3", nom:"Réserves d'hiver",effet:"+2 places de coffre par palier de maison (stockage accru)." },
-    { id:"to4", nom:"Veine de cristal",effet:"2,5 % de chance d'extraire un Cristal de Sélénite à chaque minage en zone froide.", deblocage:true },   // v2.52 (K184) : Nyx 5 % → Sélénite 2,5 % ; v2.54 : 3ᵉ nœud
+    { id:"to4", nom:"Veine de cristal",effet:"2 % de chance d'extraire un Cristal de Sélénite à chaque coup de mine — seulement quand tu as découvert la Sélénite (quête 23 : « Ce qui brille sous la glace »). Avant, cette aptitude ne trouve rien.", deblocage:true },   // v3.91 (v351, K397) : 2,5 % → 2 %, après Q23 ;   // v2.52 (K184) : Nyx 5 % → Sélénite 2,5 % ; v2.54 : 3ᵉ nœud
     { id:"to5", nom:"Cœur de givre",   effet:"Ton aiguille de Sélénite mûrit en 3 jours au lieu de 4." }   // v2.54 (K188)
   ]},
   rouage: { nom:"Le Rouage — Machines & Récup", noeuds:[

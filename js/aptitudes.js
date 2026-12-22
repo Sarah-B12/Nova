@@ -111,8 +111,23 @@ function acheterApt(chaine, idx){
    v2.95 (v297) — c'est le SERVEUR qui décide du prix (`perso_base.respec_offert`, repris de `respecOffert`) ;
    `etat.respecOffert` ne sert plus qu'à l'affichage du bouton et de la question. */
 function respecGratuit(){ return !etat.respecOffert; }
+/* v3.91 (v351, K398) — le prix vient du SERVEUR (`aptitudes_reattribution_cout`) : un admin peut offrir de nouveau une
+   réattribution (console), ce que le drapeau de la sauvegarde ne savait pas. Relu à l'ouverture des Aptitudes (une fois
+   par minute au plus) et juste avant de réattribuer. */
+let _aptCoutLu = 0;
+async function _aptRafraichirCout(force){
+  if(!force && Date.now() - _aptCoutLu < 60000) return;
+  if(typeof sb === "undefined" || !sb || typeof SERVEUR_DISPO !== "undefined" && !SERVEUR_DISPO) return;
+  _aptCoutLu = Date.now();
+  let r = null;
+  try{ r = (await sb.rpc("aptitudes_reattribution_cout", {})).data; }catch(e){ r = null; }
+  if(!r || !r.ok || typeof r.cout !== "number") return;
+  const offert = r.cout > 0;
+  if(etat.respecOffert !== offert){ etat.respecOffert = offert; if(typeof majAptitudes === "function") majAptitudes(); }
+}
 function respecCout(){ return respecGratuit() ? 0 : APT_RESPEC; }
 async function respecApt(){
+  await _aptRafraichirCout(true);   // v3.91 (K398)
   const e = aptEtat();
   if(e.pris.length === 0){ journal("Aucune aptitude à réattribuer.","alerte"); return; }
   const cout = respecCout();
@@ -296,7 +311,9 @@ function majAptitudes(){
     spe.innerHTML = `<p class="vide">Rejoins une faction pour débloquer tes aptitudes spéciales.</p>`;
   }
 
-  const rb = panneau.querySelector("#apt-respec"); if(rb) rb.disabled = e.pris.length === 0 || etat.credits < respecCout();
+  const rb = panneau.querySelector("#apt-respec"); if(rb){ rb.disabled = e.pris.length === 0 || etat.credits < respecCout();
+    rb.textContent = `Réattribuer (${respecGratuit() ? "offert" : APT_RESPEC.toLocaleString("fr-FR")+" ₡"})`; }   // v3.91 : le prix peut changer
+  if(panneau.offsetParent !== null) _aptRafraichirCout(false);   // seulement quand l'onglet Aptitudes est à l'écran
 }
 // Note : pas d'appel au chargement — `etat` n'existe qu'après bootstrap.js.
 // Le premier rendu (et tous les suivants) passe par afficher() dans rendu.js.

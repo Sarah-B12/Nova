@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.91 : ?v=494). Voir o_v391.js.
 // Banc v3.90 (K393 → K396) — aperçu du mur (bouton, texte sous le nom, champ à 15 px), filtre « Mes annonces », ✓ du
 // bio-dôme et de l'enclos quand tout est fait, nom du marché dans le message de vente (v350). Lance le scénario « v390s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v390.js <racine du jeu>
