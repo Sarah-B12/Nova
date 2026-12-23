@@ -196,6 +196,7 @@ const DELAIS = {
   v390s:     { profil: 50, sac: 50, jauges: 50 },    // v3.90 : aperçu du mur, Mes annonces, ✓ du terrain, marché nommé (o_v390s.js)
   v391s:     { profil: 50, sac: 50, jauges: 50 },    // v3.91 : fabriquer plusieurs fois, Veine de cristal, réattribution (o_v391s.js)
   v392s:     { profil: 50, sac: 50, jauges: 50 },    // v3.92 : niveaux relevés, objets gardés, Mes ventes (o_v392s.js)
+  v393s:     { profil: 50, sac: 50, jauges: 50 },    // v3.93 : équiper l'exemplaire choisi (o_v393s.js)
   soldeserveur: { profil: 50, sac: 50, jauges: 50 }, // v3.79 : un solde du serveur n'est pas renvoyé une 2e fois (o_soldeserveur.js)
   murneuf: { profil: 50, sac: 50, jauges: 50 }, // v3.80 : le mur se recharge (o_murneuf.js)
   tempsmin: { profil: 50, sac: 50, jauges: 50 }, // v3.81 : une victoire trop rapide attend le temps minimum (o_tempsmin.js)

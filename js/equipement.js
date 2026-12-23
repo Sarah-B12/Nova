@@ -193,7 +193,7 @@ function equipEsquive(){ return _equipEffets().reduce((s,e)=>s+(e.esquive||0),0)
 function equipDouble(){ return _equipEffets().reduce((s,e)=>s+(e.double||0),0); }
 
 /* ---------- Équiper / déséquiper ---------- */
-async function equiper(id, slot){
+async function equiper(id, slot, acquis){   // v3.93 : acquis = l'exemplaire choisi (facultatif)
   const cat = slotEquip(id); if(!cat) return;
   if(typeof verifierNiveau==="function" && !verifierNiveau(id)) return;   // v1.33 : niveau requis
   // Armes à une main : sans emplacement précisé, on cherche une main LIBRE.
@@ -216,7 +216,7 @@ async function equiper(id, slot){
   // L'objet passe dans le lieu « equipe » : le serveur connaît l'arsenal porté
   // et peut calculer force_combat sans croire le client sur parole.
   _equipEnCours = true;   // v1.17 : la réconciliation ne doit pas placer l'objet ailleurs pendant ce temps
-  let okR; try{ okR = await rangerServeur(id, 1, "equipe", "sac"); } finally { _equipEnCours = false; }
+  let okR; try{ okR = await rangerServeur(id, 1, "equipe", "sac", acquis); } finally { _equipEnCours = false; }
   if(!okR) return;
   const ts = Date.now();
   etat.equipement[slot] = id;
@@ -342,7 +342,21 @@ function ouvrirPicker(slot){
     html += `<div class="picker-ligne equipe" data-item="${equipe}"><span class="picker-ic">${iconeItem(equipe)}</span><span class="picker-nom"><b>${item(equipe).nom}</b> <span class="qte">équipé</span><span class="picker-effet">${effetTexte(equipe)}</span>${texteUsureEquipe(slot) ? `<span class="picker-usure${_classeUsure(slot)}">⏳ ${texteUsureEquipe(slot)}</span>` : ""}</span><button class="mini danger" data-retirer="1">Retirer</button></div>`;
   }
   if(dispo.length){
-    for(const it of dispo) html += `<div class="picker-ligne" data-eq="${it.id}" data-item="${it.id}"><span class="picker-ic">${iconeItem(it.id)}</span><span class="picker-nom"><b>${it.nom}</b>${(typeof mentionNiveauHtml==="function") ? mentionNiveauHtml(it.id) : ""} <span class="qte">×${etat.sac[it.id]}</span>${estDeuxMains(it.id)?' <span class="qte">· 2 mains</span>':''}<span class="picker-effet">${effetTexte(it.id)}</span></span><button class="mini">Équiper</button></div>`;
+    /* v3.93 (K403) — une ligne par EXEMPLAIRE (réunis par jour, comme les cases du sac), du plus neuf au plus ancien,
+       chacun avec ses jours avant rupture : on équipe celui qu'on choisit (le serveur reçoit sa date). */
+    for(const it of dispo){
+      const exs = (typeof fusionLotsMemeJour==="function" && typeof lotsDe==="function")
+        ? fusionLotsMemeJour(lotsDe(it.id, "sac").filter(l => l.qte > 0).sort((a,b)=>b.acquis-a.acquis)) : [];
+      if(exs.length > 1 || (exs.length === 1 && exs[0].acquis != null)){
+        for(const ex of exs){
+          const jr = (typeof _joursLotAffiche==="function") ? _joursLotAffiche(ex) : "?";
+          const usure = (typeof jr === "number") ? `<span class="picker-usure${jr<1?" usure-critique":(jr<3?" usure-basse":"")}">⏳ ${jr} jour${jr>1?"s":""} avant rupture</span>` : "";
+          html += `<div class="picker-ligne" data-eq="${it.id}" data-acquis="${ex.acquis}" data-item="${it.id}"><span class="picker-ic">${iconeItem(it.id)}</span><span class="picker-nom"><b>${it.nom}</b>${(typeof mentionNiveauHtml==="function") ? mentionNiveauHtml(it.id) : ""} <span class="qte">×${ex.qte}</span>${estDeuxMains(it.id)?' <span class="qte">· 2 mains</span>':''}<span class="picker-effet">${effetTexte(it.id)}</span>${usure}</span><button class="mini">Équiper</button></div>`;
+        }
+        continue;
+      }
+      html += `<div class="picker-ligne" data-eq="${it.id}" data-item="${it.id}"><span class="picker-ic">${iconeItem(it.id)}</span><span class="picker-nom"><b>${it.nom}</b>${(typeof mentionNiveauHtml==="function") ? mentionNiveauHtml(it.id) : ""} <span class="qte">×${etat.sac[it.id]}</span>${estDeuxMains(it.id)?' <span class="qte">· 2 mains</span>':''}<span class="picker-effet">${effetTexte(it.id)}</span></span><button class="mini">Équiper</button></div>`;
+    }
   } else if(!equipe){
     html += `<p class="vide" style="margin:6px 0 0">Aucun objet pour cet emplacement dans ton sac. Fabriques-en à l'atelier.</p>`;
   } else {
@@ -352,5 +366,5 @@ function ouvrirPicker(slot){
   m.innerHTML = html; m.hidden = false; if(typeof brancherTips==="function") brancherTips(m);
   m.querySelector("[data-fermer]").addEventListener("click", ()=>{ m.hidden=true; });
   const br = m.querySelector("[data-retirer]"); if(br) br.addEventListener("click", ()=>{ desequiper(slot); m.hidden=true; });
-  m.querySelectorAll("[data-eq]").forEach(el=>el.addEventListener("click", ()=>{ equiper(el.dataset.eq, slot); m.hidden=true; }));
+  m.querySelectorAll("[data-eq]").forEach(el=>el.addEventListener("click", ()=>{ const a = el.dataset.acquis != null ? Number(el.dataset.acquis) : null; equiper(el.dataset.eq, slot, isFinite(a) ? a : null); m.hidden=true; }));   // v3.93 : l'exemplaire choisi
 }

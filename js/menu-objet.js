@@ -39,7 +39,10 @@ function monterMenuObjet(){
 }
 function fermerMenuObjet(){ const m=document.querySelector("#menu-objet"); if(m) m.hidden=true; }
 
-function ouvrirMenuObjet(id){
+/* v3.93 (K403) — `acquis` : la date de l'exemplaire dont on a cliqué la case (sac) ; « Équiper » prend celui-là. */
+let _menuAcquis = null;
+function ouvrirMenuObjet(id, acquis){
+  _menuAcquis = (acquis != null && isFinite(acquis)) ? acquis : null;
   monterMenuObjet();
   const it=item(id); if(!it || (etat.sac[id]||0)<=0) return;
   const conso = (typeof effetConso==="function") && effetConso(id);
@@ -132,7 +135,7 @@ function menuActionObjet(act, id){
   if(act==="consommer" && typeof utiliser==="function") utiliser(id);
   if(act==="ouvrir-caisse" && typeof ouvrirCaisseArepo==="function") ouvrirCaisseArepo(id);   // v1.65
   else if(act==="kit-coque" && typeof utiliserKitReparation==="function") utiliserKitReparation(id);
-  else if(act==="equiper" && typeof equiper==="function") equiper(id);
+  else if(act==="equiper" && typeof equiper==="function") equiper(id, undefined, _menuAcquis);   // v3.93 : l'exemplaire cliqué
   else if(act==="equiper-vaisseau" && typeof equiperVaisseau==="function") equiperVaisseau(id);
   else if(act==="brader") braderObjet(id, _brdQte);
   else if(act==="vendre") vendreDepuisMenu(id);

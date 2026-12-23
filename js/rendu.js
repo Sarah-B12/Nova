@@ -241,7 +241,7 @@ function majSac(){
       t.addEventListener("drop",      e=>{ e.preventDefault(); if(dragId && dragId!==id) reordonnerSac(dragId, id); });
       t.addEventListener("mouseenter", ()=>montrerItemTip(t, id));
       t.addEventListener("mouseleave", cacherItemTip);
-      if(!etat.enPause) t.addEventListener("click", ()=>{ cacherItemTip(); if(typeof ouvrirMenuObjet==="function") ouvrirMenuObjet(id); });
+      if(!etat.enPause) t.addEventListener("click", ()=>{ cacherItemTip(); if(typeof ouvrirMenuObjet==="function") ouvrirMenuObjet(id, lot.acquis); });   // v3.93 : avec CET exemplaire
       cell.appendChild(t);
       const nom=document.createElement("span"); nom.className="sac-nom"; nom.textContent=it.nom; cell.appendChild(nom);
     } else {

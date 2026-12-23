@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.93 : ?v=496). Voir o_v393.js.
 // Banc v3.92 (K400, K401) — niveaux requis relevés (même table que le serveur, v352), objets portés le 23/12 gardés
 // 30 jours (niveaux_acquis_lire), XP d'atelier inchangée, « Mes ventes » garde sa place. Lance le scénario « v392s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v392.js <racine du jeu>

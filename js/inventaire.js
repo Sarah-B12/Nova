@@ -163,7 +163,9 @@ async function agirServeur(o){
 }
 
 // Déplace un objet entre sac / coffre / soute (le sac est toujours l'intermédiaire).
-async function rangerServeur(id, n, vers, depuis){
+/* v3.93 (v354, K403) — `acquis` (facultatif) : la date (ms) de l'exemplaire CHOISI par le joueur (case du sac, ligne de
+   la fenêtre d'équipement) : le serveur déplace celui-là en premier. Sans lui : le plus neuf vers l'équipement. */
+async function rangerServeur(id, n, vers, depuis, acquis){
   if(typeof sb === "undefined") return null;
   // v0.97 — un objet lié ne quitte pas le sac (le serveur le refuserait de toute façon).
   if((depuis||"sac") === "sac" && typeof estObjetLie==="function" && estObjetLie(id)){
@@ -171,8 +173,9 @@ async function rangerServeur(id, n, vers, depuis){
     journal(`${it ? it.nom : "Cet objet"} ne quitte pas ton sac.`,"alerte"); return null;
   }
   try{
-    const { data, error } = await sb.rpc("ranger",
-      { p_item:id, p_qte:n, p_vers:vers, p_depuis:depuis||"sac" });
+    const args = { p_item:id, p_qte:n, p_vers:vers, p_depuis:depuis||"sac" };
+    if(acquis != null && isFinite(acquis)) args.p_acquis = new Date(acquis).toISOString();
+    const { data, error } = await sb.rpc("ranger", args);
     if(error || !data || !data.ok){
       const err = data && data.err;
       if(err === "coffre_plein")   journal("Rangement plein — agrandis ton logement.","alerte");
@@ -337,8 +340,8 @@ function joursRestantsLot(id, lieu){
    Retour d'un joueur : six tuiles « Givrite · 30j » côte à côte, alors que l'aide dit « les objets identiques
    s'empilent ». Chaque ramassage est un lot (sa propre heure d'acquisition, donc sa propre péremption) ; ceux
    qui affichent le même nombre de jours sont maintenant réunis. Des lots qui ne périssent pas le même jour
-   restent séparés (on voit toujours ce qui part en premier). Purement visuel : le menu, le glisser et le
-   serveur travaillent par objet (et le serveur consomme toujours du plus ancien au plus récent). */
+   restent séparés (on voit toujours ce qui part en premier). v3.93 : équiper depuis une case prend CET exemplaire
+   (le menu reçoit sa date) ; le reste (glisser, vendre, consommer) travaille par objet, du plus ancien au plus récent. */
 function _joursLotAffiche(lot){
   if(!lot || lot.acquis==null || typeof dureeVie!=="function") return "?";
   if(typeof estObjetLie==="function" && estObjetLie(lot.item)) return "lie";
