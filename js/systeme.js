@@ -540,15 +540,18 @@ const NIVEAU_MAX = 80;
    hangar, équiper comme vaisseau.
    ⚠ Barème DUPLIQUÉ : table `niveaux_objets` (v133_niveaux.sql) — le serveur
      ignore le bonus d'un objet trop fort (forces) et refuse de l'équiper (ranger). */
+/* v3.92 (v352, K400) — relevés (l'autrice : niveau 17 en 14 jours, et les paliers trop serrés pour un équipement qui dure
+   30 jours) : cinétique 5 → 10, armures légères 7 → 14, lame à plasma et ordinateur 10 → 22, pistolet à plasma 15 → 26,
+   armures lourdes 25 → 28, fusil à ions 20 → 30, lame à singularité 32 → 36. ⚠ Même table au serveur (niveaux_objets). */
 const NIVEAUX_OBJETS = {
-  fab_pistolet_cinetique:5,
-  fab_casque_leger:7, fab_plastron_leger:7, fab_jambieres_legeres:7,
-  fab_lame_a_plasma:10, fab_ordinateur_de_hacking:10,
-  fab_pistolet_a_plasma:15,
-  fab_fusil_a_ions:20,
+  fab_pistolet_cinetique:10,
+  fab_casque_leger:14, fab_plastron_leger:14, fab_jambieres_legeres:14,
+  fab_lame_a_plasma:22, fab_ordinateur_de_hacking:22,
+  fab_pistolet_a_plasma:26,
+  fab_fusil_a_ions:30,
   fab_drone_de_recolte:22, fab_drone_d_elevage:22, fab_drone_recuperateur:22,
-  fab_casque_lourd:25, fab_plastron_lourd:25, fab_jambieres_lourdes:25,
-  fab_lame_a_singularite:32,
+  fab_casque_lourd:28, fab_plastron_lourd:28, fab_jambieres_lourdes:28,
+  fab_lame_a_singularite:36,
   fab_implant_de_force:33, fab_implant_d_agilite:33,
   fab_drone_de_combat:34,
   fab_implant_maitre:38,
@@ -557,7 +560,20 @@ const NIVEAUX_OBJETS = {
 };
 function niveauRequis(id){ return NIVEAUX_OBJETS[id] || 0; }
 function niveauJoueur(){ return (typeof etat !== "undefined" && etat && etat.niveau) ? etat.niveau|0 : 1; }
-function niveauSuffisant(id){ return niveauJoueur() >= niveauRequis(id); }
+/* v3.92 (v352, K400) — ce que le joueur PORTAIT le 23/12/2026 sous l'ancien niveau requis continue de compter 30 jours
+   (le serveur : niveaux_acquis, lu par niveau_ok). Le jeu le lit au chargement (niveaux_acquis_lire). */
+let NIVEAUX_ACQUIS = {};   // id → date de fin (ms)
+async function chargerNiveauxAcquis(){
+  if(typeof sb === "undefined" || !sb) return;
+  try{
+    const { data, error } = await sb.rpc("niveaux_acquis_lire", {});
+    if(error || !Array.isArray(data)) return;
+    const m = {}; data.forEach(x => { if(x && x.item) m[x.item] = new Date(x.jusqu_au).getTime(); });
+    NIVEAUX_ACQUIS = m;
+  }catch(e){}
+}
+function niveauAcquis(id){ const t = NIVEAUX_ACQUIS[id]; return !!t && t > Date.now(); }
+function niveauSuffisant(id){ return niveauJoueur() >= niveauRequis(id) || niveauAcquis(id); }
 /* Refuse (avec message) si le niveau manque. Renvoie true si l'on peut utiliser. */
 function verifierNiveau(id){
   if(niveauSuffisant(id)) return true;
@@ -568,6 +584,10 @@ function verifierNiveau(id){
    Rouge si le joueur n'a pas encore le niveau. */
 function mentionNiveauHtml(id){
   const n = niveauRequis(id); if(!n) return "";
+  if(niveauJoueur() < n && niveauAcquis(id)){
+    const d = new Date(NIVEAUX_ACQUIS[id]);
+    return `<span class="mention-niveau">Utilisable dès le niveau ${n} — le tien compte encore jusqu'au ${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}</span>`;
+  }
   const ok = niveauSuffisant(id);
   return `<span class="mention-niveau${ok ? "" : " manque"}">Utilisable dès le niveau ${n}</span>`;
 }

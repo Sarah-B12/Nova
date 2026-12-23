@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.92 : ?v=495). Voir o_v392.js.
 // Banc v3.91 (K397 → K399) — Veine de cristal (texte ; le serveur : v351), prix de la réattribution lu au serveur et
 // console « Offrir une réattribution », atelier : fabriquer plusieurs fois (− / +). Lance le scénario « v391s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v391.js <racine du jeu>

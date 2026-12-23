@@ -394,6 +394,7 @@ function ptsFab(nom){
      dupliquer au serveur. Simulation : outils/o_sim_xp.js (lit ces constantes).
    =========================================================== */
 const XP_ATELIER_NIV = 20, XP_ATELIER_SEL = 15, XP_ATELIER_NYX = 8, XP_ATELIER_MIN = 15;
+const XP_ATELIER_NIV_AVANT = { fab_lame_a_plasma:10, fab_ordinateur_de_hacking:10, fab_pistolet_a_plasma:15 };   // v3.92
 let _cristauxMemo = null;
 function _cristauxFab(nom){
   if(!_cristauxMemo){
@@ -422,7 +423,9 @@ function _cristauxFab(nom){
 }
 function xpAtelier(nom){
   const p = PROD_PAR_NOM[normNom(nom)]; if(!p) return 0;
-  const niv = (typeof niveauRequis === "function") ? niveauRequis(p.id) : 0;
+  /* v3.92 (K400) : l'XP d'atelier garde la règle d'AVANT le relèvement des niveaux (le serveur la tient dans
+     _fab_recettes) : la lame à plasma, l'ordinateur et le pistolet à plasma, passés au-dessus de 20, n'en donnent pas. */
+  const niv = XP_ATELIER_NIV_AVANT[p.id] != null ? XP_ATELIER_NIV_AVANT[p.id] : ((typeof niveauRequis === "function") ? niveauRequis(p.id) : 0);
   if(niv < XP_ATELIER_NIV) return 0;
   const c = _cristauxFab(nom);
   return Math.max(XP_ATELIER_MIN, Math.round(XP_ATELIER_SEL * c.sel + XP_ATELIER_NYX * c.nyx));

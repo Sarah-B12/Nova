@@ -200,6 +200,7 @@ async function chargerDepuisServeur(){
      Voir `sauverSurServeur()`. Posé même si `data` est nul (compte sans profil) :
      ce qui compte n'est pas d'avoir trouvé un profil, c'est d'avoir DEMANDÉ. */
   _profilLu = true;
+  if(typeof chargerNiveauxAcquis === "function") chargerNiveauxAcquis();   // v3.92 (K400), sans attendre
   return data;   // ligne { id, nom, faction, ..., donnees } OU null si aucun profil
 }
 /* ⚠ v0.65 — ÉCRASEMENT ENTRE APPAREILS. La sauvegarde écrivait `donnees` en

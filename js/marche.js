@@ -440,7 +440,7 @@ async function ouvrirMesVentes(){
     html += `<div class="mv-sous" style="margin-top:16px">Sur les autres marchés</div>`;
     html += `<p class="vide" style="margin:0 0 4px;font-size:12px">Pour voir seulement : pour retirer une de ces offres, il faut aller à ce marché.</p>`;
     ailleurs.forEach(([fid, l]) => {
-      html += `<details class="mv-bloc"><summary><span class="mv-pt" style="background:${fCoul(fid)}"></span><b>${fNom(fid)}</b><span class="mv-n">${l.length} offre${l.length>1?"s":""}</span></summary>`;
+      html += `<details class="mv-bloc" data-fid="${fid}"><summary><span class="mv-pt" style="background:${fCoul(fid)}"></span><b>${fNom(fid)}</b><span class="mv-n">${l.length} offre${l.length>1?"s":""}</span></summary>`;
       for(const o of l){
         const mort = _offreMorte(o), _j = _offreJours(o);
         html += `<div class="vente-ligne mv-loin" data-item="${o.item_id}"${_j!=null?` data-jours="${_j.toFixed(3)}"`:""}><span class="picker-ic">${iconeItem(o.item_id)}</span>`
@@ -450,7 +450,14 @@ async function ouvrirMesVentes(){
     });
   }
   html += `</div>`;
+  /* v3.92 (K401) — retirer une vente redessine la fenêtre : on garde l'endroit où l'on était (et les volets ouverts),
+     au lieu de remonter en haut à chaque retrait (demande de l'autrice). */
+  const _cadre0 = !m.hidden && m.querySelector(".picker-cadre");
+  const _haut = _cadre0 ? _cadre0.scrollTop : 0, _hautM = !m.hidden ? m.scrollTop : 0;
+  const _ouverts = _cadre0 ? [...m.querySelectorAll("details.mv-bloc[open]")].map(d => d.dataset.fid) : [];
   m.innerHTML = html; m.hidden = false;
+  _ouverts.forEach(fid => { const d = m.querySelector(`details.mv-bloc[data-fid="${fid}"]`); if(d) d.open = true; });
+  if(_cadre0){ const c = m.querySelector(".picker-cadre"); if(c) c.scrollTop = _haut; m.scrollTop = _hautM; }
   if(typeof brancherTips==="function") brancherTips(m);
   m.querySelector("[data-fermer]").addEventListener("click",()=>{ m.hidden=true; });
   m.querySelectorAll("[data-retirer]").forEach(b=>b.addEventListener("click",()=>{
