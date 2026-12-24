@@ -146,10 +146,9 @@ QUETES_JEUX.noeud = {
     });
     svg.addEventListener("pointermove", e => {
       if(!actif) return;
-      const [x, y] = pt(e), pts = N.pts, tol = NOEUD_TOL[N.k] / 2;
-      let best = -1, bd = 1e9;
-      for(let i = N.prog; i < Math.min(pts.length, N.prog + 12); i++){ const q = Math.hypot(x - pts[i][0], y - pts[i][1]); if(q < bd){ bd = q; best = i; } }
-      if(bd > tol){ rater(); return; }
+      const [x, y] = pt(e), pts = N.pts;
+      const pr = noeudProche(pts, N.prog, x, y, noeudTol(N.k)), best = pr.i;   // v3.94 (K404) : distance au tracé, pas aux sommets
+      if(pr.d > noeudTol(N.k)){ rater(); return; }
       if(best > N.prog){ N.prog = best; const f = svg.querySelector("#qj-noeud-fait");
         if(f) f.setAttribute("d", "M" + pts.slice(0, best + 1).map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L")); }
       if(N.prog >= pts.length - 2){

@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.94 : ?v=497). Voir o_v394.js.
 // Banc v3.93 (K403) — équiper l'exemplaire CHOISI : la fenêtre d'une main liste chaque exemplaire (plus neuf d'abord,
 // avec ses jours) ; la case du sac → menu → Équiper prend ce lot ; le serveur reçoit p_acquis (v354). Scénario « v393s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v393.js <racine du jeu>

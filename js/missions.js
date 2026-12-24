@@ -786,6 +786,29 @@ function _mBalise(m){
 
 /* ---------- « Le nœud » (H45) : 3 tracés, couloir 32 / 24 / 16 px ---------- */
 const NOEUD_TOL = [32, 24, 16], NOEUD_FORMES = [[1, 2], [2, 3], [3, 4]];
+/* v3.94 (K404) — où en est le doigt sur le tracé ? Avant : la distance aux SOMMETS du tracé (un point tous les ~9 px),
+   comparée à la demi-largeur du couloir dessiné : on « sortait » alors en restant visiblement dans le couloir, près
+   du bord ou dans les virages (signalé par l'autrice, à la souris). Maintenant : la distance aux SEGMENTS, une marge
+   de 3 px au-delà du bord dessiné, et une fenêtre de 25 points (geste rapide). Partagé par la mission (encordeur) et la
+   quête (Q17, quetes-jeux.js). Renvoie { i, d } : le dernier sommet atteint et la distance au tracé. */
+const NOEUD_MARGE = 3, NOEUD_FENETRE = 25;
+function noeudProche(pts, prog, x, y, tol){
+  /* On suit le tracé dans l'ordre : le PREMIER passage (depuis là où on en est) qui est assez près, et le plus proche
+     de ce passage-là — sinon, dans un virage serré ou à un croisement, on sautait sur la branche suivante et l'on
+     « sortait » en revenant sur la bonne. */
+  let bi = -1, bd = 1e9, enCours = false;
+  const fin = Math.min(pts.length - 1, prog + NOEUD_FENETRE);
+  for(let i = Math.max(0, prog - 1); i < fin; i++){
+    const a = pts[i], b = pts[i + 1], vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / l2));
+    const d = Math.hypot(x - (a[0] + t * vx), y - (a[1] + t * vy));
+    if(d <= tol){ enCours = true; if(d < bd){ bd = d; bi = t > 0.5 ? i + 1 : i; } }
+    else if(enCours) break;                       // fin du premier passage assez proche
+    else if(d < bd && bi < 0){ bd = d; }          // rien d'assez près pour l'instant : on garde la meilleure distance
+  }
+  return { i:Math.max(prog, bi), d:bd };
+}
+function noeudTol(k){ return NOEUD_TOL[k] / 2 + NOEUD_MARGE; }
 let _noeud = { k:0, pts:null, prog:0, actif:false };
 function _noeudTracer(k){
   const [a, b] = NOEUD_FORMES[k]; const ph = Math.random() * Math.PI;
@@ -821,11 +844,9 @@ function _mNoeudBrancher(z){
   });
   svg.addEventListener("pointermove", e => {
     if(!_noeud.actif) return;
-    const [x, y] = pt(e), pts = _noeud.pts, tol = NOEUD_TOL[_noeud.k] / 2;
-    let best = -1, bd = 1e9;
-    for(let i = _noeud.prog; i < Math.min(pts.length, _noeud.prog + 12); i++){
-      const dd = Math.hypot(x - pts[i][0], y - pts[i][1]); if(dd < bd){ bd = dd; best = i; } }
-    if(bd > tol){ rater(); return; }
+    const [x, y] = pt(e), pts = _noeud.pts;
+    const pr = noeudProche(pts, _noeud.prog, x, y, noeudTol(_noeud.k)), best = pr.i;   // v3.94 (K404)
+    if(pr.d > noeudTol(_noeud.k)){ rater(); return; }
     if(best > _noeud.prog){
       _noeud.prog = best;   // on ne redessine QUE le tracé fait : redessiner le SVG perdrait le doigt
       const f = svg.querySelector("#mi-noeud-fait");

@@ -206,7 +206,11 @@ async function decollerBraise(){
   const c = surfaceCfg(); if(!c) return;
   // v1.56 — plus de vaisseau (périmé, détruit) ou coque hors service : le secours
   // rapatrie sur Silène (frais de secours), au lieu de bloquer au sol.
-  if(!etat.vaisseau || (typeof vaisseauCloue==="function" && vaisseauCloue())){
+  /* v3.95 (K405) — ET à sec (signalé par une joueuse, bloquée sur La Braise sans carburant) : « Décoller » ne disait
+     que « pas assez de carburant » ; le secours (que le serveur accordait : cas « sec ») n'était demandé qu'au
+     chargement de la page. Il l'est maintenant ici aussi. */
+  if(!etat.vaisseau || (typeof vaisseauCloue==="function" && vaisseauCloue())
+     || (typeof vaisseauSansRetour==="function" && vaisseauSansRetour())){
     if(typeof secoursOrbite==="function" && await secoursOrbite()) return;
   }
   /* v1.34f — On décolle DIRECTEMENT depuis l'aire d'atterrissage : on monte à
