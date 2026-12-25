@@ -198,6 +198,7 @@ const DELAIS = {
   v392s:     { profil: 50, sac: 50, jauges: 50 },    // v3.92 : niveaux relevés, objets gardés, Mes ventes (o_v392s.js)
   v393s:     { profil: 50, sac: 50, jauges: 50 },    // v3.93 : équiper l'exemplaire choisi (o_v393s.js)
   v395s:     { profil: 50, sac: 50, jauges: 50 },    // v3.95 : secours à sec sur La Braise (o_v395s.js)
+  v396s:     { profil: 50, sac: 50, jauges: 50 },    // v3.96 : le cadeau de Noël (o_v396s.js)
   soldeserveur: { profil: 50, sac: 50, jauges: 50 }, // v3.79 : un solde du serveur n'est pas renvoyé une 2e fois (o_soldeserveur.js)
   murneuf: { profil: 50, sac: 50, jauges: 50 }, // v3.80 : le mur se recharge (o_murneuf.js)
   tempsmin: { profil: 50, sac: 50, jauges: 50 }, // v3.81 : une victoire trop rapide attend le temps minimum (o_tempsmin.js)

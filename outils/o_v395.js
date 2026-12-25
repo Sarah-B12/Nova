@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.96 : ?v=499). Voir o_v396.js.
 // Banc v3.95 (K405) — à sec sur La Braise / Le Suaire / Ancolie : « Décoller » demande le secours (le serveur, cas
 // « sec », rapatrie sur Silène) au lieu de répéter « pas assez de carburant ». Scénario « v395s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v395.js <racine du jeu>
