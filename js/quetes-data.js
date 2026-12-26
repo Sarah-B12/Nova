@@ -424,9 +424,7 @@ const QUETES = [
     // Périodiquement, le Protocole rouvre le quai, diffuse l'appel, attend,
     // referme. Depuis trois cents ans. Personne ne vient. Il recommence.
     // Sorn n'y était pas : il le DÉDUIT, comme le joueur.
-    // ⚠ CONTRÔLE DE NIVEAU : combat puissance 22 au site 3.
-    //   Base 10/10/10 + 3 pts/niveau -> victoire nette vers le niveau 5 en spécialisé,
-    //   arrachée dès 16, échec sous 16 (personnage qui n'a rien dépensé).
+    // ⚠ CONTRÔLE DE NIVEAU : combat au site 3 (v3.97 : niveau 5 environ, armé ; 8 sans arme).
     // Le manifeste du site 4 amorce Q5 : une navette encore enregistrée à quai.
     // CANON v3 (LORE.md §5) : les 80 ne sont pas des retardataires mais des
     // RÉFRACTAIRES — ils ont refusé l'évacuation. La réponse d'AREPO à leur
@@ -501,7 +499,7 @@ const QUETES = [
         ],
         defi:{ type:"combat",
           nom:"Huissier d'embarquement",
-          puissance:22,
+          puissance:65,   // v3.97 (K407) : 22 → 65, sur le TOTAL des trois compétences (niveau 5, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:2,
           xp:10,
           texte:["Il ne t'attaquera pas le premier. Il ne te laissera pas passer non plus. Il applique une consigne, et la consigne n'a pas de date de fin."],
@@ -1269,7 +1267,7 @@ const QUETES = [
         ],
         defi:{ type:"combat",
           nom:"Bras de défense de la sonde Ortie",
-          puissance:40,
+          puissance:89,   // v3.97 (K407) : 40 → 89, sur le TOTAL des trois compétences (niveau 13, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:3,
           xp:14,
           texte:["Le bras frappe à intervalles réguliers, comme un métronome. Il protégera la sonde tant qu'il lui restera du courant."],
@@ -1452,8 +1450,8 @@ const QUETES = [
 
 
       /* ---- G. Le gardien — COMBAT (v1.93s, K70 : barrage de niveau ; ratable, 8 h) ----
-         Puissance 77 : imbattable bien avant le niveau visé, sans texte « reviens au
-         niveau X » (seuil 70 % de la meilleure compétence, équipement et boissons compris). */
+         Imbattable avant le niveau visé, sans texte « reviens au
+         niveau X » (v3.97 : le total des trois compétences, équipement et boissons compris). */
       { indice:"Automate de garde du ber.",
         cible:{ lieu:"planete_cassee" },
         image:{ src:"images/quetes/q11/gardien.png", repli:"images/quetes/q11/3.png" },   // bannière à venir
@@ -1463,7 +1461,7 @@ const QUETES = [
           ],
         defi:{ type:"combat",
           nom:"Automate de garde du ber",
-          puissance:62,   // v2.50 (K177) : 77 → 62, recalé sur la pente des récompenses (K174)
+          puissance:104,   // v3.97 (K407) : 62 → 104, sur le TOTAL des trois compétences (niveau 18, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:2,
           xp:15,
           texte:["Il ne frappe pas vite, mais il frappe fort, et il ne recule jamais d'un pas : c'est sa consigne."],
@@ -2310,8 +2308,8 @@ const QUETES = [
 
 
       /* ---- G. Le gardien — COMBAT (v1.93s, K70 : barrage de niveau ; ratable, 8 h) ----
-         Puissance 94 : imbattable bien avant le niveau visé, sans texte « reviens au
-         niveau X » (seuil 70 % de la meilleure compétence, équipement et boissons compris). */
+         Imbattable avant le niveau visé, sans texte « reviens au
+         niveau X » (v3.97 : le total des trois compétences, équipement et boissons compris). */
       { indice:"Bras de défense de la sonde Chardon.",
         cible:{ lieu:"satellite2" },
         image:{ src:"images/quetes/q16/gardien.png", repli:"images/quetes/q16/2.png" },   // bannière à venir
@@ -2321,7 +2319,7 @@ const QUETES = [
           ],
         defi:{ type:"combat",
           nom:"Bras de défense de la sonde Chardon",
-          puissance:88,   // v3.26 (K305) : 82 → 88, l'équilibré passe au niveau 19 (avant : 17) ; v2.50 (K177) : 94 → 82
+          puissance:120,   // v3.97 (K407) : 88 → 120, sur le TOTAL des trois compétences (niveau 22, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:3,
           xp:18,
           texte:["Il frappe à intervalles réguliers, comme celui d'Ortie, mais plus fort et plus vite : Chardon a eu trois siècles pour s'entretenir."],
@@ -2672,8 +2670,8 @@ const QUETES = [
 
 
       /* ---- G. Le gardien — COMBAT (v1.93s, K70 : barrage de niveau ; ratable, 8 h) ----
-         Puissance 102 : imbattable bien avant le niveau visé, sans texte « reviens au
-         niveau X » (seuil 70 % de la meilleure compétence, équipement et boissons compris). */
+         Imbattable avant le niveau visé, sans texte « reviens au
+         niveau X » (v3.97 : le total des trois compétences, équipement et boissons compris). */
       { indice:"Sonde de garde de la Gorge.",
         cible:{ carte:"espace", x:1440, y:824, r:130 },
         image:{ src:"images/quetes/q19/gardien.png", repli:"images/quetes/q19/2.png" },   // bannière à venir
@@ -2683,7 +2681,7 @@ const QUETES = [
           ],
         defi:{ type:"combat",
           nom:"Sonde de garde de la Gorge",
-          puissance:97,   // v2.50 (K177) : 102 → 97, recalé sur la pente des récompenses (K174)
+          puissance:129,   // v3.97 (K407) : 97 → 129, sur le TOTAL des trois compétences (niveau 25, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:3,
           xp:18,
           texte:["Elle tourne autour de toi en resserrant le cercle à chaque passage, et elle tire à chaque tour."],
@@ -3497,8 +3495,8 @@ const QUETES = [
           ] } },
 
       /* ---- G. Le gardien — COMBAT (v1.93s, K70 : barrage de niveau ; ratable, 8 h) ----
-         Puissance 117 : imbattable bien avant le niveau visé, sans texte « reviens au
-         niveau X » (seuil 70 % de la meilleure compétence, équipement et boissons compris). */
+         Imbattable avant le niveau visé, sans texte « reviens au
+         niveau X » (v3.97 : le total des trois compétences, équipement et boissons compris). */
       { indice:"Automate de sécurité des archives.",
         cible:{ carte:"ancolie", lieu:"station", r:160 },
         image:{ src:"images/quetes/q27/gardien.png", repli:"images/quetes/q27/1.png" },   // bannière à venir
@@ -3508,7 +3506,7 @@ const QUETES = [
           ],
         defi:{ type:"combat",
           nom:"Automate de sécurité des archives",
-          puissance:114,   // v2.50 (K177) : 117 → 114, recalé sur la pente des récompenses (K174)
+          puissance:145,   // v3.97 (K407) : 114 → 145, sur le TOTAL des trois compétences (niveau 29, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:3,
           xp:20,
           texte:["Il ne cherche pas à te chasser : il se met entre toi et le pupitre, et il frappe tout ce qui avance."],
@@ -3800,8 +3798,8 @@ const QUETES = [
             "« Voilà. T'es libre. » Il renifle. « Moi aussi, bientôt. Ce soir, à la relève, la case se coche. Rendez-vous à la trappe. Viens pas en avance : je vais avoir peur, et si t'es là en avance, tu vas me voir avoir peur. »"
           ] } },
       /* ---- G. Le gardien — COMBAT (v1.93s, K70 : barrage de niveau ; ratable, 8 h) ----
-         Puissance 122 : imbattable bien avant le niveau visé, sans texte « reviens au
-         niveau X » (seuil 70 % de la meilleure compétence, équipement et boissons compris). */
+         Imbattable avant le niveau visé, sans texte « reviens au
+         niveau X » (v3.97 : le total des trois compétences, équipement et boissons compris). */
       { indice:"Sentinelle de la trappe de visite.",
         cible:{ x:322, y:1050, r:80 },
         image:{ src:"images/quetes/q30/gardien.png", repli:"images/quetes/q30/2.png" },   // bannière à venir
@@ -3811,7 +3809,7 @@ const QUETES = [
           ],
         defi:{ type:"combat",
           nom:"Sentinelle de la trappe de visite",
-          puissance:120,   // v3.26 (K305) : 117 → 120, l'équilibré passe au niveau 29 (avant : 28) ; v2.50 (K177) : 122 → 117
+          puissance:151,   // v3.97 (K407) : 120 → 151, sur le TOTAL des trois compétences (niveau 31, armé) ; ⚠ même valeur au serveur (_quete_epreuves)
           gain:3,
           xp:22,
           texte:["Lente, lourde, patiente : elle avance d'un mètre à chaque coup, et elle ne recule jamais."],

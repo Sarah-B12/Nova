@@ -1204,11 +1204,14 @@ function _wireNommer(z, d, o){
 }
 
 /* ---------- combat (ratable : un essai par jour) ----------
-   Contrôle de niveau : on compare la MEILLEURE compétence effective à d.puissance.
-     ≥ puissance            → victoire nette
-     ≥ puissance × 0,7      → victoire arrachée, coût en santé proportionnel à l'écart
-     en dessous             → échec, l'étape se verrouille 8 h (VERROU_DEFI_H)
-   La compétence qui l'emporte choisit le récit ET le Cercle qui gagne des points. */
+   Contrôle de niveau. v3.97 (v356, K407) : on compare le TOTAL des trois compétences (équipement, boisson et moral compris)
+   à d.puissance — à niveau égal, tout le monde a le même total, quelle que soit la répartition des points. Avant : la
+   meilleure des trois (un joueur équilibré restait bloqué à Q11 jusqu'au niveau 26, et les armes poussaient à la Force).
+     ≥ puissance                 → victoire nette
+     ≥ puissance − COMBAT_MARGE  → victoire arrachée, coût en santé proportionnel à l'écart (5 à 17)
+     en dessous                  → échec, l'étape se verrouille (VERROU_DEFI_H)
+   La plus haute compétence choisit le Cercle qui gagne des points (inchangé). */
+const COMBAT_MARGE = 15;   // cinq niveaux ; ⚠ même valeur au serveur (quete_combat)
 const COMBAT_CERCLES = { force:"racines", agilite:"langues", intelligence:"assembleurs" };
 /* v1.14 — ÉGALITÉ DE COMPÉTENCES : à qui va la réputation ?
    Avant, `best` retombait sur la Force dès qu'il y avait égalité — donc sur les
@@ -1234,41 +1237,41 @@ function _combatStats(){
   const a = (typeof agiliteEffective==="function") ? agiliteEffective() : (etat.competences.agilite||0);
   const i = (typeof intelligenceEffective==="function") ? intelligenceEffective() : (etat.competences.intelligence||0);
   const best = (f>=a && f>=i) ? "force" : (a>=i ? "agilite" : "intelligence");
-  return { force:f, agilite:a, intelligence:i, best, val:Math.max(f,a,i) };
+  return { force:f, agilite:a, intelligence:i, best, val:Math.max(f,a,i), total:f+a+i };
+}
+/* Le verdict, une seule règle pour l'écran de proposition et pour l'étape : net | rude | presque (moins de 2 niveaux) | dur */
+function _verdictCombat(d){
+  const p = d.puissance || 30, seuil = p - COMBAT_MARGE, t = _combatStats().total;
+  return t >= p ? "net" : t >= seuil ? "rude" : t >= seuil - 6 ? "presque" : "dur";
 }
 /* v1.36aa — décision de l'autrice (03/10) : sur l'écran de PROPOSITION d'une
    quête qui comporte un combat (Q4 et Q10 aujourd'hui), un avertissement
-   si le meilleur atout du joueur ne suffit pas — même calcul et mêmes seuils
-   que l'étape de combat (_htmlCombat) : sous 70 % de la puissance, défaite
-   certaine ; entre 70 et 100 %, victoire en y laissant de la santé. Rien ne
-   bloque : « à tes risques et périls ». On retient le combat le plus dur. */
+   si le joueur n'est pas de taille — même calcul et mêmes seuils que l'étape
+   (_verdictCombat). Rien ne bloque : « à tes risques et périls ». On retient
+   le combat le plus dur. */
 function _avertCombatQuete(q){
   const combats = (q && q.etapes || []).map(e => e && e.defi).filter(d => d && d.type === "combat");
   if(!combats.length) return "";
   const d = combats.reduce((a, b) => ((b.puissance||30) > (a.puissance||30) ? b : a));
-  /* v1.90 — retour de l'autrice : « trop d'info ». Un mot et un verdict ; les chiffres
-     restent à l'étape du combat (_htmlCombat), au moment de s'engager. */
-  const p = d.puissance || 30, seuil = Math.ceil(p * 0.7), st = _combatStats();
-  const v = st.val >= p ? { mot:"facile", cls:"" } : st.val >= seuil ? { mot:"faisable", cls:"" } : { mot:"difficile", cls:" dur" };
+  /* v1.90 — retour de l'autrice : « trop d'info ». Un mot et un verdict (v3.97 : plus de
+     chiffres non plus à l'étape du combat). */
+  const v = { net:{ mot:"facile", cls:"" }, rude:{ mot:"faisable", cls:"" } }[_verdictCombat(d)] || { mot:"difficile", cls:" dur" };
   return `<div class="quete-avert${v.cls}">⚠ Attention : cette quête comporte un combat. Pour toi, il s'annonce <b>${v.mot}</b>.</div>`;
 }
+/* v3.97 (K407) — NI CHIFFRE NI NOM DE COMPÉTENCE (l'autrice : « les joueurs vont être poussés à mettre tous leurs points en
+   force »). Le verdict reste SÛR, sans hasard : c'est un seuil (v1.19 : « 66 % » se lisait comme une chance de gagner). */
+const COMBAT_VERDICTS = {
+  net:    { teinte:"#8bd450", texte:"Tu as nettement le dessus." },
+  rude:   { teinte:"#ff8a3d", texte:"Tu peux l'emporter, mais tu y laisseras de la santé." },
+  presque:{ teinte:"#ff5257", texte:"Il te domine encore, mais il s'en faut de peu. Si tu l'affrontes maintenant, tu perdras." },
+  dur:    { teinte:"#ff5257", texte:"Il est encore trop fort pour toi : si tu l'affrontes maintenant, tu perdras." }
+};
 function _htmlCombat(d){
-  const st=_combatStats(); const p=d.puissance||30;
-  const noms={force:"Force",agilite:"Agilité",intelligence:"Intelligence"};
-  /* ⚠ v1.19 — CE N'EST PAS UNE PROBABILITÉ (retour testeur, Q10 étape 2). On
-     affichait « (66 %) » : atout ÷ puissance. Le joueur lisait « 66 % de chances »
-     et perdait à chaque fois — normal, sous 70 % la défaite est CERTAINE. Le
-     combat de quête est un seuil, sans hasard : on affiche donc les seuils. */
-  const seuil=Math.ceil(p*0.7);
-  const teinte = st.val>=p ? "#8bd450" : (st.val>=seuil ? "#ff8a3d" : "#ff5257");
-  const verdict = st.val>=p ? "tu l'emportes nettement"
-                : (st.val>=seuil ? "tu l'emportes, mais tu y laisseras de la santé"
-                : `il te manque ${seuil-st.val} point${seuil-st.val>1?"s":""} : tu perdras à coup sûr`);
+  const cas = _verdictCombat(d), v = COMBAT_VERDICTS[cas];
   return `<div class="quete-etape">${_par(d.texte)}
-    <p class="quete-indice">${d.nom||"Adversaire"} — puissance : <b>${p}</b></p>
-    <p class="vide" style="margin:6px 0">Ton meilleur atout : <b>${noms[st.best]} ${st.val}</b>
-      — <span style="color:${teinte}">${verdict}.</span></p>
-    <p class="itip-gris" style="margin:0 0 6px">Pas de hasard : il faut <b>${seuil}</b> pour l'emporter (en y laissant de la santé), <b>${p}</b> pour une victoire nette. Équipement et boissons comptent.</p>
+    <p class="quete-indice"><b>${d.nom||"Adversaire"}</b></p>
+    <p class="vide" style="margin:6px 0"><span style="color:${v.teinte}">${v.texte}</span></p>
+    ${cas === "net" ? "" : `<p class="itip-gris" style="margin:0 0 6px">Toutes tes compétences comptent autant. Ton équipement, une boisson ou quelques niveaux de plus peuvent faire la différence.</p>`}
     <div class="quete-rep"><button class="mini" id="q-cbt-btn">Engager le combat</button></div>
   </div>`;
 }
@@ -1276,8 +1279,8 @@ function _wireCombat(z,d){
   const b=z.querySelector("#q-cbt-btn"); if(!b) return;
   b.addEventListener("click", async ()=>{
     if(b.disabled) return; b.disabled=true;     // ⚠ double clic = deux combats, Cercle crédité deux fois
-    /* v3.33 (v329, K328) — L'ISSUE EST DÉCIDÉE PAR LE SERVEUR (quete_combat) : même atout (_quete_atout = _combatStats :
-       compétence + équipement porté + boisson, × moral), mêmes seuils, même santé perdue ; il note la victoire, et
+    /* v3.33 (v329, K328) — L'ISSUE EST DÉCIDÉE PAR LE SERVEUR (quete_combat) : même total (_quete_atout = _combatStats :
+       compétence + équipement porté + boisson, × moral, les trois additionnées, v356), mêmes seuils, même santé perdue ; il note la victoire, et
        quete_terminer l'exige. Le serveur lit les munitions, puis tire la balle (v3.49, K363 A). */
     const a=queteActive(); if(!a){ b.disabled=false; return; }
     let r=null;

@@ -2,17 +2,17 @@
 (async function(){
   await new Promise(x=>setTimeout(x,1200));
   const r = { erreurs:[] };
-  const VISES = { q11:[62,14], q16:[88,19], q19:[97,21], q27:[114,27], q30:[120,29] };   // v3.26 (K305) : Q16 82 → 88, Q30 117 → 120 ; v2.50 (K177) : recalés sur la pente (K174) ; avant 77/15, 94/20, 102/23, 117/28, 122/30
-  // Meilleure compétence d'un joueur « moyen » au niveau L : 10 + 2 points par niveau + la meilleure arme utilisable.
-  const arme = L => L >= 20 ? 18 : (L >= 15 ? 16 : (L >= 5 ? 8 : 0));
-  const moyen = L => 10 + 2*(L-1) + arme(L), maxi = L => 10 + 3*(L-1) + arme(L);
+  const VISES = { q11:[104,18], q16:[120,22], q19:[129,25], q27:[145,29], q30:[151,31] };   // v3.97 (K407) : le total des trois compétences ;   // v3.26 (K305) : Q16 82 → 88, Q30 117 → 120 ; v2.50 (K177) : recalés sur la pente (K174) ; avant 77/15, 94/20, 102/23, 117/28, 122/30
+  // v3.97 : le TOTAL (30 + 3 points par niveau, quelle que soit la répartition) + les armes portées (deux mains, niveaux v3.92).
+  const arme = L => L >= 30 ? 18 : (L >= 26 ? 16 : (L >= 22 ? 12 : 8));
+  const moyen = L => 30 + 3*(L-1) + arme(L), maxi = L => 30 + 3*(L-1);   // maxi : sans arme
   const xpCum = n => Math.max(10*n*(n-1), n*n*(n-1)/2);
   const niveauQuetes = (avant) => { let t = 0; for(const q of QUETES){ if(q.id === avant) break; t += q.recompense.xp || 0; } let n = 1; while(xpCum(n+1) <= t) n++; return n; };
   r.gardiens = {};
   for(const [id, [p, vise]] of Object.entries(VISES)){
     const q = queteData(id), i = q.etapes.findIndex(e => e.defi.type === "combat" && e.image && e.image.src);
     if(i < 0){ r.erreurs.push(id + " : pas de gardien"); continue; }
-    const d = q.etapes[i].defi, seuil = Math.ceil(d.puissance * 0.7), lq = niveauQuetes(id);
+    const d = q.etapes[i].defi, seuil = d.puissance - COMBAT_MARGE, lq = niveauQuetes(id);
     r.gardiens[id] = { etape:i, puissance:d.puissance, seuil, niveauQuetesSeules:lq,
       moyenAuNiveauQuetes:moyen(lq) >= seuil, maxiAuNiveauQuetes:maxi(lq) >= seuil, moyenAuNiveauVise:moyen(vise) >= seuil,
       image:q.etapes[i].image.src, repli:q.etapes[i].image.repli,

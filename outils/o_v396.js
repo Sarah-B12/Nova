@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.97 : ?v=500). Voir o_v397.js.
 // Banc v3.96 (K406) — le cadeau de Noël : une fenêtre, une seule fois par personnage (le serveur décide, v355). Scénario « v396s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v396.js <racine du jeu>
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
