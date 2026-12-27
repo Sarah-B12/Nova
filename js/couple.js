@@ -1023,7 +1023,7 @@ async function _cfVerifier(){
   if(!(_union && _union.union) || Date.now() - _cfVerifTs < 60000) return;
   _cfVerifTs = Date.now();
   if(_coupleOnglet === "confidences" && document.querySelector("#cf-fil")) return;   // déjà sous les yeux
-  let r = null; try{ ({ data:r } = await sb.rpc("union_chat_lire", { p_limite:60 })); }catch(e){ return; }
+  let r = null; try{ ({ data:r } = await sb.rpc("union_chat_lire", { p_limite:15 })); }catch(e){ return; }   // v4.00 : 15 suffisent pour une pastille (60 avant)
   if(!r || !r.ok) return;
   const d = _cfDernierDeLui(r.liste);
   _cfNouveau = !!(d && (!etat._cfVu || d > etat._cfVu));

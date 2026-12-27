@@ -46,11 +46,24 @@ function _boutiqueBanniere(){
    s'ouvraient dans une table aussitôt remplacée — la mise était prise, rien ne se
    jouait (retour de l'autrice). Un rafraîchissement ne redessine donc plus le Bar
    s'il est déjà affiché ; seul un vrai changement d'onglet le reconstruit. */
+let _hubLu = { cle:null, t:0 };
+/* Ce que montre le lieu, s'il vient du serveur ; "" sinon (redessiné à chaque fois, comme avant). */
+function _hubVueServeur(h){
+  if(h === "poste") return "poste";
+  if(h === "arene") return "arene:" + (typeof _areneSous !== "undefined" ? _areneSous : "");
+  if(h === "centre" && typeof centreVue !== "undefined" && !["formations", "bar"].includes(centreVue)) return "centre:" + centreVue;
+  return "";
+}
 function changerHub(h, rafraichir){
   /* v2.75 (K240) : quitter la fenêtre du Fléau en plein combat le rompt (défaite). */
   if(h !== "fleau" && !rafraichir && typeof fleauCombatEnCours === "function" && fleauCombatEnCours()) fleauQuitter();
+  /* v4.00 (K411) — majHub() repasse ici à CHAQUE afficher(), donc à chaque action. Ces lieux lisent tout au serveur : pour un simple
+     rafraîchissement, on garde ce qui est à l'écran s'il a moins de 60 s. Les actions faites DANS le lieu le redessinent elles-mêmes. */
+  const vueS = _hubVueServeur(h), cleS = vueS && [vueS, etat.faction, (typeof villeActuelle==="function" && villeActuelle()) || etat.secteur].join("|");
+  if(rafraichir && cleS && _hubLu.cle === cleS && Date.now() - _hubLu.t < 60000){ montrerHub(h); return; }
+  _hubLu = { cle:cleS || null, t:Date.now() };
   if(h==="inn") _innBanniere(); if(h==="boutique") _boutiqueBanniere(); montrerHub(h); if(h==="terrain") majTerrain(); if(h==="centre") majCentre(); if(h==="quete" && typeof majQueteHub==="function") majQueteHub(rafraichir);
-  if(h==="bar" && typeof majBar==="function"){ const bv=document.querySelector("#bar-vue"); if(!(rafraichir && bv && bv.childElementCount)) majBar(bv); } if(h==="marche" && typeof renderMarche==="function") renderMarche(rafraichir ? undefined : { ouvrir:true });   /* v3.75 : vraie ouverture → ordre alphabétique remis à neuf */ if(h==="poste" && typeof majPoste==="function") majPoste(); if(h==="boutique" && typeof renderBoutique==="function") renderBoutique(); if(h==="voler" && typeof majVoler==="function") majVoler(); if(h==="garage" && typeof majGarage==="function") majGarage(); if(h==="gisement" && typeof majGisement==="function") majGisement(); if(h==="arene" && typeof majArene==="function") majArene(); if(h==="fleau" && typeof majFleau==="function") majFleau(rafraichir); if(h==="descente" && typeof majDescente==="function") majDescente(); }
+  if(h==="bar" && typeof majBar==="function"){ const bv=document.querySelector("#bar-vue"); if(!(rafraichir && bv && bv.childElementCount)) majBar(bv); } if(h==="marche" && typeof renderMarche==="function") renderMarche(rafraichir ? { redessin:true } : { ouvrir:true });   /* v3.75 : vraie ouverture → ordre alphabétique remis à neuf */ if(h==="poste" && typeof majPoste==="function") majPoste(); if(h==="boutique" && typeof renderBoutique==="function") renderBoutique(); if(h==="voler" && typeof majVoler==="function") majVoler(); if(h==="garage" && typeof majGarage==="function") majGarage(); if(h==="gisement" && typeof majGisement==="function") majGisement(); if(h==="arene" && typeof majArene==="function") majArene(); if(h==="fleau" && typeof majFleau==="function") majFleau(rafraichir); if(h==="descente" && typeof majDescente==="function") majDescente(); }
 // Affiche les destinations selon l'endroit (temps réel). Terrain : chez soi seulement.
 function majHub(){
   const nav=document.querySelector("#hub-nav"); if(!nav) return;

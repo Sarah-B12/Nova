@@ -176,7 +176,7 @@ async function _chargerGouvernement(fac){
     const { data:rows } = await sb.from("gouvernement").select("*").eq("faction", fac);
     const parRole={}; (rows||[]).forEach(r=>{ parRole[r.role]=r.profil_id; });
     const ids=[...new Set((rows||[]).map(r=>r.profil_id).filter(Boolean))];
-    const noms={}; if(ids.length){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",ids); for(const pp of (pubs||[])) noms[pp.id]=pp.nom; }
+    const noms = await nomsDe(ids);   /* v4.00 */
     return { parRole, noms };
   }catch(e){ return { parRole:{}, noms:{} }; }
 }
@@ -318,8 +318,10 @@ async function majGouvernement(el){
 /* Pastilles des onglets du Centre : une annonce non lue, une expédition
    programmée. Interrogées à part du rendu pour que l'information apparaisse
    même quand le joueur est sur un autre onglet. */
-async function majPastillesCentre(){
+let _pastLues = { faction:null, t:0 };
+async function majPastillesCentre(force){
   const fac = etat.faction; if(!fac) return;
+  if(!force && _pastLues.faction === fac && Date.now() - _pastLues.t < 120000) return;   // v4.00 (K411)
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return;
   const pose = (onglet, libelle, n) => {
     const b = document.querySelector(`#hub-centre [data-centre="${onglet}"]`);
@@ -330,6 +332,7 @@ async function majPastillesCentre(){
       sb.from("annonce_faction").select("cree_le").eq("faction",fac).maybeSingle(),
       sb.from("expeditions").select("id").eq("faction",fac).eq("resolue",false).limit(5)
     ]);
+    _pastLues = { faction:fac, t:Date.now() };
     const nouvelle = a.data && a.data.cree_le && etat.annonceFactionVue !== a.data.cree_le;
     pose("annonce", "Transmission", nouvelle ? 1 : 0);
     pose("guerres", "Expéditions", (e.data||[]).length);
@@ -378,7 +381,7 @@ async function majAnnonceFaction(el){
         <div class="ann-txt">${(typeof _formatMur==="function") ? _formatMur(a.texte) : echapper(a.texte)}</div></div>`).join("");
   }
   el.innerHTML = h;
-  if(typeof majPastillesCentre==="function") majPastillesCentre();
+  if(typeof majPastillesCentre==="function") majPastillesCentre(true);
 }
 
 let _bureauVue = null;
@@ -535,9 +538,13 @@ function _annonceAppliquer(data){
     b.innerHTML = "Gouvernement" + (nouvelle?` <span style="background:var(--orange,#ff8a3d);color:#0a1020;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700">1</span>`:"");
   }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#4"); }
 }
+/* v4.00 (K411) : mes charges, gardées 2 min (Le Centre les relisait à chaque redessin). Nommer, démettre, transmettre, démissionner : relues. */
+let _rolesLus = { faction:null, t:0, r:[] };
 async function _chargerMesRolesGouv(){
+  if(_rolesLus.faction === etat.faction && Date.now() - _rolesLus.t < 120000) return _rolesLus.r.slice();
   try{ const s=await sessionActuelle(); if(!s) return [];
     const { data } = await sb.from("gouvernement").select("role").eq("faction",etat.faction).eq("profil_id",s.user.id);
+    if(data) _rolesLus = { faction:etat.faction, t:Date.now(), r:data.map(r=>r.role) };
     return (data||[]).map(r=>r.role);
   }catch(e){ return []; }
 }
@@ -571,7 +578,7 @@ async function _chargerExpedition(fac){
     const { data } = await sb.from("expedition_enroles").select("profil_id").eq("expedition_id",exp.id);
     const ids=(data||[]).map(r=>r.profil_id);
     const s=await sessionActuelle(); const moiId=s?s.user.id:null; moiEnrole=ids.includes(moiId);
-    const noms={}; if(ids.length){ const { data:pubs } = await sb.from("profils_publics").select("id,nom").in("id",ids); for(const p of (pubs||[])) noms[p.id]=p.nom; }
+    const noms = await nomsDe(ids);   /* v4.00 */
     enroles=ids.map(id=>noms[id]||"(?)");
     try{ const { data:pp } = await sb.from("expedition_participants").select("profil_id").eq("expedition_id",exp.id); const pids=(pp||[]).map(r=>r.profil_id); nbParticipants=pids.length; moiParticipe=pids.includes(moiId); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#6"); }
   }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#7"); } }
@@ -762,7 +769,7 @@ async function _expCreer(el){
     else if(e==="echeance") journal("L'échéance d'une expédition va de 1 à 5 jours.","alerte");                // v3.45 (v333)
     else journal(_gouvRefus(res) || "Création impossible.","alerte"); return; }
   _expForm={ cible:"", obj:"", jours:"1", desc:"" };
-  journal("Expédition créée.","gain"); if(typeof majCentre==="function") majCentre();
+  _pastLues.t = 0; journal("Expédition créée.","gain"); if(typeof majCentre==="function") majCentre();
 }
 /* v3.34 (v330, K330) — la rubrique « Dernières batailles » (faction_batailles). Vu de SA faction. Jamais la force
    des assaillants d'une attaque subie (le serveur ne la donne pas : c'est le travail de l'Ombre). */
@@ -1160,7 +1167,7 @@ async function _expSupprimer(){
   if(!await confirmerJoli("Annuler l'expédition", "Annuler l'expédition en cours ?", "Annuler l'expédition", true)) return;
   const { data:res, error } = await sb.rpc("supprimer_expedition");
   if(error||!res||!res.ok){ journal(_gouvRefus(res) || "Impossible.","alerte"); return; }
-  journal("Expédition annulée.","alerte"); if(typeof majCentre==="function") majCentre();
+  _pastLues.t = 0; journal("Expédition annulée.","alerte"); if(typeof majCentre==="function") majCentre();
 }
 
 async function _rendreBureauRegent(el, fac){
@@ -1450,6 +1457,7 @@ async function _fabriquerDefense(id){
    le pouvoir change de mains définitivement, sans élection, et l'ancien Régent
    ne peut pas revenir en arrière tout seul. */
 function _regentTransmettre(){
+  _rolesLus.t = 0;   // v4.00
   const m=_gouvModal();
   m.innerHTML=`<div class="membrane modale-boite"><h2>Transmettre la charge</h2>
     <p class="itip-gris" style="margin:0 0 8px">Entre le pseudo d'un membre de ta faction. <b>Tu cesseras d'être Régent immédiatement</b> et tu ne pourras pas revenir en arrière sans son accord.</p>
@@ -1487,6 +1495,7 @@ function _regentTransmettre(){
 }
 
 function _regentNommer(role){
+  _rolesLus.t = 0;   // v4.00
   const m=_gouvModal();
   const roleNom=(GOUV_ROLES.find(r=>r.id===role)||{}).nom||role;
   m.innerHTML=`<div class="membrane modale-boite"><h2>Nommer un ${roleNom}</h2>
@@ -1510,12 +1519,14 @@ function _regentNommer(role){
   if(inp) inp.addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
 }
 async function _regentDemettre(role){
+  _rolesLus.t = 0;   // v4.00
   if(!await confirmerJoli("Démettre", "Démettre ce rôle ?", "Démettre", true)) return;
   const { data:res, error } = await sb.rpc("regent_nommer",{ p_role:role, p_profil:null });
   if(error || !res || !res.ok){ journal(_gouvRefus(res) || "Impossible.","alerte"); return; }
   journal("Rôle démis.","alerte"); if(typeof majCentre==="function") majCentre();
 }
 async function _demissionner(role){
+  _rolesLus.t = 0;   // v4.00
   if(!await confirmerJoli("Démissionner", "Démissionner de ce rôle ?", "Démissionner", true)) return;
   const { data:res, error } = await sb.rpc("demissionner",{ p_role:role });
   if(error || !res || !res.ok){ journal(res && res.err==="regent" ? "Le Régent ne démissionne pas : il transmet sa charge à un membre de sa faction." : "Impossible.","alerte"); return; }
@@ -1554,7 +1565,7 @@ async function _chargerCandidatures(fac){
   try{
     const { data } = await sb.from("candidatures").select("*").eq("faction",fac).eq("cycle",_cycleActuel());
     const rows=data||[]; const ids=[...new Set(rows.map(r=>r.profil_id))];
-    const noms={}; if(ids.length){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",ids); for(const p of (pubs||[])) noms[p.id]=p.nom; }
+    const noms = await nomsDe(ids);   /* v4.00 */
     return rows.map(r=>({ ...r, nom:noms[r.profil_id]||"(?)" }));
   }catch(e){ console.warn("[gouv] candidatures:", e.message); return []; }
 }

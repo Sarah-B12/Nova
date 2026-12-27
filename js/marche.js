@@ -83,7 +83,7 @@ async function _chargerOffres(faction){
   if(error){ ({ data, error } = await sb.from("offres").select("*").eq("faction", faction).order("prix",{ascending:true}).limit(300)); }
   if(error){ console.warn("[marche]", error.message); return []; }
   const rows=data||[]; const ids=[...new Set(rows.map(o=>o.vendeur_id))];
-  const noms={}; if(ids.length){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",ids); for(const p of (pubs||[])) noms[p.id]=p.nom; }
+  const noms = await nomsDe(ids);   /* v4.00 */
   return rows.map(o=>({ ...o, vendeurNom: noms[o.vendeur_id]||"(inconnu)" }));
 }
 
@@ -135,7 +135,12 @@ const SURVEILLANCE_NIVEAUX = [
 ];
 async function _htmlSurveillanceMarche(faction){
   if(faction !== etat.faction) return "";
-  let d = null; try{ ({ data:d } = await sb.rpc("surveillance_niveau")); }catch(e){ return ""; }
+  /* v4.00 (K411) : gardée 10 min ; une minute seulement si le serveur n'a pas répondu. */
+  if(_survLu.faction !== faction || Date.now() - _survLu.t > (_survLu.d ? MARCHE_LENT_MS : MARCHE_MS)){
+    _survLu = { faction, t:Date.now(), d:null };
+    try{ const { data } = await sb.rpc("surveillance_niveau"); if(data && data.ok) _survLu.d = data; }catch(e){ return ""; }
+  }
+  const d = _survLu.d;
   if(!d || !d.ok) return "";
   const [nom, txt] = SURVEILLANCE_NIVEAUX[Math.max(0, Math.min(3, d.niveau || 0))];
   return `<p class="marche-surv"><b>${nom}</b> — <span class="itip-gris">${txt}</span></p>`;
@@ -148,6 +153,11 @@ async function _htmlSurveillanceMarche(faction){
    · pendant la visite, l'ordre est GARDÉ : un objet qui arrive se met en bas, un objet épuisé reste à sa place,
      grisé, « Plus en vente » (il disparaît à la prochaine ouverture). */
 let _marcheVue = { cle:"", ordre:[] };
+/* v4.00 (K411) — LE MARCHÉ NE SE RELIT PLUS À CHAQUE REDESSIN. afficher() (donc chaque action) le redessinait deux fois en relisant
+   tout au serveur : les lots, les noms, la surveillance, l'Architecte. `redessin:true` (rendu.js, navigation.js) réutilise la dernière
+   lecture si elle a moins de 60 s. Ouvrir, acheter, vendre, retirer, changer d'onglet : relu au serveur, comme avant. */
+let _marcheLu = { faction:null, t:0 }, _survLu = { faction:null, t:0, d:null }, _archiLu = { faction:null, t:0 };
+const MARCHE_MS = 60000, MARCHE_LENT_MS = 10 * 60000;
 async function renderMarche(opts){
   if(typeof cacherItemTip==="function") cacherItemTip();
   const z = document.querySelector("#marche-vue"); if(!z) return;
@@ -157,9 +167,13 @@ async function renderMarche(opts){
   if(!z.innerHTML.trim()) z.innerHTML = `<p class="vide">Chargement du marché…</p>`;   // v0.94 : pas d'effondrement en cours de route
   const s=(typeof sessionActuelle==="function")?await sessionActuelle():null; _marcheMonId=s?s.user.id:null;
   if(!_composantsDefense) await _chargerComposantsDefense();   // v1.05 : une fois par page
-  try{ const {data}=await sb.from("gouvernement").select("profil_id").eq("faction",etat.faction).eq("role","architecte").maybeSingle(); _estArchitecte=!!(data && data.profil_id===_marcheMonId); }catch(e){ _estArchitecte=false; }
-  await _syncCredits();
-  _offresCache = await _chargerOffres(faction);
+  const _redessin = !!(opts && opts.redessin) && _marcheLu.faction === faction && Date.now() - _marcheLu.t < MARCHE_MS;
+  if(_archiLu.faction !== etat.faction || Date.now() - _archiLu.t > MARCHE_LENT_MS) try{ _archiLu = { faction:etat.faction, t:Date.now() }; const {data}=await sb.from("gouvernement").select("profil_id").eq("faction",etat.faction).eq("role","architecte").maybeSingle(); _estArchitecte=!!(data && data.profil_id===_marcheMonId); }catch(e){ _estArchitecte=false; }
+  if(!_redessin){
+    await _syncCredits();
+    _offresCache = await _chargerOffres(faction);
+    _marcheLu = { faction, t:Date.now() };
+  }
   const fc = FACTIONS.find(f=>f.id===faction);
   const mesN = _offresCache.filter(o=>o.vendeur_id===_marcheMonId).length;
   // v1.80 — bannière du marché de CETTE cité : images/lieux/marche_<faction>.png
@@ -228,7 +242,7 @@ async function renderMarche(opts){
   html += `</div>`;
   z.innerHTML = html;
   if(typeof brancherTips==="function") brancherTips(z);
-  z.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{ marcheTab=b.dataset.cat; renderMarche(); }));
+  z.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{ marcheTab=b.dataset.cat; renderMarche({ redessin:true }); }));
   z.querySelectorAll("[data-acheter]").forEach(b=>b.addEventListener("click",()=>acheterOffre(b.dataset.acheter)));
   z.querySelectorAll("[data-acheterfac]").forEach(b=>b.addEventListener("click",()=>acheterOffreFaction(b.dataset.acheterfac)));
   const vb = z.querySelector("#marche-vendre-btn"); if(vb) vb.addEventListener("click", ouvrirVente);

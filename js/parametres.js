@@ -16,10 +16,12 @@ const PAUSE_MAX_J          = 90;    // pause maximale (sortie auto ensuite, par 
    « 500 ₡ / 6 mois » était purement décoratif et rien n'empêchait de se
    repersonnaliser en boucle. On interroge le serveur et on cache la réponse.
    `_appEnCours` évite la boucle chargerApparenceEtat → majParametres → … */
-let _appEtat = null, _appEnCours = false;
+let _appEtat = null, _appEnCours = false, _appEnCoursLe = 0;
 async function chargerApparenceEtat(force){
   if(_appEnCours) return;
   if(_appEtat && !force) return;
+  if(!force && Date.now() - _appEnCoursLe < 15000) return;   // v4.00 : sans réponse du serveur, la page redemandait en boucle
+  _appEnCoursLe = Date.now();
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return;
   _appEnCours = true;
   try{
@@ -47,10 +49,12 @@ function _pfmtJours(ms){ ms=Math.max(0,ms); const j=ms/_pjm(); if(j>=1) return `
    SERVEUR (profils.faction_le + config.faction_bloquee + RPC faction_etat).
    Avant, `changerFaction` écrivait etat.faction en local et le client poussait
    la colonne : les deux garde-fous se contournaient depuis F12. */
-let _facEtat = null, _facEnCours = false;
+let _facEtat = null, _facEnCours = false, _facEnCoursLe = 0;
 async function chargerFactionEtat(force){
   if(_facEnCours) return;
   if(_facEtat && !force) return;
+  if(!force && Date.now() - _facEnCoursLe < 15000) return;   // v4.00 : sans réponse du serveur, la page redemandait en boucle
+  _facEnCoursLe = Date.now();
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return;
   _facEnCours = true;
   try{

@@ -44,6 +44,7 @@ async function veilleMinute(){
     else if(typeof _catchLog === "function") _catchLog((r && r.error) || new Error("veille : réponse vide"), "veille.js");
     return _veilleAncienne();
   }
+  if(d.presence && typeof _presenceVeille === "number") _presenceVeille = Date.now();   // v4.00 (v359)
   if(d.banni && typeof compteSuspendu === "function"){ compteSuspendu(d.banni); return; }   // v2.22 (K139)
   if(typeof _prisonAppliquer === "function") _prisonAppliquer(d.prison);
   if(typeof _effetsAppliquer === "function") await _effetsAppliquer(d.effets);
@@ -70,9 +71,7 @@ async function veilleMinute(){
 /* La minute d'avant la v2.09, à l'identique (mêmes fonctions, mêmes conditions). */
 async function _veilleAncienne(){
   const t = [];
-  if(etat.inscrit && typeof compterNotifs === "function") t.push(compterNotifs());
-  if(etat.inscrit && typeof compterPoste === "function")  t.push(compterPoste());
-  if(etat.inscrit && typeof compterAnnonce === "function") t.push(compterAnnonce());
+  if(etat.inscrit && typeof compterTout === "function") t.push(compterTout());   // v4.00
   if(_pretASynchro() && typeof syncPrison === "function") t.push(syncPrison());
   if(_pretASynchro() && typeof syncEffetsCombat === "function") t.push(syncEffetsCombat());
   if(_pretASynchro() && typeof chargerStocksServeur === "function") t.push(chargerStocksServeur());

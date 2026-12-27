@@ -107,8 +107,61 @@ function _rpcErreurNoter(nom, args, err){
                                          ? (document.querySelector('script[src*="?v="]').getAttribute("src").split("?v=")[1] || null) : null) }, true);
   }catch(_){}
 }
+/* ===========================================================
+   v4.00 (v359, K411) — LE LOT : MOINS D'APPELS.
+   Le plan gratuit de Supabase était dépassé : 28 appels par minute de jeu, 43 pour une seule connexion. Chaque appel coûte
+   ~2 Ko de sortie et ~2 Ko de journal, même quand la réponse tient en dix caractères.
+   Les LECTURES de la liste ci-dessous parties à moins de 25 ms d'écart voyagent dans UN appel, `lot`, puis chacune reçoit sa
+   réponse : ceux qui appellent sb.rpc() ne voient aucune différence ({ data, error }, une erreur ne touche que la sienne).
+   ⚠ LOT_FONCTIONS = la liste fermée de `lot` au serveur (v359) : ajouter une lecture, c'est l'ajouter aux DEUX (o_v400 compare).
+   ⚠ Jamais une action (achat, sauvegarde, combat…) : elles partent seules, tout de suite, comme avant.
+   ⚠ Serveur sans la v359, ou réponse illisible : les appels repartent un par un, pour toute la session. Une erreur SQL du lot
+     entier (rien n'a été fait) : un par un, cette fois-là. Réseau coupé : l'erreur est rendue à chacun, comme avant.
+   =========================================================== */
+const LOT_FONCTIONS = new Set(`
+  mon_etat_prison pause_etat mort_etat jauges_lire sac_lire boisson_etat terrain_lire union_lire cercle_actif quete_choix_retro medailles_lire 
+  registre_lire patrouille_facteur debris_etat missions_lire vaisseau_modules_lire fleau_objets_lire niveaux_acquis_lire formation_lire munitions_lire 
+  annonce_dev_lire cadeau_etat sonde_etat patrouille_etat consommer_effets consommer_evenements veille dons_pa_recevoir poste_perturbee 
+  surveillance_niveau marche_offres amis_infos arene_mes_defis arene_adversaires profil_conjoint profil_jauges amis_de profil_en_prison credits_ami 
+  union_chat_lire gouv_chat_lire faction_etat apparence_etat notifs_lire solde_lire`.trim().split(/\s+/));
+const LOT_MS = 25, LOT_MAX = 25;
+let _lot = null, _lotHS = false, _rpcSeul = null;
+function _lotCopie(v){ return (v && typeof v === "object") ? JSON.parse(JSON.stringify(v)) : v; }
+function _lotAjouter(nom, args){
+  return new Promise(ok => {
+    if(!_lot){ const l = _lot = []; setTimeout(() => { if(_lot === l) _lotPartir(); }, LOT_MS); }
+    const cle = nom + JSON.stringify(args || {});
+    // la même lecture demandée deux fois dans le même instant : une seule (jamais pour celles qui consomment)
+    const deja = /^(consommer|veille|dons)/.test(nom) ? null : _lot.find(x => x.cle === cle);
+    if(deja){ deja.oks.push(ok); return; }
+    _lot.push({ nom, args:args || {}, cle, oks:[ok] });
+    if(_lot.length >= LOT_MAX) _lotPartir();
+  });
+}
+async function _lotPartir(){
+  const L = _lot; _lot = null; if(!L || !L.length) return;
+  const rendre = (x, r) => x.oks.forEach((ok, i) => ok(i ? { ...r, data:_lotCopie(r.data) } : r));
+  const seuls = () => L.forEach(x => Promise.resolve(_rpcSeul(x.nom, x.args)).then(r => rendre(x, r), e => rendre(x, { data:null, error:e })));
+  if(_lotHS || L.length === 1) return seuls();
+  let r = null;
+  try{ r = await _rpcSeul("lot", { p_appels: L.map(x => ({ f:x.nom, a:x.args })) }); }catch(e){ r = { data:null, error:e }; }
+  const d = r && r.data;
+  if(d && d.ok && Array.isArray(d.r) && d.r.length === L.length){
+    L.forEach((x, i) => { const v = d.r[i] || {}; rendre(x, v.e ? { data:null, error:v.e } : { data:(v.d === undefined ? null : v.d), error:null }); });
+    return;
+  }
+  const code = String((r && r.error && r.error.code) || "");
+  if(r && r.error && !code) return L.forEach(x => rendre(x, { data:null, error:r.error }));   // réseau : peut-être passé, on ne refait rien
+  if(!r || !r.error || code.startsWith("PGRST2")) _lotHS = true;                               // v359 absente
+  seuls();
+}
 if(sb && typeof sb.rpc === "function"){
-  const _rpc0 = sb.rpc.bind(sb);
+  const _rpcBrut = sb.rpc.bind(sb);
+  _rpcSeul = _rpcBrut;
+  /* Paresseux, comme l'original : la lecture entre dans le lot quand l'appelant attend la réponse. */
+  const _rpc0 = (nom, args, opts) => (!opts && LOT_FONCTIONS.has(nom))
+    ? { then(ok, ko){ return _lotAjouter(nom, args).then(ok, ko); } }
+    : _rpcBrut(nom, args, opts);
   sb.rpc = function(nom, args, opts){
     const b = _rpc0(nom, args, opts);
     try{
@@ -122,6 +175,21 @@ if(sb && typeof sb.rpc === "function"){
     return b;
   };
 }
+/* v4.00 (K411) — LES NOMS. Chaque écran (mur, marché, messages, Poste, gouvernement…) redemandait les pseudos des mêmes joueurs à
+   chaque affichage : un appel sur dix. Gardés 30 min en mémoire (jamais dans la sauvegarde) ; seuls les inconnus sont demandés.
+   Rend { id: nom } ; nomsInfos : { id: { nom, faction } }. */
+const NOMS_MS = 30 * 60000, _noms = new Map();
+function nomsRetenir(l){ const t = Date.now(); for(const p of (l || [])) if(p && p.id && p.nom) _noms.set(p.id, { nom:p.nom, faction:p.faction || null, t }); }
+async function nomsInfos(ids){
+  const t = Date.now(), tous = [...new Set([...(ids || [])].filter(Boolean))];
+  const manque = tous.filter(id => { const x = _noms.get(id); return !x || t - x.t > NOMS_MS; });
+  if(manque.length){ const { data } = await sb.from("profils_publics").select("id,nom,faction").in("id", manque); nomsRetenir(data);
+    // un joueur supprimé ne revient pas : on ne le redemande que toutes les 5 min
+    if(data) for(const id of manque) if(!data.some(p => p.id === id)) _noms.set(id, { nom:null, faction:null, t:t - NOMS_MS + 300000 }); }
+  const r = {}; for(const id of tous){ const x = _noms.get(id); if(x && x.nom) r[id] = { nom:x.nom, faction:x.faction }; }
+  return r;
+}
+async function nomsDe(ids){ const i = await nomsInfos(ids), r = {}; for(const id in i) r[id] = i[id].nom; return r; }
 function estAdmin(){ return etat && (etat.roleAdmin==='dev' || etat.roleAdmin==='admin'); }
 function estDev(){ return etat && etat.roleAdmin==='dev'; }
 if(!SERVEUR_DISPO) console.warn("[serveur] Librairie Supabase absente — mode local.");
@@ -327,7 +395,10 @@ function rechargerCredits(){
     if(!SERVEUR_DISPO || !etat || !etat.inscrit) return;
     await _pousserCreditsUneFois();                // d'abord ce qui attend, sinon on l'effacerait
     const s = await sessionActuelle(); if(!s) return;
-    const { data, error } = await sb.from("profils").select("credits").eq("id", s.user.id).maybeSingle();
+    /* v4.00 (v359) : `solde_lire` voyage avec les autres lectures du retour sur l'onglet ; sinon la colonne, comme avant. */
+    let data = null, error = null;
+    if(!_lotHS){ const r = await sb.rpc("solde_lire"); if(r && !r.error && typeof r.data === "number") data = { credits:r.data }; }
+    if(!data) ({ data, error } = await sb.from("profils").select("credits").eq("id", s.user.id).maybeSingle());
     if(error){ console.warn("[serveur] rechargerCredits:", error.message); return; }
     if(data && typeof data.credits==="number"){ appliquerSoldeServeur(data.credits); if(typeof afficher==="function") afficher(); }
   });
@@ -747,10 +818,12 @@ async function sauverMaintenant(){
    =========================================================== */
 const PRESENCE_MS = 60000;   // < 120 000, le seuil de _presenceEnLigne()
 let _presenceDer = 0;
+let _presenceVeille = 0;     // v4.00 (v359) : la veille écrit aussi la présence ; tant qu'elle répond, rien à envoyer ici
 async function battementPresence(){
   if(!SERVEUR_DISPO || !etat || !etat.inscrit) return;
   if(NOVA_CONTROLE) return;   // v2.20 : en contrôle, le personnage n'apparaît pas en ligne (le serveur fait de même, v241)
   if(typeof document !== "undefined" && document.hidden) return;
+  if(Date.now() - _presenceVeille < 95000) return;
   if(Date.now() - _presenceDer < PRESENCE_MS - 5000) return;   // une sauvegarde vient peut-être de le faire
   const s = await sessionActuelle(); if(!s) return;
   try{
@@ -790,7 +863,10 @@ function _rythmeLancer(r){
 function _rythmeTic(retour){
   if(typeof document !== "undefined" && document.hidden) return;   // onglet caché : rien
   const t = Date.now();
-  for(const r of _RYTHME) if((retour && r.auRetour) || t - r.der >= r.periode - 1000) _rythmeLancer(r);
+  const du = _RYTHME.filter(r => (retour && r.auRetour) || t - r.der >= r.periode - 1000);
+  /* v4.00 (K411) : quand quelque chose part, ce qui serait dû bientôt (aux trois quarts de sa période) part avec, dans le même lot. */
+  if(du.length) for(const r of _RYTHME) if(!du.includes(r) && t - r.der >= r.periode * 0.75) du.push(r);
+  du.forEach(_rythmeLancer);
 }
 if(typeof window !== "undefined"){
   setInterval(() => _rythmeTic(false), RYTHME_PAS);

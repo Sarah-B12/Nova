@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.00 : ?v=503). Voir o_v400.js.
 // Banc v3.99 (K409, K410) — l'annonce de la développeuse (v358) et la phrase du journal après un combat de quête. Scénario « v399s ».
 // Usage : NODE_PATH=…/jsdom node outils/o_v399.js <racine du jeu>
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

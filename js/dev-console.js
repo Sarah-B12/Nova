@@ -933,7 +933,7 @@ async function _devChargerLog(){
   try{
     const { data } = await sb.from("admin_log").select("*").order("cree_le",{ascending:false}).limit(50);
     const rows=data||[]; const ids=new Set(); rows.forEach(r=>{ if(r.acteur)ids.add(r.acteur); if(r.cible)ids.add(r.cible); });
-    const noms={}; if(ids.size){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",[...ids]); for(const p of (pubs||[])) noms[p.id]=p.nom; }
+    const noms = await nomsDe(ids);   /* v4.00 */
     if(!rows.length){ z.innerHTML=`<p class="dev-note">Aucune action enregistrée.</p>`; return; }
     z.innerHTML = rows.map(r=>`<div class="dev-note" style="margin:3px 0"><b style="color:#ff8a3d">${echapper(noms[r.acteur]||"?")}</b> · ${r.action}${r.cible?` → ${echapper(noms[r.cible]||"?")}`:""}${r.detail?` <span class="dev-dim">(${echapper(r.detail)})</span>`:""} <span class="dev-dim">${new Date(r.cree_le).toLocaleString("fr-FR")}</span></div>`).join("");
   }catch(e){ z.innerHTML=`<p class="dev-note">Journal indisponible.</p>`; }

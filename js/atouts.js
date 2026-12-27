@@ -64,11 +64,11 @@ async function majAtouts(){
   atoutsAfficher();
 }
 setInterval(() => { if(typeof etat !== "undefined" && etat && etat.faction) majAtouts(); }, 15 * 60 * 1000);
-/* Retour sur la fiche (clic sur l'onglet Profil) : relu, au plus une fois par minute. */
+/* Retour sur la fiche (clic sur l'onglet Profil) : relu, au plus une fois toutes les 10 min (v4.00 ; avant : une minute). */
 let _atoutsLu = 0;
 if(typeof document !== "undefined") document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest('[data-onglet="profil"],[data-panneau-cible="profil"],[data-vue="profil"]');
-  if(b && Date.now() - _atoutsLu > 60000){ _atoutsLu = Date.now(); majAtouts(); }
+  if(b && Date.now() - _atoutsLu > 600000){ _atoutsLu = Date.now(); majAtouts(); }
 });
 (function _atoutsStyle(){
   if(typeof document === "undefined" || document.querySelector("#atouts-style")) return;

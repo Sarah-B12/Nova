@@ -108,7 +108,7 @@ async function _chargerPoste(){
   const { data, error } = await sb.from("poste").select("*").order("cree_le",{ascending:false});
   if(error){ console.warn("[poste]", error.message); return []; }
   const rows=data||[]; const ids=new Set(); rows.forEach(r=>{ ids.add(r.de_id); ids.add(r.a_id); });
-  const noms={}; if(ids.size){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",[...ids]); for(const p of (pubs||[])) noms[p.id]=p.nom; }
+  const noms = await nomsDe(ids);   /* v4.00 */
   return rows.map(r=>({ ...r, deNom:noms[r.de_id]||"(inconnu)", aNom:noms[r.a_id]||"(inconnu)" }));
 }
 

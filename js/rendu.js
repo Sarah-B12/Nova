@@ -84,7 +84,7 @@ function afficher(){
     tip.textContent = r;
   });
 
-  majCarte(); majSac(); majTerrain(); majMur();
+  majCarte(); majSac(); majTerrain(); majMur(true);
   if(typeof majBoutonOrbite==="function") majBoutonOrbite();
   if(typeof majEquipement==="function") majEquipement();
   if(typeof majVaisseau==="function") majVaisseau();
@@ -92,7 +92,7 @@ function afficher(){
   if(typeof majPas==="function") majPas();
   if(typeof majJournal==="function") majJournal();
   const _rz=document.querySelector("#reputations"); if(_rz && typeof _badgesReput==="function") _rz.innerHTML=_badgesReput(etat.reputation||0, etat.cercles||{}, etat.faction);
-  if(typeof renderMarche==="function"){ const hm=document.querySelector("#hub-marche"); if(hm && !hm.hidden) renderMarche(); }
+  if(typeof renderMarche==="function"){ const hm=document.querySelector("#hub-marche"); if(hm && !hm.hidden) renderMarche({ redessin:true }); }   // v4.00 : sans relire le serveur
   document.querySelector("#desc-vue").innerHTML = renduDescription(etat.description);
   document.querySelector("#mur-visibilite").value = etat.murOuvertA;
   if(typeof majAptitudes==="function") majAptitudes();
@@ -278,7 +278,8 @@ function renduDescription(txt){
   while((m=re.exec(txt))!==null){ html+=echapper(txt.slice(last,m.index)).replace(/\n/g,"<br>"); const url=m[1].trim(); html += /^https?:\/\//i.test(url) ? `<img class="desc-img" alt="" src="${echapper(url)}">` : echapper(m[0]); last=re.lastIndex; }
   html+=echapper(txt.slice(last)).replace(/\n/g,"<br>"); return html;
 }
-async function majMur(){
+let _murLu = { id:null, t:0 };
+async function majMur(redessin){
   const z=document.querySelector("#mur-liste"); if(!z) return;
   const pan=document.querySelector('[data-panneau="profil"]');
   if(!pan || !pan.classList.contains("actif")) return;                 // ne charge que quand le panneau Profil est visible
@@ -286,6 +287,10 @@ async function majMur(){
   let id=(typeof _monId!=="undefined")?_monId:null;
   if(!id && typeof sessionActuelle==="function"){ const s=await sessionActuelle(); id=s?s.user.id:null; }
   if(!id){ z.innerHTML=`<p class="vide">Connecte-toi pour voir ton mur.</p>`; return; }
+  /* v4.00 (K411) — afficher() passe ici à CHAQUE action : le mur était relu à chaque fois. Pour un simple
+     redessin, une fois par minute suffit. Ouvrir l'onglet Profil, recevoir ou écrire un message le relit tout de suite, comme avant. */
+  if(redessin===true && _murLu.id===id && Date.now()-_murLu.t<60000) return;
+  _murLu = { id, t:Date.now() };
   if(typeof _ppChargerMur==="function") _ppChargerMur(id, "#mur-liste");
 }
 async function publierMur(){

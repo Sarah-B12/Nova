@@ -22,9 +22,28 @@ let commVue = "amis";
 let _commQ = "";
 let _commRecherche = null;   // null = pas de recherche ; [] = aucun résultat
 let _notifMsg = 0, _notifAmis = 0, _notifDefis = 0;
+let _notifsHS = false;   // v4.00 : `notifs_lire` manque au serveur → les quatre comptages d'avant
+/* À la connexion : tout compter. Rend la main tout de suite. */
+function compterTout(){
+  return compterNotifs().then(fait => { if(fait) return;
+    if(typeof compterPoste==="function") compterPoste(); if(typeof compterAnnonce==="function") compterAnnonce(); });
+}
 async function compterNotifs(){
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return;
   const s=await sessionActuelle(); if(!s) return;
+  /* v4.00 (v359, K411) — un appel au lieu de quatre, et il rend aussi le courrier et la transmission. Sans la v359 : comme avant. */
+  if(!_notifsHS){
+    try{
+      const { data:d, error } = await sb.rpc("notifs_lire", { p_faction: etat.faction || null });
+      if(!error && d && d.ok){
+        _notifsAppliquer(d.notifs);
+        if(typeof _posteAppliquer==="function") _posteAppliquer(d.poste);
+        if(typeof _annonceAppliquer==="function") _annonceAppliquer(d.annonce);
+        return true;
+      }
+      if((!error && !d) || (error && String(error.code||"").startsWith("PGRST2"))) _notifsHS = true;
+    }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "comm.js#notifs_lire"); }
+  }
   try{
     /* ⚠ v0.92 — les défis d'arène se comptent en LECTURE DIRECTE, pas par une
        RPC : les RLS de `arene_defis` ne laissent voir que mes propres lignes,
@@ -124,6 +143,7 @@ async function _chargerRelations(){
   const profs={};
   if(autres.length){
     const { data:pubs } = await sb.from("profils_publics").select("*").in("id", autres);
+    if(typeof nomsRetenir==="function") nomsRetenir(pubs);   // v4.00
     for(const p of (pubs||[])){ const m=_mapProf(p); profs[p.id]=m; _annuaire[p.nom]=m; }
   }
   for(const r of (rels||[])){
@@ -318,8 +338,7 @@ async function _chargerMessages(){
   if(eq.error) console.warn("[comm] messages envoyés:", eq.error.message);
   const rec=rq.data||[], env=eq.data||[];
   const ids=new Set(); rec.forEach(m=>ids.add(m.de_id)); env.forEach(m=>ids.add(m.a_id));
-  const noms={};
-  if(ids.size){ const { data:pubs } = await sb.from("profils_publics").select("id,nom").in("id",[...ids]); for(const p of (pubs||[])) noms[p.id]=p.nom; }
+  const noms = await nomsDe(ids);   // v4.00
   out.recus   = rec.map(m=>({ ...m, ts:new Date(m.cree_le).getTime(), de:noms[m.de_id]||"(inconnu)" }));
   // v2.23 (K141) — en CONTRÔLE seulement : les messages reçus que le joueur a supprimés (5 derniers jours).
   // Le serveur refuse hors d'une session de contrôle (messages_supprimes_controle, v245).
@@ -554,8 +573,7 @@ async function _chargerAnnonces(){
   if(error){ console.warn("[comm] annonces:", error.message); return { toutes:[], miennes:0 }; }
   const rows=anns||[];
   const ids=[...new Set(rows.map(a=>a.auteur_id))];
-  const info={};
-  if(ids.length){ const { data:pubs } = await sb.from("profils_publics").select("id,nom,faction").in("id",ids); for(const p of (pubs||[])) info[p.id]={ nom:p.nom, faction:p.faction }; }
+  const info = await nomsInfos(ids);   // v4.00
   const toutes = rows.map(a=>({ id:a.id, objet:a.objet, texte:a.texte, tag:a.tag||"divers", auteur:(info[a.auteur_id]&&info[a.auteur_id].nom)||"(inconnu)", faction:(info[a.auteur_id]&&info[a.auteur_id].faction)||null, moi:a.auteur_id===_monId, cree_le:a.cree_le }));   // v3.77 : + la date de publication (suggestion d'un joueur, 13/12)
   const miennes = toutes.filter(a=>a.moi).length;
   return { toutes, miennes };

@@ -227,7 +227,10 @@ async function ouvrirPageProfil(nom){
   if(moi && !p.id && _monId) p.id=_monId;   // v1.36p : à la 1re ouverture, l'id n'était pas encore connu (bête et conjoint absents)
 
   let credits = moi ? etat.credits : null;
-  if(!moi && p.id){ try{ const {data}=await sb.rpc("credits_ami",{cible:p.id}); credits=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#1"); } }
+  /* v4.00 (K411) : ces trois lectures partent ensemble (un seul appel) au lieu de s'attendre l'une l'autre. */
+  const _lire = (f,a) => p.id ? sb.rpc(f,a).then(r=>r, e=>({ data:null, error:e })) : null;
+  const _qCred = moi ? null : _lire("credits_ami",{cible:p.id}), _qConj = _lire("profil_conjoint",{p_profil:p.id}), _qPris = moi ? null : _lire("profil_en_prison",{p_profil:p.id});
+  if(!moi && p.id){ try{ const {data}=await _qCred; credits=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#1"); } }
   const estAmi = !moi && credits!=null;
   const estBloque = etat.bloques.includes(nom);
   const enLigne = (typeof _presenceEnLigne==="function") ? _presenceEnLigne(p.derniere_activite) : false;
@@ -237,11 +240,11 @@ async function ouvrirPageProfil(nom){
   if(!bete && moi && p.id && typeof beteDe==="function") bete = await beteDe(p.id);
   // v1.36p — le conjoint, avec un lien vers sa page (v156, profil_conjoint).
   let conjoint = null;
-  if(p.id){ try{ const { data } = await sb.rpc("profil_conjoint", { p_profil:p.id }); conjoint = data || null; }catch(e){} }
+  if(p.id){ try{ const { data } = await _qConj; conjoint = data || null; }catch(e){} }
   // v2.00 — en prison ? (pour soi : le reflet local ; pour un autre : profil_en_prison, v226)
   let enPr = false;
   if(moi) enPr = (typeof enPrison==="function") && enPrison();
-  else if(p.id){ try{ const { data } = await sb.rpc("profil_en_prison", { p_profil:p.id }); enPr = data === true; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#prison"); } }
+  else if(p.id){ try{ const { data } = await _qPris; enPr = data === true; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#prison"); } }
   if(_ppNom!==nom) return;
   const L = (typeof _avCouches==="function") ? _avCouches(p.avatar) : [];
   const portrait = L.length ? L.map(c=>_avImg(c,"av-couche")).join("") : `<div class="av-x-grand">?</div>`;
@@ -331,15 +334,17 @@ async function ouvrirPageProfil(nom){
   _ppChargerMur(p.id);
   _ppChargerAmis(p.id);
 }
+let _murMenage = 0;
 async function _ppChargerMur(profilId, sel){
   sel=sel||"#pp-mur-liste"; const z=document.querySelector(sel); if(!z) return;
   try{
     const lim = new Date(Date.now()-48*3600*1000).toISOString();          // les messages du mur expirent à 48 h
     const s=await sessionActuelle(); const moiId=s?s.user.id:null;
-    if(moiId===profilId){ try{ await sb.from("mur").delete().eq("profil_id",profilId).lt("cree_le",lim); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#2"); } }   // purge réelle sur mon propre mur
+    /* v4.00 (K411) : le ménage de mon mur, une fois toutes les 6 h par page (il partait à chaque affichage ; la lecture filtre déjà les 48 h). */
+    if(moiId===profilId && Date.now()-_murMenage > 6*3600000){ _murMenage=Date.now(); try{ await sb.from("mur").delete().eq("profil_id",profilId).lt("cree_le",lim); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#2"); } }   // purge réelle sur mon propre mur
     const { data:msgs } = await sb.from("mur").select("*").eq("profil_id",profilId).gte("cree_le",lim).order("cree_le",{ascending:false}).limit(50);
     const rows=msgs||[]; const ids=[...new Set(rows.map(r=>r.auteur_id))];
-    const noms={}; if(ids.length){ const {data:pubs}=await sb.from("profils_publics").select("id,nom").in("id",ids); for(const pp of (pubs||[])) noms[pp.id]=pp.nom; }
+    const noms = await nomsDe(ids);   /* v4.00 */
     if(!rows.length){ z.innerHTML=`<p class="vide">Aucun message sur ce mur.</p>`; return; }
     const blocs = rows.map(r=>{
       const auteur=noms[r.auteur_id]||"(inconnu)";

@@ -113,7 +113,7 @@ construireCompetences(); construireCarte();
         etat = hydraterEtat(prof.donnees); appliquerColonnesProfil(prof); /* v0.92 : relecture des colonnes, source unique dans serveur.js */
         _etatPret = true;
         afficher(); journal("Systèmes en ligne.");
-        if(typeof compterNotifs==="function") compterNotifs(); if(typeof compterPoste==="function") compterPoste(); if(typeof compterAnnonce==="function") compterAnnonce();
+        if(typeof compterTout==="function") compterTout();   // v4.00 : messagerie, Poste et transmission en un appel
         /* v0.95 — syncPrison et syncEffetsCombat sont DANS syncApresConnexion :
            les appeler aussi ici les faisait partir deux fois. */
         await syncApresConnexion();
