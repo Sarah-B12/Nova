@@ -9,6 +9,8 @@
    sans Sélénite ; Maître = 1 Cockpit blindé, 1 Moteur à distorsion, 1 Tourelle, 2 Nyx (3 Sél + 5 Nyx contenus).
    v2.83 (K255) — Biocarburant raffiné = 2 Biocarburant, 1 Cellule d'énergie (au lieu du Composant avancé) : 568 → 300 ₡
    le bidon de 60 L, soit 5 ₡ le litre comme le Biocarburant. Le comptoir (Perchoir, Nid : 1 400 ₡) ne change pas.
+   v3.98 (K408) — Biocarburant = 2 Biogel (au lieu de 4) : 100 → 54 ₡ ; le raffiné (300 → 208), le Réservoir, la Navette légère, le Bloc de
+   propulsion et le Cargo suivent. Comptoirs : Biocarburant 280 → 150 ₡, raffiné 1 400 → 900 ₡ (toujours au-dessus du maximum du marché).
    v2.84 (K256) — Cockpit blindé : 1 Coque blindée au lieu de 2 ; les trois implants : 1 Sélénite au lieu de 2.
    v2.85 (K258) — Fabricant d'armes : Lame et Pistolet à plasma + 1 Nyx, Fusil à ions + 2 Nyx, Tourelle + 1 Sélénite
    (le Drone de combat et le Vaisseau maître, qui les contiennent, suivent).
@@ -63,18 +65,18 @@ const PRIX_ITEM = {
   fab_ration_chaude: { min:29, moy:42, max:76 }, // Ration chaude
   fab_recharge_d_oxygene: { min:74, moy:105, max:189 }, // Recharge d'oxygène
   fab_kit_de_soin: { min:97, moy:139, max:250 }, // Kit de soin
-  fab_biocarburant: { min:70, moy:100, max:180 }, // Biocarburant
+  fab_biocarburant: { min:38, moy:54, max:97 }, // Biocarburant
   fab_stimulant: { min:46, moy:65, max:117 }, // Stimulant
   fab_antidote: { min:41, moy:59, max:106 }, // Antidote
   fab_boite_de_soin: { min:230, moy:328, max:590 }, // Boîte de soin
   fab_biofil_renforce: { min:94, moy:134, max:241 }, // Biofil renforcé
-  fab_biocarburant_raffine: { min:210, moy:300, max:540 }, // Biocarburant raffiné
+  fab_biocarburant_raffine: { min:146, moy:208, max:374 }, // Biocarburant raffiné
   fab_implant_de_force: { min:2288, moy:3269, max:5884 }, // Implant de force
   fab_implant_d_agilite: { min:2293, moy:3275, max:5895 }, // Implant d'agilité
   fab_implant_maitre: { min:3454, moy:4934, max:8881 }, // Implant maitre
   fab_lingot_de_silite: { min:20, moy:29, max:52 }, // Lingot de Silite
   fab_plaque_de_coque: { min:62, moy:89, max:160 }, // Plaque de coque
-  fab_reservoir: { min:116, moy:166, max:299 }, // Réservoir
+  fab_reservoir: { min:84, moy:120, max:216 }, // Réservoir
   fab_cellule_d_energie: { min:64, moy:92, max:166 }, // Cellule d'énergie
   fab_propulseur_d_appoint: { min:175, moy:250, max:450 }, // Propulseur d'appoint
   fab_cockpit_leger: { min:397, moy:567, max:1021 }, // Cockpit léger
@@ -101,10 +103,10 @@ const PRIX_ITEM = {
   fab_tank_a_oxygene: { min:193, moy:276, max:497 }, // Tank à oxygène
   fab_combinaison_pressurisee: { min:357, moy:510, max:918 }, // Combinaison pressurisée
   fab_moteur_basique: { min:183, moy:261, max:470 }, // Moteur basique
-  fab_navette_legere: { min:1001, moy:1430, max:2574 }, // Navette légère
-  fab_bloc_de_propulsion: { min:1320, moy:1885, max:3393 }, // Bloc de propulsion
+  fab_navette_legere: { min:969, moy:1384, max:2491 }, // Navette légère
+  fab_bloc_de_propulsion: { min:1287, moy:1839, max:3310 }, // Bloc de propulsion
   fab_soute_cargo: { min:247, moy:353, max:635 }, // Soute cargo
-  fab_vaisseau_cargo: { min:2156, moy:3080, max:5544 }, // Vaisseau Cargo
+  fab_vaisseau_cargo: { min:2124, moy:3034, max:5461 }, // Vaisseau Cargo
   fab_coque_blindee: { min:1730, moy:2471, max:4448 }, // Coque blindée
   fab_cockpit_blinde: { min:5377, moy:7681, max:13826 }, // Cockpit blindé
   fab_moteur_a_distorsion: { min:853, moy:1219, max:2194 }, // Moteur à distorsion

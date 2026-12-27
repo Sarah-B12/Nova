@@ -63,7 +63,7 @@ const FORMATIONS = {
       [30,"Ration chaude","2 Protéines, 3 Sporelle"],
       [40,"Recharge d'oxygène","5 Sylve, 1 Composant simple"],
       [50,"Kit de soin","2 Biogel, 1 Couteau de survie, 1 Fil"],
-      [60,"Biocarburant","4 Biogel"],
+      [60,"Biocarburant","2 Biogel"],   // v3.98 (v357, K408) : était 4 Biogel
       [70,"Stimulant","2 Biogel, 1 Protéines"],
       [80,"Antidote","2 Biogel, 1 Sylve"],
       [90,"Boîte de soin","2 Kit de soin, 1 Ration chaude"],

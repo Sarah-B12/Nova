@@ -1311,9 +1311,8 @@ function _wireCombat(z,d){
       const gain = d.gain||2;
       const payeC = await _appliquerCerclesQ({ [cercle]: gain });
       const ef = payeC ? _cerclesTexteQ({ [cercle]: gain }) : "";
-      const _libCompet = { racines:"la Force", langues:"l'Agilité", assembleurs:"l'Intelligence" };
-      const par = _libCompet[cercle] || "ta meilleure compétence";
-      if(ef) journal(`Emporté par ${par} : ${ef}.`,"gain","quete");
+      /* v3.99 (K410) — « Emporté par la Force » contredisait la v3.97 : le combat compte les trois compétences. */
+      if(ef) journal(`Ta façon de te battre a plu : ${ef}.`,"gain","quete");
     }
     if(typeof gagnerXp==="function") gagnerXp(d.xp||8);
     journal(perte>0 ? `Victoire arrachée (−${perte} santé).` : "Victoire nette.", perte>0?"alerte":"gain");

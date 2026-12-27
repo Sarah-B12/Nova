@@ -220,6 +220,7 @@ async function syncApresConnexion(){
   if(typeof afficher==="function") afficher();
   if(typeof majEcranPause==="function") majEcranPause();   // écran bloquant si en pause
   if(typeof majEcranMort==="function")  majEcranMort();    // écran bloquant si mort
+  if(typeof annonceDevVerifier==="function") annonceDevVerifier();   // v3.99 (K409) : l'annonce de la développeuse (attend son tour)
   if(typeof cadeauVerifier==="function") cadeauVerifier();   // v3.96 (K406) : un cadeau à ouvrir ? (attend son tour, sans rien bloquer)
   /* ⚠ v0.91 — le filet de secours était UNIQUEMENT dans `visibilitychange`,
      qui ne se déclenche pas au chargement d'une page : un joueur qui rouvrait

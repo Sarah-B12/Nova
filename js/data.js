@@ -111,7 +111,7 @@ const BOUTIQUE = [
   /* v2.80 (K252) — Kit de soin 100 → 160 (au-dessus du prix moyen des Biotech, 139 ; le Perchoir reste à 260) ;
      Biocarburant 460 → 320 (comme le Perchoir : plus cher en ville qu'en orbite n'avait pas de sens). */
   { id:"fab_kit_de_soin",        nom:"Kit de soin",        prix:160, cat:"conso" },   // v0.59 : 200 → 100 (provisoire) ; v2.80 : 160
-  { id:"fab_biocarburant",       nom:"Biocarburant",       prix:280, cat:"conso" }   // v2.80 : 460 → 320 ; v3.87 (v348, K386) : 280
+  { id:"fab_biocarburant",       nom:"Biocarburant",       prix:150, cat:"conso" }   // v2.80 : 460 → 320 ; v3.87 : 280 ; v3.98 (v357, K408) : 150
 ];
 const CAT_BOUTIQUE = [ { id:"graines", nom:"Graines" }, { id:"bebes", nom:"Bébés animaux" }, { id:"conso", nom:"Consommables" } ];
 
@@ -123,8 +123,8 @@ const BASE_BOUTIQUE = [
   { id:"fab_recharge_d_oxygene",   nom:"Recharge d'oxygène",   prix:520,  cat:"survie" },
   { id:"fab_tank_a_oxygene",       nom:"Tank à oxygène",       prix:1250, cat:"survie" },
   { id:"fab_kit_de_soin",          nom:"Kit de soin",          prix:260,  cat:"survie" },
-  { id:"fab_biocarburant",         nom:"Biocarburant",         prix:280,  cat:"carburant" },   // v3.87 (v348, K386) : 320 → 280 (max au marché : 180)
-  { id:"fab_biocarburant_raffine", nom:"Biocarburant raffiné", prix:1400, cat:"carburant" },
+  { id:"fab_biocarburant",         nom:"Biocarburant",         prix:150,  cat:"carburant" },   // v3.98 (v357, K408) : 280 → 150 (max au marché : 97)
+  { id:"fab_biocarburant_raffine", nom:"Biocarburant raffiné", prix:900,  cat:"carburant" },   // v3.98 (v357, K408) : 1 400 → 900 (max au marché : 374)
   /* v0.91 — la porte de sortie du joueur échoué. Un vaisseau qui lâche là-haut
      laissait sans recours ; le comptoir en vend un, à un prix qui fait mal.
      ⚠ 4500 ₡ contre ~1430 ₡ au marché : TROIS FOIS le prix. C'est délibéré —

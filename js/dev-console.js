@@ -33,6 +33,11 @@ const DEV_ONGLETS = [
   /* v2.28 — demande de l'autrice : les envois par la Poste entre personnages liés par l'adresse IP. */
   { id:"alertes", nom:"Alertes", sections:[
     { id:"poste", titre:"🔗 Poste, marché et arène entre personnages liés par l'adresse IP", note:"Un <b>indice</b>, pas une preuve : une famille, une colocation, un wifi public mettent souvent plusieurs personnes derrière une même adresse. v3.89 : au marché, deux personnages liés ne voient plus les lots l'un de l'autre ; pour les « délier », passe par leur fiche (onglet Joueurs).", items:[ { sel:"#dev-alertes-go", bloc:true, titre:false } ] } ] },
+  /* v3.99 (v358, K409) — demande de l'autrice : prévenir tout le monde d'une mise à jour. Console DEV seulement.
+     Construits UNE fois par _devAnnonceMonter (et non par majDev) : un texte en cours d'écriture survit à la fermeture de la console. */
+  { id:"annonce", nom:"Annonce", devSeul:true, sections:[
+    { id:"ann-ecrire", titre:"Écrire une annonce", note:"Elle s'ouvre <b>une fois</b> chez chaque joueur déjà inscrit. Une nouvelle annonce remplace la précédente, même pour ceux qui ne l'ont pas lue. Pour une mise à jour : envoie-la <b>après</b> version.txt.", items:[] },
+    { id:"ann-cours", titre:"L'annonce en cours", items:[] } ] },
   { id:"perso", nom:"Mon perso", devSeul:true, sections:[
     { id:"etat", titre:"❤️ État", note:"Tests sur <b>ce personnage</b> seulement.", items:[
       { sel:"#dev-energie", bouton:true }, { sel:"#dev-pause", bouton:true }, { sel:"#dev-prison", bouton:true },
@@ -80,6 +85,7 @@ function _devMontrerOnglet(id){
   m.querySelectorAll(".dev-onglet").forEach(x=>x.classList.toggle("actif", x.dataset.dev===id));
   DEV_ONGLETS.forEach(o=>{ const el=m.querySelector("#dev-t-"+o.id); if(el) el.hidden = (o.id!==id); });
   if(id === "evts") _devChargerCalendrier();
+  if(id === "annonce") _devAnnonceCharger();   // v3.99
 }
 function _devRanger(){
   const m = document.querySelector("#dev-modale"), stage = m && m.querySelector(".dev-stage"); if(!stage) return;
@@ -102,6 +108,8 @@ function _devRanger(){
       corps.innerHTML = `<div class="dev-champ"><button class="mini" id="dev-cal-go">Rafraîchir</button></div><div id="dev-cal"><p class="dev-note">Chargement…</p></div>`;
       corps.querySelector("#dev-cal-go").addEventListener("click", _devChargerCalendrier);
     }
+    if(sec.id === "ann-ecrire" && !corps.firstChild) _devAnnonceMonter(corps);   // v3.99 (K409)
+    if(sec.id === "ann-cours" && !corps.firstChild) corps.innerHTML = `<div id="dev-ann-cours"><p class="dev-note">Chargement…</p></div>`;
     S.hidden = !corps.querySelector("*");   // section vide (ex. admin sans droits dev) : masquée
   }
 }
@@ -684,6 +692,65 @@ function majDev(){
   }
   _devRanger();   // v1.34 : range chaque bloc dans son onglet
 }
+/* v3.99 (v358, K409) — L'ONGLET « ANNONCE ». Le serveur revérifie est_dev() à chaque appel ; envois et retraits au journal admin. */
+const DEV_ANN_ERR = { non_autorise:"réservé aux développeurs", vide:"il manque le titre ou le texte", trop_long:"trop long (titre : 80 caractères, texte : 2000)" };
+let _devAnnEnCours = false;
+function _devAnnonceMonter(corps){
+  corps.innerHTML = `<label class="dan-l" for="dev-ann-titre">Titre</label><input class="dan-champ" id="dev-ann-titre" maxlength="80">
+    <div class="mur-outils dan-outils" id="dev-ann-outils"></div>
+    <textarea class="dan-champ" id="dev-ann-texte" maxlength="2000" aria-label="Texte de l'annonce"></textarea>
+    <div class="dan-bas"><span><span id="dev-ann-n">0</span> / 2000</span><span class="dan-btns">
+      <button class="mini" id="dev-ann-apercu">Aperçu</button><button class="mini fort" id="dev-ann-envoyer">Envoyer à tous</button></span></div>`;
+  _remplirBarreMur("#dev-ann-outils"); _brancherOutilsMur("#dev-ann-texte", "#dev-ann-outils"); _brancherCompteurMur("#dev-ann-texte", "#dev-ann-n", 2000);
+  corps.querySelector("#dev-ann-apercu").addEventListener("click", () => { const a = _devAnnonceLue(); if(a) annonceDevMontrer(a, true); });
+  corps.querySelector("#dev-ann-envoyer").addEventListener("click", devAnnonceEnvoyer);
+}
+function _devAnnonceLue(){
+  const titre = document.querySelector("#dev-ann-titre").value.trim(), texte = document.querySelector("#dev-ann-texte").value.trim();
+  if(!titre || !texte){ alert("Il manque " + (titre ? "le texte." : "le titre.")); return null; }
+  return { titre, texte, le:Date.now() };
+}
+async function devAnnonceEnvoyer(){
+  if(_devAnnEnCours) return;
+  const a = _devAnnonceLue(); if(!a) return;
+  if(!confirm(`Envoyer « ${a.titre} » à tous les joueurs ?`)) return;
+  _devAnnEnCours = true;
+  const b = document.querySelector("#dev-ann-envoyer"); b.disabled = true;
+  try{
+    const { data, error } = await sb.rpc("admin_annonce_dev_envoyer", { p_titre:a.titre, p_texte:a.texte });
+    if(error || !data || !data.ok){ alert("Échec : " + (error ? error.message : (DEV_ANN_ERR[data && data.err] || "réponse vide")) + ". Ton texte est toujours là."); return; }
+    ["#dev-ann-titre", "#dev-ann-texte"].forEach(s => { const c = document.querySelector(s); c.value = ""; c.dispatchEvent(new Event("input")); });
+    journal(`[DEV] annonce envoyée à tous : « ${a.titre} ».`, "gain");
+    await _devAnnonceCharger();
+  }catch(e){
+    if(typeof _catchLog === "function") _catchLog(e, "dev-console.js#annonce");
+    alert("Pas de réponse du serveur. Ton texte est toujours là. Regarde « L'annonce en cours » avant de renvoyer : elle est peut-être partie.");
+    _devAnnonceCharger();
+  }finally{ _devAnnEnCours = false; b.disabled = false; }
+}
+async function _devAnnonceCharger(){
+  const z = document.querySelector("#dev-ann-cours"); if(!z) return;
+  let r; try{ r = await sb.rpc("admin_annonce_dev_etat"); }catch(e){ r = { error:e }; }
+  const d = r && r.data;
+  if(!d || r.error || !d.ok){ z.innerHTML = `<p class="dev-note">Lecture impossible${d && DEV_ANN_ERR[d.err] ? " : " + DEV_ANN_ERR[d.err] : ""}.</p>`; return; }
+  const a = d.annonce;
+  if(!a){ z.innerHTML = `<p class="dev-note">Aucune : rien ne s'ouvre chez les joueurs.</p>`; return; }
+  const q = new Date(a.le), quand = q.toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit" }) + " à " + q.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
+  z.innerHTML = `<div class="dev-carte"><div class="dev-carte-tete"><b>${echapper(a.titre)}</b><span class="dev-dim" style="font-size:12.5px">envoyée le ${quand}</span></div>
+    <div class="dan-bas" style="margin:0"><span style="font-size:13.5px;color:inherit">${a.lues ? `Lue par <b>${a.lues}</b> joueur${a.lues > 1 ? "s" : ""}` : "Pas encore lue"}</span>
+      <span class="dan-btns"><button class="mini" id="dev-ann-revoir">Revoir</button><button class="mini danger" id="dev-ann-retirer">Retirer</button></span></div></div>`;
+  z.querySelector("#dev-ann-revoir").addEventListener("click", () => annonceDevMontrer(a, true));
+  z.querySelector("#dev-ann-retirer").addEventListener("click", async () => {
+    if(!confirm(`Retirer « ${a.titre} » ? Elle ne s'ouvrira plus chez personne.`)) return;
+    const { data, error } = await sb.rpc("admin_annonce_dev_retirer", { p_id:a.id });
+    if(error || !data || !data.ok){ alert("Échec : " + (error ? error.message : (DEV_ANN_ERR[data && data.err] || "réponse vide"))); return; }
+    // retirée pour une faute ? Son texte revient dans les champs, s'ils sont vides.
+    const t = document.querySelector("#dev-ann-titre"), x = document.querySelector("#dev-ann-texte");
+    if(t && x && !t.value.trim() && !x.value.trim()){ t.value = a.titre; x.value = a.texte; x.dispatchEvent(new Event("input")); }
+    journal(`[DEV] annonce retirée : « ${a.titre} ».`, "alerte");
+    _devAnnonceCharger();
+  });
+}
 async function devDonnerPA(){
   const pseudo = (document.querySelector("#dev-pa-pseudo").value||"").trim();
   const n = Math.round(Number(document.querySelector("#dev-pa-n").value));
@@ -927,6 +994,15 @@ function monterDev(){
     .dev-sec.danger > h3{ color:#ff7b7b; }
     .dev-sec .dev-bloc{ margin:0 0 6px; }
     .dev-sec .dev-actions{ margin-top:4px; }
+    /* v3.99 — l'onglet Annonce */
+    .dan-l{ display:block; font-size:12.5px; color:#a9b6cc; margin:0 0 4px; }
+    .dan-champ{ width:100%; box-sizing:border-box; background:#0f1830; border:1px solid #2a3550; border-radius:8px; color:#dfe7f5; padding:9px 11px; font-family:inherit; font-size:15px; line-height:1.5; }
+    textarea.dan-champ{ height:220px; resize:vertical; }
+    #dev-modale .dan-outils{ margin:12px 0 6px; }
+    .dan-bas{ display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .dan-bas > span{ font-size:12px; color:#8b95a8; } .dan-bas > span.trop{ color:#ff7b7b; }
+    .dan-btns{ display:flex; gap:8px; }
+    #dev-modale .mini.fort{ background:#ff8a3d; border-color:#ff8a3d; color:#101522; font-weight:700; }
     .dev-stage{ display:none !important; }
     table.dev-cal{ width:100%; border-collapse:collapse; font-size:12.5px; }
     table.dev-cal td{ padding:6px 6px; border-bottom:1px solid #1d2a44; vertical-align:top; }

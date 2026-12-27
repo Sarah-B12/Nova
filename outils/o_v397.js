@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.98 : ?v=501). Voir o_v398.js.
 // Banc v3.97 (K407) — les combats de quête : le total des trois compétences, des niveaux relevés, un écran sans chiffre.
 // Usage : NODE_PATH=…/jsdom node outils/o_v397.js <racine du jeu>
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

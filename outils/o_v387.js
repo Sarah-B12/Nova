@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v3.98 : Biocarburant 150 ₡). Voir o_v398.js.
 // ⚠ PÉRIMÉ en partie par la v3.88 : il attend ?v=490 (le jeu est en ?v=491) ; le reste vaut toujours.
 // Banc v3.87 (v348, K386, K387) — l'économie : Biocarburant 280 ₡ partout ; le catalogue du jeu = celui du serveur v348.
 // (Patrouilles 100-140 ₡ et sondes 170-380 / 55-125 ₡ : tirées par le serveur seul, essayées sur la copie de la base.)
