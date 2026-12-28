@@ -725,6 +725,54 @@ function vaisseauTropLoin(){
   return autonomieCarburant() < r.litres;
 }
 
+/* v4.03 (K415) — LE BOUTON « APPELER LES SECOURS » (accord de l'autrice, 28/12 ; Yodastef et L-Irlandaise attendaient sans rien pouvoir faire).
+   Le secours part toujours tout seul ; le bouton sert quand il n'est pas venu (page restée ouverte, réseau coupé). ⚠ Il n'existe QUE si le
+   joueur est en panne — demande de l'autrice : « sinon les gens risquent d'en abuser ». Mêmes règles que le secours ; le serveur refait le
+   diagnostic et fixe le prix. Renvoie loin | sec | cloue | sans, ou null. */
+function secoursPanne(){
+  if(!etat || !etat.inscrit || etat.enPause) return null;
+  if(!enEspace() && !(typeof enSurfaceIci === "function" && enSurfaceIci())) return null;
+  if(typeof _mortInfo !== "undefined" && _mortInfo && _mortInfo.mort) return null;
+  if(!etat.vaisseau) return "sans";
+  if(typeof vaisseauCloue === "function" && vaisseauCloue()) return "cloue";
+  if(vaisseauSansRetour()) return "sec";
+  return vaisseauTropLoin() ? "loin" : null;
+}
+function majSecours(){
+  const panne = !!secoursPanne();
+  _montrer("#ouvrir-secours", panne);
+  for(const [id, avant] of [["orbite-secours", "#orbite-distances"], ["braise-secours", "#braise-bord"]]){
+    let b = document.querySelector("#" + id);
+    const v = document.querySelector(avant);
+    if(!panne){ if(b) b.remove(); continue; }
+    if(b || !v) continue;
+    b = document.createElement("button");
+    b.id = id; b.className = "mini danger"; b.textContent = "Appeler les secours";
+    b.addEventListener("click", appelerSecours);
+    v.parentElement.insertBefore(b, v);
+  }
+}
+let _secoursAppel = false, _secoursReponse = null;
+async function appelerSecours(){
+  if(_secoursAppel) return;
+  const cas = secoursPanne();
+  if(!cas){ majSecours(); journal("Tu peux encore rentrer par tes propres moyens.","alerte","voyage"); return; }
+  const p25 = (etat.reputation||0) >= 25, cr = Math.max(0, etat.credits||0);
+  const prix = cas === "sec" ? Math.floor(cr * (p25 ? SECOURS_SEC_PALIER : SECOURS_SEC)) : Math.min(cr, cas === "sans" && p25 ? SECOURS_FRAIS_PALIER : SECOURS_FRAIS);
+  const ou = (cas === "sec" || cas === "sans") ? "chez toi, sur Silène" : enCeres() ? "au Nid" : "au Perchoir";
+  _secoursAppel = true;
+  try{
+    if(!await confirmerJoli("Appeler les secours", `On vient te chercher et on te ramène ${ou}.\n\nCoût : ${prix} ₡.\n\nContinuer ?`, "Appeler")) return;
+    _secoursReponse = null;
+    if(await secoursOrbite()) return;                       // la phrase est dite par secoursOrbite
+    const d = _secoursReponse;
+    if(!d) journal(secoursPanne() ? "Le serveur n'a pas répondu — réessaie." : "Tu peux encore rentrer par tes propres moyens.","alerte","voyage");
+    else if(d.err === "pas_de_secours") journal("Les secours ne se déplacent pas : tu peux encore rentrer par tes propres moyens. Recharge la page si ta carte dit le contraire.","alerte","voyage");
+    else if(d.err === "vaisseau_sac") journal("Pas de secours tant qu'un vaisseau t'attend dans ton sac : équipe-le (onglet Vaisseau).","alerte","voyage");
+    else _refusEspace(d);
+  } finally { _secoursAppel = false; majSecours(); }
+}
+
 let _secoursSacDit = false;   // v3.48 (v337) : « équipe le vaisseau de ton sac », une fois par séance
 async function secoursOrbite(){
   /* v1.56 — retour de l'autrice : posée sur Le Suaire, son vaisseau a PÉRIMÉ, et
@@ -779,8 +827,9 @@ async function secoursOrbite(){
   let d = null;
   try{ const r = await rpcAvecSolde("secours_orbite", {}, "solde"); if(r && r.error) throw new Error(r.error.message); d = r && r.data; }
   catch(e){ if(typeof _catchLog === "function") _catchLog(e, "orbite.js#secours"); d = null; }
+  _secoursReponse = d;   // v4.03 : lue par appelerSecours
   if(typeof _coqueSeq !== "undefined") _coqueSeq++;
-  if(d && !d.ok && d.err === "vaisseau_sac" && !_secoursSacDit){
+  if(d && !d.ok && d.err === "vaisseau_sac" && !_secoursSacDit && !_secoursAppel){
     _secoursSacDit = true;
     const it = (typeof item === "function") ? item(d.item) : null;
     journal(`Pas de secours tant qu'un vaisseau t'attend dans ton sac : équipe ${it ? it.nom : "ton vaisseau"} (onglet Vaisseau) pour repartir par tes propres moyens.`,"alerte","voyage");
@@ -983,6 +1032,7 @@ function _boutonNav(sel, titre, cout, dispo){
 }
 function _montrer(sel, oui){ const b = document.querySelector(sel); if(b){ b.hidden = !oui; b.style.display = oui ? "" : "none"; } }
 function majBoutonOrbite(){
+  majSecours();   // v4.03 (K415)
   const ici = _lieuNav(), surf = ici === "ancolie" || ici === "autre";
   /* La Braise / Le Suaire : la carte de la planète (on remonte par le vaisseau). */
   const bb = document.querySelector("#ouvrir-braise");
@@ -1117,6 +1167,7 @@ function majOrbite(){
   const C = _placementActif ? CARTES_ESPACE.ecart : carteEspace();
   const M = C.monde(), LIEUX = C.lieux();
   const tt = document.querySelector("#orbite-titre"); if(tt) tt.textContent = `Secteur ${C.nom}`;
+  majSecours();   // v4.03 (K415)
   svg.setAttribute("viewBox",`0 0 ${M.w} ${M.h}`);
   svg.setAttribute("preserveAspectRatio","xMidYMid meet");
 

@@ -494,6 +494,7 @@ function majCarteBraise(){
   if(bd){ bd.hidden = !!cfg.depuisSilene; bd.style.display = cfg.depuisSilene ? "none" : "";   // v1.93t : Ancolie → bouton « Partir pour Silène » du panneau
     bd.disabled = !(abord || auVaisseauBraise());   /* v1.34f : depuis l'aire aussi */ const cs2 = coutSautSurface(cfg);   // v3.82 : Braise/Suaire 8 L, Ancolie × 0,5
     bd.textContent = cs2 ? `${cfg.depuisSilene ? "Rentrer sur Silène" : "Décoller"} — ${cs2.litres} L, ${cs2.energie} % énergie` : "Décoller"; }
+  if(typeof majSecours==="function") majSecours();   // v4.03 (K415)
   if(typeof majDebris==="function") majDebris();   // v1.31 : panneau des débris
 }
 function ouvrirCarteBraise(){

@@ -437,15 +437,16 @@ async function ouvrirMesVentes(){
   html += `<div class="mv-sous">Ici — <span style="color:${fCoul(faction)}">${fNom(faction)}</span></div>`;
   if(!mes.length) html += `<p class="vide">Tu n'as rien en vente ici.</p>`;
   for(const o of mes){
-    // v0.94 : le vendeur voit ce qui va être purgé, et peut le retirer avant.
+    /* v0.94 : le vendeur voit ce qui va être purgé. v4.03 : sans bouton « Retirer » (reprendre un objet mort ne sert à rien, et on croyait
+       à un bug) : le ménage passe toutes les heures, à la minute 7 (offres_purge). */
     const mort = _offreMorte(o);
     const _j = _offreJours(o);
     html += `<div class="vente-ligne" data-item="${o.item_id}"${_j!=null?` data-jours="${_j.toFixed(3)}"`:""}><span class="picker-ic">${iconeItem(o.item_id)}</span>`
-      + `<span class="picker-nom"><b>${item(o.item_id).nom}</b>${mort ? ` <span class="picker-usure usure-critique">périmé</span>` : _offreBadge(o)} <span class="qte">×${o.quantite} à ${o.prix} ₡</span></span>`
-      + (o.quantite > 1
+      + `<span class="picker-nom"><b>${item(o.item_id).nom}</b>${mort ? "" : _offreBadge(o)} <span class="qte">×${o.quantite} à ${o.prix} ₡</span></span>`
+      + (mort ? `<span class="picker-usure usure-critique" title="Le marché retire les objets périmés toutes les heures.">Périmé, bientôt retiré</span></div>` : (o.quantite > 1
           ? `<input type="number" class="vente-qte" min="1" max="${o.quantite}" value="${o.quantite}" data-retq="${o.id}" title="Quantité à retirer" style="max-width:58px">`
           : ``)
-      + `<button class="mini danger" data-retirer="${o.id}">Retirer</button></div>`;
+      + `<button class="mini danger" data-retirer="${o.id}">Retirer</button></div>`);
   }
   // v3.82 : les autres marchés, en lecture seule.
   const ailleurs = FACTIONS.map(f=>f.id).filter(id => id !== faction)

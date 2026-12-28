@@ -37,6 +37,7 @@ document.querySelectorAll("button.action[data-action]").forEach(b => b.addEventL
 // la sauvegarde est automatique, et la réinitialisation effaçait la partie.
 document.querySelector("#ouvrir-carte").addEventListener("click", boutonSilene);   // v1.93t : carte, ou départ pour Silène
 /* v0.86 : le bouton EMBARQUE (et ouvre la carte si l'on est déjà là-haut). */
+{ const b=document.querySelector("#ouvrir-secours"); if(b) b.addEventListener("click", appelerSecours); }   // v4.03 (K415)
 const _bOrb=document.querySelector("#ouvrir-orbite");
 if(_bOrb) _bOrb.addEventListener("click", boutonTriptoleme);   // v1.93t
 const _bCer=document.querySelector("#ouvrir-ceres");

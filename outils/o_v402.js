@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.03 : ?v=506). Voir o_v403.js.
 // Banc v4.02 (K414) — le secours quand on ne peut plus rejoindre le comptoir (v361) ; la descente sur une planète garde de quoi rentrer.
 // Usage : NODE_PATH=…/jsdom node outils/o_v402.js <racine du jeu> [chemin de v361_secours_loin.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

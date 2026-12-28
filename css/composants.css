@@ -436,6 +436,7 @@
    son coût se chevauchaient. Comme sur petit écran : la destination au-dessus, le coût en dessous. */
 .cartes-paire .action { flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; }
 .cartes-paire .action .cout { white-space:normal; }
+.cartes-paire .action.danger { border-color:var(--coral); color:var(--coral); }   /* v4.03 : Appeler les secours */
 @media (max-width:520px){ .cartes-paire { flex-direction:column; } }
 
 /* v1.11 — Bandeau des perturbations de la Poste. Sert aussi de REPLI si

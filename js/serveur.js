@@ -497,6 +497,12 @@ function appliquerColonnesProfil(prof){
      foyer) l'écrivent ; la sauvegarde ne la change plus. On la relit donc ici, comme la
      faction : `donnees.pos` n'en est que le reflet (le serveur l'y recopie). */
   if(typeof prof.pos_x === "number" && typeof prof.pos_y === "number") etat.pos = { x:prof.pos_x, y:prof.pos_y };
+  /* v4.03 — LE SECTEUR AUSSI (colonne profils.secteur, écrite par carte_changer, secours_orbite…). La page reprenait celui de sa dernière
+     sauvegarde : s'il différait, elle se croyait sur Silène et n'appelait pas le secours, jusqu'à la sauvegarde suivante. */
+  if(["silene","ecart","braise","suaire","ancolie","ceres"].includes(prof.secteur) && prof.secteur !== etat.secteur){
+    etat.secteur = prof.secteur;
+    if(!(typeof SURFACES !== "undefined" && SURFACES[prof.secteur])) etat.surface = null;
+  }
   /* v0.94 : le total d'XP fait foi ; niveau et XP affichée en découlent, et les
      points des niveaux non encore crédités sont donnés ici. ⚠ Règle de
      CLES_SERVEUR : toute clé qu'on cesse d'écrire doit être relue. */
