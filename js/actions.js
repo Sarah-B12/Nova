@@ -83,10 +83,11 @@ function resoudreCombat(opts){
   const R = (typeof registreEffets==="function") ? registreEffets() : { durete:0, butin:1, xp:1 };   // v1.45 : Registre
   const cf = Math.max(0, alea(6,26) + (_deb ? DEBRIS_PATR_DURETE : 0) + R.durete - aptCombatFcReduc()
                          + (typeof patrouilleMefianceDurete==="function" ? patrouilleMefianceDurete() : 0));   // v1.83 : méfiance (au-delà de 5 par jour)
-  /* ⚠ ÉQUILIBRAGE v0.53 : base 22 %, plancher 5 % (avant : 1 % pour un nouveau joueur). */
+  /* v4.01 (v360, K412) : la base suit les TROIS compétences, la Force comptant double (patrChance, js/patrouille.js) ; la dureté joue autour
+     de sa moyenne (16). Avant : 0,22 + 0,0042 × (Force − dureté). La Force seule réduit toujours les blessures. Plancher 5 %. */
   const bonusApt = (typeof aptCombatBonusVictoire==="function" ? aptCombatBonusVictoire() : 0)      // Instinct (tr1) + Combustion (ig3)
                  + (typeof aptCombatBonusProtocole==="function" ? aptCombatBonusProtocole() : 0);   // Fléau du Protocole (tr4)
-  let pWin = Math.min(0.95, Math.max(0.05, 0.22 + 0.0042*(F - cf) + bonusApt));
+  let pWin = Math.min(0.95, Math.max(0.05, patrChance("combat") + 0.0042*(16 - cf) + bonusApt));
   if(opts.embuscade) pWin = Math.max(0.01, pWin - 0.15);
   if(Math.random() < pWin){
     const xp = Math.round((_deb ? DEBRIS_PATR_XP : ((typeof XP_PATROUILLE==="number") ? XP_PATROUILLE : 10)) * R.xp);

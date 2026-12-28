@@ -27,10 +27,11 @@
     debris: { freq: DEBRIS_PATR_FREQ, durete: DEBRIS_PATR_DURETE, xp: DEBRIS_PATR_XP },
     xp: { combat: XP_PATROUILLE, hack: XP_PATROUILLE_HACK, defaite: 3, faufile: XP_PATROUILLE_FAUFILE },   // v3.76 : + faufile
     registre: reg,
-    faufiler: { base: 0.30, agi: 300, om1: 0.15, max: 0.90 },
-    hack: { base: HACK_BASE, intrusion: HACK_INTRUSION, int: 500, max: HACK_PLAFOND, min: 0.05, item: ITEM_HACK },
+    chances: PATR_CHANCES,   // v4.01 (K412)
+    faufiler: { om1: 0.15, max: 0.90 },
+    hack: { intrusion: HACK_INTRUSION, max: HACK_PLAFOND, min: 0.05, item: ITEM_HACK },
     mefiance: { butin: PATR_BUTIN_JOUR, durete: PATR_DURETE_PAS, durete_max: PATR_DURETE_MAX, hack: PATR_HACK_PAS, hack_max: PATR_HACK_MAX },
-    combat: { base: 0.22, pente: 0.0042, min: 0.05, max: 0.95, embuscade: 0.15, emb_min: 0.01, cf: [6, 26], tr1: 0.08, ig3: 0.06 },
+    combat: { moyenne: 16, pente: 0.0042, min: 0.05, max: 0.95, embuscade: 0.15, emb_min: 0.01, cf: [6, 26], tr1: 0.08, ig3: 0.06 },
     degats: { base: 16, force: 0.055, cf: 0.22, min: 3, max: 24, embuscade: 1.3, esq_agi: 400, esq_max: 0.6, esq_mult: 0.35, sv3: 0.75,
               moral: 0.5, moral_min: 2, plancher: 3 },
     equip: { degats, esquive, rang },
@@ -39,11 +40,11 @@
   // Les formules relues dans le code : si elles bougent, le banc le dit.
   const srcC = resoudreCombat.toString(), srcP = patrouilleFaufiler.toString(), srcH = chancePatrouille.toString();
   const lues = {
-    combat: /0\.22 \+ 0\.0042\*\(F - cf\) \+ bonusApt/.test(srcC) && /Math\.max\(0\.01, pWin - 0\.15\)/.test(srcC)
+    combat: /patrChance\("combat"\) \+ 0\.0042\*\(16 - cf\) \+ bonusApt/.test(srcC) && /Math\.max\(0\.01, pWin - 0\.15\)/.test(srcC)
             && /Math\.round\(16 - 0\.055\*F \+ cf\*0\.22\)/.test(srcC) && /Math\.round\(ps\*1\.3\)/.test(srcC)
             && /agiliteEffective\(\)\/400/.test(srcC) && /Math\.round\(ps\*0\.35\)/.test(srcC) && /Math\.round\(ps\*0\.5\)/.test(srcC)
             && /alea\(6,26\)/.test(srcC) && /xp:3/.test(srcC),
-    faufiler: /Math\.min\(0\.90, 0\.30 \+ agiliteEffective\(\)\/300 \+ \(_apt\("om1"\)\?0\.15:0\)\)/.test(srcP),
+    faufiler: /Math\.min\(0\.90, patrChance\("faufiler"\) \+ \(_apt\("om1"\)\?0\.15:0\)\)/.test(srcP),
     chance: /Math\.min\(0\.6,/.test(srcH),
     tr: aptCombatBonusVictoire.toString().includes("0.08") && aptCombatBonusVictoire.toString().includes("0.06"),
     sv3: aptCombatDegats.toString().includes("0.75")
@@ -84,8 +85,8 @@
     window.debrisPatrouilleIci = () => debris; window.fleauLentille = () => lentille ? FLEAU_LENTILLE : 1;
     const F = forceEffective(), agi = agiliteEffective(), int = intelligenceEffective();
     const chance = chancePatrouille();
-    const faufiler = Math.min(0.90, 0.30 + agiliteEffective()/300 + (_apt("om1")?0.15:0));
-    const hack = Math.max(0.05, chanceHack() - patrouilleMefianceHack());
+    const faufiler = patrouilleFaufiler();
+    const hack = Math.max(0.05, patrouillePirater() - patrouilleMefianceHack());
     // resoudreCombat, le vrai code (RÉFÉRENCE depuis la v3.48) : les tirages donnés.
     let file = [(cf_t + 0.5) / 21, u_win, u_esq];
     Math.random = () => file.length ? file.shift() : 0.5;

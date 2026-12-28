@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.01 : ?v=504). Voir o_v401.js.
 // Banc v4.00 (K411) — moins d'appels au serveur (v359). Scénario « v400s », et la liste du lot comparée à la migration.
 // Usage : NODE_PATH=…/jsdom node outils/o_v400.js <racine du jeu> [chemin de v359_moins_d_appels.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

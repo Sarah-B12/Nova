@@ -298,7 +298,8 @@ const ORPHELINS_ASSUMES = {
   resoudreCombat:         "référence du combat serveur (_patrouille_combat, v337), exécutée par o_patrsrv",
   chancePatrouille:       "référence de la chance de rencontre serveur (_patrouille_chance, v337), exécutée par o_patrsrv",
   patrouilleFaufiler:     "référence de la chance serveur de se faufiler (_patrouille_chances, v337), lue par o_patrsrv",
-  chanceHack:             "référence de la chance serveur de pirater une patrouille ou de brouiller une sonde (v305, v337), lue par o_patrsrv et o_sondesrv",
+  chanceHack:             "référence de la chance serveur de brouiller une sonde (v305), lue par o_sondesrv",
+  patrouillePirater:      "référence de la chance serveur de pirater une patrouille (_patrouille_chances, v360), lue par o_patrsrv",
   patrouilleMefianceHack: "référence de la méfiance serveur (_patrouille_chances, v337), exécutée par o_patrsrv",
   XP_PATROUILLE_HACK:     "référence de l'XP serveur d'un piratage de patrouille (patrouille_agir, v337), lue par o_patrsrv"
 };

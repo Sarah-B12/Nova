@@ -285,6 +285,7 @@ const ARENE_ERREURS = {
   cible_introuvable:    "Cet adversaire n'est plus éligible.",
   cible_indisponible:   "Cet adversaire n'est pas en état de combattre.",
   cible_prison:         "Cet adversaire est en prison.",
+  lie:                  "Vous partagez la même connexion : pas de duel entre vous. Si vous êtes deux joueurs, un modérateur peut vous délier.",   // v4.01 (K413)
   deja_en_attente:      "Tu l'as déjà défié : attends sa réponse.",
   plafond:              "Tu as atteint ta limite de défis pour aujourd'hui.",
   energie:              "Pas assez d'énergie (il en faut 3 %).",

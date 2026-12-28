@@ -112,7 +112,7 @@ function aptForceForge(){
   return arme ? APT_FORGE_FORCE : 0;
 }
 /* ⚠ v0.71 — « Instinct de combat » (tr1) et « Combustion » (ig3) ne retiraient
-   que 2 à la dureté de la patrouille. Or la chance de victoire vaut
+   que 2 à la dureté de la patrouille. Or la chance de victoire valait alors
    0,22 + 0,0042×(Force − dureté) : 2 points de dureté ne valent que
    +0,84 POINT de victoire. Une aptitude payée un PA ne se voyait donc pas —
    23,7 % de victoire sans elle, 24,5 % avec. Elles agissent maintenant

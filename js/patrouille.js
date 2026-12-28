@@ -3,12 +3,11 @@
    Déclenchée depuis voyager() (carte.js) quand le trajet sort des cercles
    (dOpen > 0). Une patrouille surgit avec une probabilité de base, réduite par
    l'aptitude Discrétion. Une fenêtre propose 4 options :
-     • Combattre        — Force + équipement (moteur resoudreCombat).
-     • Se faufiler      — Agilité + Discrétion ; échec = combat en embuscade.
-     • Hacker           — si Ordinateur de hacking au sac ; ↑ avec Intrusion + Intelligence.
+     • Combattre        — surtout la Force (moteur resoudreCombat).
+     • Se faufiler      — surtout l'Agilité, + Discrétion ; échec = combat en embuscade.
+     • Hacker           — si Ordinateur de hacking équipé ; surtout l'Intelligence, + Intrusion.
                           v2.61 (K201 → K203) : une sortie propre (XP, Registre), SANS butin ;
-                          30 % + Intrusion 20 + Int ÷ 5, plafond 75 % ; échec = embuscade.
-                          Même chance pour brouiller une sonde (chanceHack, sonde.js).
+                          plafond 75 % ; échec = embuscade. (Brouiller une sonde garde sa formule : chanceHack, sonde.js.)
      • Créer une diversion — sacrifie un objet du sac, fuite assurée.
    Remplace l'ancienne action « Chasser une créature » (plus d'animaux).
    ⚠⚠ v3.48 (v337, K360, anti-triche) — LE SERVEUR TIRE ET RÈGLE LES PATROUILLES. La rencontre est tirée par
@@ -38,8 +37,27 @@ const XP_PATROUILLE      = 10;   // vaincue au combat (actions.js)
 const XP_PATROUILLE_HACK = 8;    // piratée sans dégâts (ici)
 const XP_PATROUILLE_FAUFILE = 5; // v3.76 (v345, K381) : se faufiler rapporte de l'XP (× Registre) ; avant : rien
 const ITEM_HACK = "fab_ordinateur_de_hacking";
-/* v2.61 (K202, K203) — LA chance de pirater une patrouille ET de brouiller une
-   sonde : une seule formule, ici. Avant : 45 % + Intrusion 25, plafond 90 %
+/* v4.01 (v360, K412) — LES TROIS COMPÉTENCES COMPTENT, CELLE DU CHOIX DOUBLE (demande de l'autrice, 27-28/12).
+   Avant : la Force seule au combat, l'Agilité seule pour se faufiler, l'Intelligence seule pour pirater ; tout le monde perdait 3 combats
+   sur 4, même au niveau 18. Note = (Force + Agilité + Intelligence + celle du choix) ÷ 4, compétences EFFECTIVES (équipement, boisson,
+   moral à 0). La chance suit ces points, en ligne droite entre deux : [note, chance]. Repères : 10 = début du jeu, 30 = niveau 16,
+   45 = niveau 30 équilibré (vers le 3ᵉ ou 4ᵉ mois), 60 et plus = niveau 40 ou spécialiste.
+   RÉFÉRENCE : copiée dans _patrouille_cfg (`chances`), jouée par _patrouille_courbe. À changer aux DEUX (o_patrsrv compare). */
+const PATR_CHANCES = {
+  combat:   [[0,0.155],[10,0.22],[30,0.40],[45,0.62],[60,0.75],[80,0.87],[110,0.95]],
+  faufiler: [[0,0.30], [10,0.33],[30,0.46],[45,0.60],[60,0.70],[80,0.80],[110,0.90]],
+  pirater:  [[0,0.30], [10,0.32],[30,0.41],[45,0.52],[60,0.60],[80,0.67],[110,0.75]]
+};
+function patrChance(choix){
+  const F = forceEffective(), A = agiliteEffective(), I = intelligenceEffective();
+  const note = (F + A + I + (choix === "combat" ? F : choix === "faufiler" ? A : I)) / 4, t = PATR_CHANCES[choix];
+  for(let k = 1; k < t.length; k++)
+    if(note < t[k][0]) return t[k-1][1] + (t[k][1] - t[k-1][1]) * (note - t[k-1][0]) / (t[k][0] - t[k-1][0]);
+  return t[t.length-1][1];
+}
+/* RÉFÉRENCE : la chance de pirater, avant la méfiance (_patrouille_chances) ; lue par o_patrsrv. */
+function patrouillePirater(){ return Math.min(HACK_PLAFOND, patrChance("pirater") + (_apt("om4") ? HACK_INTRUSION : 0)); }
+/* v2.61 (K202, K203) — la chance de BROUILLER UNE SONDE (v4.01 : elle ne sert plus aux patrouilles). Avant : 45 % + Intrusion 25, plafond 90 %
    (Intrusion et 100 d'Intelligence suffisaient à toucher le plafond). */
 const HACK_BASE = 0.30, HACK_INTRUSION = 0.20, HACK_PLAFOND = 0.75;
 function chanceHack(){
@@ -245,9 +263,9 @@ function ouvrirPatrouille(){
     <div class="patr-tete">⚠ Patrouille du Protocole</div>
     <p class="patr-desc">Une patrouille de sentinelles du Protocole te barre la route. Que fais-tu ?</p>
     <div class="patr-choix">
-      <button class="patr-opt" data-p="combattre"><b>Combattre</b><span class="patr-sous">Force + équipement · butin possible</span></button>
-      <button class="patr-opt" data-p="faufiler"><b>Se faufiler</b><span class="patr-sous">Agilité + Discrétion · +${XP_PATROUILLE_FAUFILE} XP · échec = embuscade</span></button>
-      <button class="patr-opt" data-p="hacker" ${aHack?"":"disabled"}><b>Hacker la patrouille</b><span class="patr-sous">${aHack?"Ordinateur de hacking · passer sans dégât, sans butin · échec = embuscade":"Équipe un Ordinateur de hacking"}</span></button>
+      <button class="patr-opt" data-p="combattre"><b>Combattre</b><span class="patr-sous">Surtout la Force · butin possible</span></button>
+      <button class="patr-opt" data-p="faufiler"><b>Se faufiler</b><span class="patr-sous">Surtout l'Agilité · +${XP_PATROUILLE_FAUFILE} XP · échec = embuscade</span></button>
+      <button class="patr-opt" data-p="hacker" ${aHack?"":"disabled"}><b>Hacker la patrouille</b><span class="patr-sous">${aHack?"Surtout l'Intelligence · passer sans dégât, sans butin · échec = embuscade":"Équipe un Ordinateur de hacking"}</span></button>
       <button class="patr-opt" data-p="diversion" ${aObjet?"":"disabled"}><b>Créer une diversion</b><span class="patr-sous">${aObjet?"Sacrifie un objet du sac · fuite assurée":"Aucun objet à sacrifier"}</span></button>
     </div>
   </div>`;
@@ -330,7 +348,7 @@ async function patrouilleChoix(p){
   await _patrouilleAgir(p === "hacker" ? "pirater" : p);
 }
 /* RÉFÉRENCE (v3.48) : la chance de se faufiler est calculée par le serveur (_patrouille_chances) ; lue par o_patrsrv. */
-function patrouilleFaufiler(){ return Math.min(0.90, 0.30 + agiliteEffective()/300 + (_apt("om1")?0.15:0)); }
+function patrouilleFaufiler(){ return Math.min(0.90, patrChance("faufiler") + (_apt("om1")?0.15:0)); }
 
 function patrouilleDiversionListe(){
   const m = document.querySelector("#patrouille-modale");

@@ -32,7 +32,7 @@ const DEV_ONGLETS = [
     { id:"liste", titre:"📋 Tous les personnages", items:[ { sel:"#dev-liste-go", bloc:true, titre:false } ] } ] },
   /* v2.28 — demande de l'autrice : les envois par la Poste entre personnages liés par l'adresse IP. */
   { id:"alertes", nom:"Alertes", sections:[
-    { id:"poste", titre:"🔗 Poste, marché et arène entre personnages liés par l'adresse IP", note:"Un <b>indice</b>, pas une preuve : une famille, une colocation, un wifi public mettent souvent plusieurs personnes derrière une même adresse. v3.89 : au marché, deux personnages liés ne voient plus les lots l'un de l'autre ; pour les « délier », passe par leur fiche (onglet Joueurs).", items:[ { sel:"#dev-alertes-go", bloc:true, titre:false } ] } ] },
+    { id:"poste", titre:"🔗 Poste, marché et arène entre personnages liés par l'adresse IP", note:"Un <b>indice</b>, pas une preuve : une famille, une colocation, un wifi public mettent souvent plusieurs personnes derrière une même adresse. v3.89 : au marché, deux personnages liés ne voient plus les lots l'un de l'autre ; v4.01 : à l'arène, ils ne peuvent plus se défier ; pour les « délier », passe par leur fiche (onglet Joueurs).", items:[ { sel:"#dev-alertes-go", bloc:true, titre:false } ] } ] },
   /* v3.99 (v358, K409) — demande de l'autrice : prévenir tout le monde d'une mise à jour. Console DEV seulement.
      Construits UNE fois par _devAnnonceMonter (et non par majDev) : un texte en cours d'écriture survit à la fermeture de la console. */
   { id:"annonce", nom:"Annonce", devSeul:true, sections:[
@@ -1065,14 +1065,14 @@ async function _devLiensIp(zone, p){
   zone.innerHTML = `<table class="dev-table"><tbody>${L.map(x => `<tr>
       <td><b>${echapper(x.nom)}</b></td>
       <td class="dev-note">même adresse le ${_devDate(x.premier)}${x.dernier && x.dernier !== x.premier ? `, encore le ${_devDate(x.dernier)}` : ""}</td>
-      <td>${x.delie ? `<span class="dev-pastille vert">délié${x.delie_par ? ` par ${echapper(x.delie_par)}` : ""} le ${_devDate(x.delie_le)}</span>` : `<span class="dev-pastille orange">lié : lots cachés au marché</span>`}</td>
+      <td>${x.delie ? `<span class="dev-pastille vert">délié${x.delie_par ? ` par ${echapper(x.delie_par)}` : ""} le ${_devDate(x.delie_le)}</span>` : `<span class="dev-pastille orange">lié : cachés au marché et à l'arène</span>`}</td>
       <td><button class="mini${x.delie ? "" : " danger"}" data-lien-ip="${echapper(x.id)}" data-delier="${x.delie ? "0" : "1"}">${x.delie ? "Relier" : "Délier"}</button></td>
     </tr>`).join("")}</tbody></table>`;
   zone.querySelectorAll("[data-lien-ip]").forEach(b => b.addEventListener("click", async () => {
     const delier = b.dataset.delier === "1";
     const nom = (L.find(x => x.id === b.dataset.lienIp) || {}).nom || "?";
-    if(!confirm(delier ? `Délier ${p.nom} et ${nom} ? Ils verront de nouveau les lots l'un de l'autre au marché.`
-                       : `Relier ${p.nom} et ${nom} ? Leurs lots seront de nouveau cachés l'un à l'autre.`)) return;
+    if(!confirm(delier ? `Délier ${p.nom} et ${nom} ? Ils se reverront au marché et à l'arène.`
+                       : `Relier ${p.nom} et ${nom} ? Ils ne se verront plus au marché ni à l'arène.`)) return;
     b.disabled = true;
     let r = null;
     try{ r = (await sb.rpc("admin_delier_ip", { p_profil: p.id, p_autre: b.dataset.lienIp, p_delier: delier })).data; }catch(e){ r = null; }
@@ -1165,7 +1165,7 @@ function _devAfficherFiche(p){
 
     <div class="dev-bloc"><h4>Liés par l'adresse IP</h4>
       <div id="f-liens-ip"><p class="dev-note">Chargement…</p></div>
-      <p class="dev-note">v3.89 : deux personnages liés ne voient pas les lots l'un de l'autre au marché. <b>Délier</b> (colocation, famille, amis) : ils se revoient, même s'ils repassent par la même adresse. Tracé dans le journal du staff.</p>
+      <p class="dev-note">Deux personnages liés ne voient pas les lots l'un de l'autre au marché, et ne peuvent pas se défier à l'arène. <b>Délier</b> (colocation, famille, amis) : ils se revoient, même s'ils repassent par la même adresse. Tracé dans le journal du staff.</p>
     </div>`;
 
   if(!document.querySelector("#dev-fiche-style")){
