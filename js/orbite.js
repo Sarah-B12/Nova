@@ -406,6 +406,7 @@ async function volVers(l){
     if(j.err === "surplace")      journal("Tu y es déjà.","alerte");
     else if(j.err === "energie")  journal(`Trop peu d'énergie : il t'en faut ${j.cout.energie} %.`,"alerte");
     else if(j.err === "retour"){
+      if((vaisseauTropLoin() || vaisseauSansRetour()) && await secoursOrbite()) return false;   // v4.02 (K414) : plus assez pour rejoindre le comptoir
       const v = vaisseauActif();
       journal(`Le calculateur de bord refuse : ${j.besoin} L nécessaires pour aller là-bas ET revenir à la base, tu n'en as que ${Math.round(autonomieCarburant())}. Fais des réserves de ${item(v.carb).nom}.`,"alerte");
     }
@@ -426,6 +427,7 @@ async function volVers(l){
     else if(d.err === "transfert") journal("Impossible de transférer assez de carburant dans le réservoir.","alerte");
     else _refusEspace(d);
     if(typeof majOrbite === "function") majOrbite();
+    if(d.err === "retour") await secoursOrbite();   // v4.02 (K414) : ne fait rien s'il peut encore rejoindre le comptoir
     return false;
   }
   etat.posEspace = { x:d.x, y:d.y };
@@ -709,7 +711,18 @@ function vaisseauSansRetour(){
   if(!_carburantEnVenteIci()) return true;                 // v2.18 : sur une surface, on n'en vend pas
   const cout = _prixPleinComptoir(c.carb, besoin - auto);
   if(cout == null) return true;                            // ce carburant ne se vend pas là-haut
-  return (etat.credits||0) < cout;                         // il ne peut pas non plus l'acheter
+  // v4.02 : trop loin du comptoir, il lui faut payer le remorquage ET le plein ; sinon on le ramène tout de suite chez lui.
+  return (etat.credits||0) < cout + (vaisseauTropLoin() ? SECOURS_FRAIS : 0);   // il ne peut pas non plus l'acheter
+}
+/* v4.02 (v361, K414 ; L-Irlandaise, 28/12) — LE CAS OUBLIÉ : il a de quoi ACHETER du carburant, mais plus de quoi REJOINDRE le comptoir
+   (le Perchoir, le Nid) qui le vend. Le calcul ci-dessus le croyait tiré d'affaire : ni vol, ni achat, ni secours. On le remorque
+   jusqu'au comptoir (200 ₡, comme une coque hors service). La Boutique mobile (no1) vend sur place : pas de remorquage.
+   RÉFÉRENCE : même règle dans _secours_cas (comparée par o_secsrv). */
+function vaisseauTropLoin(){
+  if(!etat.vaisseau || !_carburantEnVenteIci()) return false;
+  const r = _coutRetourBase(posEspace()); if(!r) return false;
+  if(typeof aptBoutiquePartout === "function" && aptBoutiquePartout() && BOUTIQUE.some(a => a.id === VAISSEAUX[etat.vaisseau].carb)) return false;
+  return autonomieCarburant() < r.litres;
 }
 
 let _secoursSacDit = false;   // v3.48 (v337) : « équipe le vaisseau de ton sac », une fois par séance
@@ -725,7 +738,8 @@ async function secoursOrbite(){
      ou cloué : un pilote sans carburant restait en haut sans aucun recours, et
      sans revenu possible puisqu'il ne pouvait plus voler. */
   let aSec = !!etat.vaisseau && !cloue && vaisseauSansRetour();
-  if(etat.vaisseau && !cloue && !aSec) return false;       // il lui reste un moyen de rentrer
+  const loin = !!etat.vaisseau && !cloue && !aSec && vaisseauTropLoin();   // v4.02 (K414)
+  if(etat.vaisseau && !cloue && !aSec && !loin) return false;       // il lui reste un moyen de rentrer
   /* ⚠ ORDRE AVEC LA MORT. Un joueur mort est derrière un écran bloquant : le
      redescendre pendant ce temps contredirait la règle « mourir à Triptolème ne
      fait pas descendre », et il se réveillerait chez lui sans avoir rien payé.
@@ -786,6 +800,16 @@ async function secoursOrbite(){
      Silène. On remorque donc jusqu'au PERCHOIR, avec une navigabilité minimale
      rendue, de quoi rejoindre La Carcasse. Sans vaisseau du tout, en revanche,
      il n'y a plus rien à faire là-haut : retour au sol. */
+  /* v4.02 (K414) — À COURT LOIN DU COMPTOIR : posé au Perchoir (au Nid à Cérès), où il achètera son plein. */
+  if(d.cas === "loin"){
+    if(d.posEspace) etat.posEspace = { x:d.posEspace.x, y:d.posEspace.y };
+    journal(enCeres()
+      ? `Plus assez de carburant pour rejoindre le Nid : on t'y remorque. −${du} ₡. Fais le plein au comptoir avant de repartir.`
+      : `Plus assez de carburant pour rejoindre le Perchoir : un cargo de passage t'y remorque. −${du} ₡. Fais le plein au comptoir avant de repartir.`,"alerte","voyage");
+    if(typeof sauverMaintenant==="function") await sauverMaintenant();
+    majApresDeplacement();
+    return true;
+  }
   /* v1.96 — CÉRÈS (choix A de l'autrice, 28/10, comme Ancolie, K41). Un vaisseau
      CLOUÉ y est remorqué jusqu'au Nid (K93), avec la même navigabilité minimale :
      de quoi rejoindre la Gorge et La Carcasse. Sans vaisseau, ou à sec sans de quoi

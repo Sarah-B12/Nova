@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.02 : ?v=505). Voir o_v402.js.
 // Banc v4.01 (K412, K413) — patrouilles : les trois compétences, celle du choix double ; arène : pas entre personnages liés (v360).
 // Usage : NODE_PATH=…/jsdom node outils/o_v401.js <racine du jeu> [chemin de v360_patrouilles_arene.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

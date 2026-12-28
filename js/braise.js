@@ -178,8 +178,11 @@ async function descendreBraise(){
   const cs = coutSautPlanete(); if(!cs){ journal("Aucun vaisseau équipé.","alerte"); return; }   // v3.82 : 8 L
   // Comme au décollage de Silène : pas de descente sans de quoi REMONTER.
   const auto = (typeof autonomieCarburant==="function") ? autonomieCarburant() : (etat.carburant||0);
-  if(auto < 2*cs.litres){
-    journal(`Descente refusée : il faut de quoi remonter. Se poser et redécoller coûte ${2*cs.litres} L, tu n'as que ${Math.round(auto)} L en tout.`,"alerte","voyage");
+  /* v4.02 (K414, L-Irlandaise, 28/12) — … ET de quoi rejoindre le Perchoir ensuite : on remontait avec 3 L, il en fallait 5. */
+  const retour = (typeof _coutRetourBase==="function") ? _coutRetourBase(posEspace()) : null;
+  const besoin = 2*cs.litres + (retour ? retour.litres : 0);
+  if(auto < besoin){
+    journal(`Descente refusée : il faut de quoi rentrer. Se poser, redécoller et rejoindre le Perchoir coûte ${besoin} L, tu n'as que ${Math.floor(auto)} L en tout (réservoir + bidons). Il te manque ${Math.ceil(besoin - auto)} L.`,"alerte","voyage");
     return;
   }
   if(!await _payerSaut(`Descente sur ${c.nom}`, cs, cle)) return;   // v3.02 : carte_changer
@@ -229,7 +232,8 @@ async function decollerBraise(){
   if(typeof sauverMaintenant==="function") await sauverMaintenant();
   fermerCarteBraise();
   if(typeof majApresDeplacement==="function") majApresDeplacement();
-  if(typeof ouvrirOrbite==="function") ouvrirOrbite();
+  if(typeof secoursOrbite==="function") await secoursOrbite();   // v4.02 (K414) : remonté sans de quoi rejoindre le Perchoir (bidon volé, avarie)
+  if(typeof ouvrirOrbite==="function" && enEspace()) ouvrirOrbite();
 }
 
 /* ---------- v1.85 — Silène ⇄ Ancolie ---------- */

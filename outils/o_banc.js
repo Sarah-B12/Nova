@@ -202,6 +202,7 @@ const DELAIS = {
   v397s:     { profil: 50, sac: 50, jauges: 50 },    // v3.97 : les combats de quête sur le total (o_v397s.js)
   v399s:     { profil: 50, sac: 50, jauges: 50 },    // v3.99 : l'annonce de la développeuse (o_v399s.js)
   v400s:     { profil: 50, sac: 50, jauges: 50 },    // v4.00 : le lot, les noms, le marché et les lieux sans relecture (o_v400s.js)
+  v402s:     { profil: 50, sac: 50, jauges: 50 },    // v4.02 : trop loin du comptoir, et la descente sur une planète (o_v402s.js)
   soldeserveur: { profil: 50, sac: 50, jauges: 50 }, // v3.79 : un solde du serveur n'est pas renvoyé une 2e fois (o_soldeserveur.js)
   murneuf: { profil: 50, sac: 50, jauges: 50 }, // v3.80 : le mur se recharge (o_murneuf.js)
   tempsmin: { profil: 50, sac: 50, jauges: 50 }, // v3.81 : une victoire trop rapide attend le temps minimum (o_tempsmin.js)

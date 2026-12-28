@@ -2,7 +2,7 @@
 //   · `cfg` : ce que le serveur doit connaître — SECOURS_FRAIS, SECOURS_FRAIS_PALIER, SECOURS_SEC, SECOURS_SEC_PALIER,
 //     le palier de réputation, les orbites de La Braise et du Suaire (carte_changer), la majoration hors comptoir
 //     — copié dans `_cartes_cfg()` ;
-//   · `cas` : 600 situations tirées au hasard (graine fixe) — secteur (Triptolème, Cérès, La Braise, Le Suaire, Ancolie),
+//   · `cas` : 4 000 situations (600 avant la v4.02) tirées au hasard (graine fixe) — secteur (Triptolème, Cérès, La Braise, Le Suaire, Ancolie),
 //     position, vaisseau ou non, coque, réservoir, bidons au sac et en soute, crédits, Nid ouvert, boisson, réputation,
 //     aptitudes, Intelligence — avec le diagnostic du JEU (cloué, sans vaisseau, à sec, ou rien) et ses frais
 //     (secoursOrbite / vaisseauSansRetour). Le banc SQL refait chaque cas avec `_secours_cas` et compare : aucun écart permis.
@@ -17,14 +17,14 @@
   let g = 20261115;
   const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
   const choix = t => t[Math.floor(alea() * t.length)];
-  const APTS = ["no4", "sv4", "om3"];
+  const APTS = ["no4", "sv4", "om3", "no1"];   // v4.02 : + la Boutique mobile
   const BOISSONS = [null, null, null, { boutique: 0.8 }, { boutique: 0.7 }, { boutique: 1.15 }, { intelligence: 20, energie_depl: 0.8 }];
   const s0 = JSON.stringify({ sec: etat.secteur, pe: etat.posEspace, su: etat.surface, v: etat.vaisseau, pv: etat.vaisseauPv, ap: etat.aptitudes,
                               comp: etat.competences, b: etat.boisson, sac: etat.sac, so: etat.soute, cr: etat.credits, ca: etat.carburant,
                               nid: etat.nidOuvert, rep: etat.reputation, j: etat.jauges });
   const mod0 = Object.assign({}, _modulesVaisseau);
   const cas = [];
-  for(let i = 0; i < 600; i++){
+  for(let i = 0; i < 4000; i++){
     const sect = choix(["ecart", "ecart", "ceres", "ceres", "braise", "suaire", "ancolie"]);
     const vid = alea() < 0.12 ? null : choix(Object.keys(VAISSEAUX));
     const vv = vid ? VAISSEAUX[vid] : null;
@@ -58,7 +58,8 @@
     const cloue = !!vid && vaisseauCloue();
     const aSec = !!vid && !cloue && vaisseauSansRetour();
     const besoin = vid && !cloue ? _litresRetour() : null, auto = vid ? autonomieCarburant() : null;
-    const leCas = !vid ? "sans" : cloue ? "cloue" : aSec ? "sec" : null;
+    const loin = !!vid && !cloue && !aSec && vaisseauTropLoin();   // v4.02 (K414)
+    const leCas = !vid ? "sans" : cloue ? "cloue" : aSec ? "sec" : loin ? "loin" : null;
     const p25 = repPalier(CFG.palier);
     const frais = !leCas ? null : leCas === "sec" ? Math.floor(Math.max(0, credits) * (p25 ? SECOURS_SEC_PALIER : SECOURS_SEC))
                 : (leCas === "sans" && p25) ? SECOURS_FRAIS_PALIER : SECOURS_FRAIS;
@@ -70,5 +71,5 @@
   etat.competences = s.comp; etat.boisson = s.b; etat.sac = s.sac; etat.soute = s.so; etat.credits = s.cr; etat.carburant = s.ca;
   etat.nidOuvert = s.nid; etat.reputation = s.rep; etat.jauges = s.j; _modulesVaisseau = mod0;
   const nb = k => cas.filter(c => c.cas === k).length;
-  return { n: cas.length, cloue: nb("cloue"), sans: nb("sans"), sec: nb("sec"), rien: nb(null), cfg: JSON.stringify(CFG), cas };
+  return { n: cas.length, cloue: nb("cloue"), sans: nb("sans"), sec: nb("sec"), loin: nb("loin"), rien: nb(null), cfg: JSON.stringify(CFG), cas };
 })()
