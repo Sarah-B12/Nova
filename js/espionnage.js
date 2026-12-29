@@ -3,11 +3,29 @@
    Espionner une faction (2×/j/faction) : cible une info (caisse, cible d'expédition,
    nb d'enrôlés, annonce). Difficulté ↑ selon la Détection de la cible.
    Échec → risque de prison (atténué par l'Agilité). Rapports stockés 3 j.
+   v4.06 (K417) : poser une cible dans le dos d'une rivale (mêmes essais), fouiller son propre réseau (« L'intrus »).
    =========================================================== */
 (function(){ if(document.querySelector("#esp-style")) return;
   const st=document.createElement("style"); st.id="esp-style";
   st.textContent=`
     #esp-f1 .modale-boite{ text-align:center; }
+    /* v4.05 (K416) — le relevé du cycle : le violet est celui du Protocole. */
+    .releve{ border:1px solid #6b4fa8; border-radius:10px; background:#140f26; padding:12px 14px; font-family:"Space Mono",monospace; font-size:13px; }
+    .releve-tete{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; color:#b79cf0; font-size:11px; letter-spacing:.06em; border-bottom:1px solid #6b4fa855; padding-bottom:7px; margin-bottom:6px; }
+    .releve-ligne{ display:flex; align-items:baseline; gap:8px; padding:4px 0; }
+    .releve-ligne span{ color:#b9b4cc; } .releve-ligne i{ flex:1; border-bottom:1px dotted #6b4fa877; min-width:12px; }
+    .releve-ligne b{ color:#f3eefe; text-align:right; } .releve-ligne em{ color:#5b478c; font-style:normal; letter-spacing:-1px; }
+    .releve-barricade{ margin:8px 0 0; color:#ff7d86; font-size:13px; }
+    .releve-carnet{ margin-top:12px; font-size:13px; } .releve-carnet p{ margin:4px 0 0; overflow-wrap:anywhere; } .releve-carnet textarea{ margin-top:6px; width:100%; box-sizing:border-box; }
+    /* v4.06 (K417) — « L'intrus », le mini-jeu de la fouille. */
+    .int-tete{ display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--sourdine); margin:6px 0; }
+    .int-pts{ display:flex; gap:5px; } .int-pts i{ width:10px; height:10px; border-radius:50%; border:1px solid var(--orange,#ff8a3d); } .int-pts i.ok{ background:var(--orange,#ff8a3d); }
+    .int-temps{ height:5px; border-radius:3px; background:#1b2c42; overflow:hidden; margin-bottom:12px; } .int-temps i{ display:block; height:100%; background:var(--orange,#ff8a3d); transform-origin:left; }
+    .int-grille{ display:grid; gap:4px; margin:0 auto; touch-action:manipulation; }
+    .int-case{ aspect-ratio:1; display:grid; place-items:center; border:1px solid var(--line); border-radius:7px; background:#0f1830; color:var(--bleu,#7fb4ff); padding:0; margin:0; cursor:pointer; min-width:0; }
+    .int-case .gly{ width:56%; height:78%; color:inherit; } .int-case:focus-visible{ outline:2px solid var(--orange,#ff8a3d); }
+    .int-case.ok{ background:#24421d; border-color:var(--vert,#8bd450); color:#d6f5bb; } .int-case.ko{ background:#4d1f22; border-color:#ff5257; color:#ffb0b4; }
+    .int-msg{ min-height:26px; margin-top:10px; text-align:center; }
     .f1-grille{ display:grid; gap:6px; margin:12px auto; max-width:320px; }
     .f1-case{ aspect-ratio:1; border:1px solid var(--line); border-radius:8px; background:#0f1830; cursor:pointer; transition:background .08s; }
     .f1-case.on{ background:var(--orange,#ff8a3d); box-shadow:0 0 10px var(--orange,#ff8a3d); }
@@ -38,7 +56,7 @@
   document.head.appendChild(st);
 })();
 
-function _espInfoNom(i){ return {caisse:"Caisse","expedition_cible":"Cible d'expédition",enroles:"Nb d'enrôlés",annonce:"Transmission du Régent"}[i]||i; }
+function _espInfoNom(i){ return {caisse:"Caisse","expedition_cible":"Cible d'expédition",enroles:"Nb d'enrôlés",annonce:"Transmission du Régent",cible:"Cible"}[i]||i; }
 /* La Transmission peut faire plusieurs paragraphes : elle noierait le journal
    et allongerait la ligne de rapport. On la replie et on la garde hors du
    journal — le rapport d'espionnage est son seul lieu de lecture. */
@@ -68,15 +86,18 @@ async function majBureauOmbre(el, fac){
   const estOmbre=roles.includes("espion");
   let rapports=[];
   try{ await sb.rpc("espionnage_purge"); const { data } = await sb.from("espionnage").select("*").order("cree_le",{ascending:false}).limit(30); rapports=data||[]; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#1"); }
-  let hacks=[]; try{ await sb.rpc("hack_protocole_purge"); const { data } = await sb.from("hack_protocole").select("*").order("cree_le",{ascending:false}).limit(20); hacks=data||[]; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#2"); }
+  /* v4.05 (v362, K416) — le relevé du cycle (une seule demande ; avant : le ménage puis la liste des renseignements). */
+  let releve=null; try{ const { data, error } = await sb.rpc("releve_lire"); if(error) throw new Error(error.message); releve=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#2"); }
+  /* v4.06 (v363, K417) — les cibles : demandées et montrées à l'Ombre SEULE (le serveur refuse les autres). */
+  let cib=null; if(estOmbre) try{ const { data, error } = await sb.rpc("cibles_lire"); if(error) throw new Error(error.message); cib=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#cibles"); }
   let h=`<h3>Bureau de l'Ombre</h3>`;
+  h+=releveHtml(releve, estOmbre);
+  if(estOmbre) h+=ciblesHtml(cib, fac);
   if(estOmbre){
     const cibles=(typeof FACTIONS!=="undefined"?FACTIONS:[]).filter(f=>f.id!==fac).map(f=>`<option value="${f.id}">${f.nom}</option>`).join("");
-    h+=`<h4 class="gsec">Espionner une faction</h4>`;
-    h+=`<div class="reg-compose"><select id="esp-cible" class="gouv-textarea" style="padding:8px">${cibles}</select><select id="esp-info" class="gouv-textarea" style="padding:8px"><option value="caisse">Caisse</option><option value="expedition_cible">Cible d'expédition</option><option value="enroles">Nb d'enrôlés</option><option value="annonce">Transmission du Régent</option></select><button class="mini" id="esp-sonder">Sonder la cible</button><div id="esp-statut" class="itip-gris"></div><button class="mini" id="esp-hack" disabled>Lancer le hack</button></div>`;
-    h+=`<p class="itip-gris" style="font-size:12px">2 tentatives/jour par faction. La difficulté monte avec la <b>Détection (👁️)</b> de la cible. Un échec peut t'envoyer en <b>prison</b> (risque réduit par ton <b>Agilité</b>).</p>`;
-    h+=`<h4 class="gsec">Hacker le Protocole</h4>`;
-    h+=`<p class="itip-gris" style="font-size:12px">Le hack se fait <b>au pied du mur du Protocole</b> (sur son anneau, via la carte) — pas depuis le bureau. 1 tentative/jour/faction (succès ou échec). Réussite → une info aléatoire (défense du jour, offensive à venir, cible, puissance) ; échec → risque de patrouille. Partagez vos infos entre factions !</p>`;
+    h+=`<h4 class="gsec">Pirater une faction</h4>`;
+    h+=`<div class="reg-compose"><select id="esp-cible" class="gouv-textarea" style="padding:8px">${cibles}</select><select id="esp-info" class="gouv-textarea" style="padding:8px"><option value="caisse">Caisse</option><option value="expedition_cible">Cible d'expédition</option><option value="enroles">Nb d'enrôlés</option><option value="annonce">Transmission du Régent</option><option value="cible">Poser une cible (pour lundi)</option></select><button class="mini" id="esp-sonder">Sonder la cible</button><div id="esp-statut" class="itip-gris"></div><button class="mini" id="esp-hack" disabled>Lancer le hack</button></div>`;
+    h+=`<p class="itip-gris" style="font-size:12px">2 tentatives/jour par faction. La difficulté monte avec la <b>Détection (👁️)</b> de la cible. Un échec peut t'envoyer en <b>prison</b> (risque réduit par ton <b>Agilité</b>). Une seule <b>cible</b> posée par semaine, jamais deux fois de suite sur la même faction.</p>`;
   } else h+=`<p class="itip-gris">L'espionnage est réservé à l'Ombre. Tu peux consulter les rapports ci-dessous.</p>`;
   h+=`<h4 class="gsec">Rapports d'espionnage (3 jours)</h4>`;
   if(!rapports.length) h+=`<p class="vide">Aucun rapport pour l'instant.</p>`;
@@ -96,17 +117,11 @@ async function majBureauOmbre(el, fac){
         </div></div>`;
     }
     return `<div class="poste-ligne"><span class="poste-txt">${tete}${r.reussi&&r.resultat?` · <b>${(r.resultat||"").replace(/</g,"&lt;")}</b>`:""}</span></div>`; }).join("");
-  h+=`<h4 class="gsec">Renseignements Protocole (3 jours)</h4>`;
-  if(!hacks.length) h+=`<p class="vide">Aucun renseignement.</p>`;
-  else h+=hacks.map(r=>{
-    const dt=(typeof _dateHeure==="function")?_dateHeure(r.cree_le):"";
-    if(!r.reussi) return `<div class="poste-ligne"><span class="poste-txt"><span class="itip-gris">${dt}</span> · <span style="color:#ff5257">Tentative ratée</span></span></div>`;
-    const L=hpLecture(r.info, r.valeur);   // v0.68 : même lecture en clair que dans le journal
-    return `<div class="poste-ligne"><span class="poste-txt"><span class="itip-gris">${dt}</span> · <span class="or">${L.icone} ${L.titre}</span>${L.chiffre?` <span class="itip-gris">(${L.chiffre})</span>`:""}<br><span class="itip-gris">${L.phrase}</span></span></div>`;
-  }).join("");
   el.innerHTML=h;
+  _releveCarnetBrancher(el);
 
   if(estOmbre){
+    const bf=el.querySelector("#esp-fouiller"); if(bf) bf.addEventListener("click", async()=>{ bf.disabled=true; await fouillerReseau(); if(typeof majCentre==="function") majCentre(); });
     let _det=0, _restant=0, _contre=false;
     el.querySelector("#esp-sonder").addEventListener("click", async()=>{
       const cible=el.querySelector("#esp-cible").value;
@@ -120,6 +135,7 @@ async function majBureauOmbre(el, fac){
     el.querySelector("#esp-hack").addEventListener("click", async()=>{
       const cible=el.querySelector("#esp-cible").value, info=el.querySelector("#esp-info").value;
       if(_restant<=0){ journal("Plus de tentatives aujourd'hui contre cette faction.","alerte"); return; }
+      if(info==="cible"){ const non=_cibleRefus(cib && cib.silence ? "silence" : cib && cib.posees && cib.posees[cib.prochain] ? "deja_posee" : cib && cib.posees && cib.posees[cib.cycle]===cible ? "meme_cible" : null); if(non){ journal(non,"alerte"); return; } }   // v4.06
       /* v2.96 (v298, K270) — la partie s'ouvre au SERVEUR avant le mini-jeu : `espionner` ne compte « réussi » que
          pour une partie ouverte depuis 3 s à 10 min, sur cette cible ; et c'est lui qui tire la prison d'un raté. */
       let eng = null; try{ ({ data:eng } = await sb.rpc("jeu_engager",{ p_jeu:"espion", p_detail: cible + ":" + info })); }
@@ -130,17 +146,105 @@ async function majBureauOmbre(el, fac){
       const reussi=await jeu(_det + (_contre?3:0));
       if(reussi && typeof patienterMin==="function") await patienterMin("espion", 3400);
       const { data:res, error } = await sb.rpc("espionner",{ p_cible:cible, p_info:info, p_reussi:reussi });
-      if(error || !res || !res.ok){ if(res&&res.err==="limite") journal("Limite atteinte.","alerte"); else journal((typeof _gouvRefus==="function" && _gouvRefus(res)) || "Espionnage impossible.","alerte"); return; }
+      if(error || !res || !res.ok){ if(res&&res.err==="limite") journal("Limite atteinte.","alerte"); else journal(_cibleRefus(res&&res.err) || (typeof _gouvRefus==="function" && _gouvRefus(res)) || "Espionnage impossible.","alerte"); return; }
       if(res.reussi){ if(typeof gagnerXp==="function") gagnerXp(5);
         /* ⚠ Le texte intercepté ne va PAS au journal quand il est long : une
            Transmission de plusieurs paragraphes y serait illisible et
            chasserait tout le reste. On renvoie vers le rapport. */
-        if(_espEstLong(info)) journal(`Espionnage réussi — Transmission ${facNom(cible, "de")} interceptée. À lire dans les rapports.`,"gain");
+        if(info==="cible") journal(`Cible posée dans le dos ${facNom(cible, "de")}. Lundi, le Protocole la regardera de plus près.`,"gain");
+        else if(_espEstLong(info)) journal(`Espionnage réussi — Transmission ${facNom(cible, "de")} interceptée. À lire dans les rapports.`,"gain");
         else journal(`Espionnage réussi — ${_espInfoNom(info)} ${facNom(cible, "de")} : ${res.resultat}`,"gain"); }
-      else{ journal("Espionnage raté.","alerte"); _prisonEspion(cible, res.prison); }
+      else{ journal(info==="cible" ? "Raté : la cible n'est pas posée." : "Espionnage raté.","alerte"); _prisonEspion(cible, res.prison); }
       if(typeof majCentre==="function") majCentre();
     });
   }
+}
+/* ===========================================================
+   LES CIBLES — v4.06 (v363, K417)
+   Une Ombre pose une cible dans le dos d'une rivale : au lundi suivant, le Protocole la note plus haut (+25, deux cibles comptées au plus).
+   La rivale peut fouiller son propre réseau, une fois par jour : elle apprend d'abord qu'une cible est posée, puis, un autre jour, par qui.
+   ⚠ La cible trouvée RESTE (choix de l'autrice, 29/12) : l'Ombre prévient l'Architecte, la faction se prépare.
+   ⚠ Bloc montré à l'Ombre seule ; ses gestes, réussis ou ratés, vont à la Chronique du gouvernement (écrits par le serveur).
+   =========================================================== */
+function _cibleRefus(err){ return { silence:"Le Protocole est silencieux : une cible ne servirait à rien.", deja_posee:"Ta faction a déjà posé sa cible pour lundi.",
+  meme_cible:"Ta faction a déjà ciblé celle-ci cette semaine. Choisis-en une autre." }[err] || null; }
+function ciblesHtml(d, fac){
+  let h = `<h4 class="gsec">Cibles</h4>`;
+  if(!d || !d.ok) return h + `<p class="vide">Les cibles sont illisibles pour le moment.</p>`;
+  if(d.silence) return h + `<p class="vide">Le Protocole est silencieux : personne ne pose de cible.</p>`;
+  const nom = i => echapper(typeof facNom === "function" ? facNom(i, "Le") : i), inconnu = `<em aria-label="inconnu">▓▓▓▓</em>`;
+  const ligne = (t, v) => `<div class="releve-ligne"><span>${t}</span><i></i>${v}</div>`;
+  const carte = (lundi, titre) => {
+    const n = (d.sur_nous || []).filter(x => x.lundi === lundi), posee = (d.posees || {})[lundi];
+    if(lundi === d.cycle && !n.length && !posee) return "";   // le cycle en cours ne se montre que s'il y a quelque chose à en dire
+    return `<div class="releve" style="margin-bottom:8px"><div class="releve-tete"><span>${titre}</span><span>réseau ${echapper(typeof facNom === "function" ? facNom(fac, "de") : fac)}</span></div>`
+      + ligne("Posée par nous", `<b>${posee ? nom(posee) : "aucune"}</b>`)
+      + ligne("Posée sur nous", n.length ? `<b>oui, ${n.length > 1 ? ["","","deux","trois","quatre"][n.length] || n.length : "une"}</b>` : d.vu_le ? `<b>aucune (vu ${_releveJour(d.vu_le)})</b>` : inconnu)
+      + n.map(x => ligne("Par qui", x.auteur ? `<b>${nom(x.auteur)}</b>` : inconnu)).join("") + `</div>`;
+  };
+  return h + carte(d.prochain, "POUR LE CYCLE DE LUNDI") + carte(d.cycle, "CYCLE EN COURS")
+    + `<p class="itip-gris" style="font-size:12px;margin:6px 0 8px">Une faction ciblée attire davantage le Protocole pendant tout le cycle. La fouille dit d'abord si une cible est posée sur nous, puis, un autre jour, par qui. Elle ne l'enlève pas. Ce que tu fais ici est noté dans la <b>Chronique</b> du gouvernement.</p>`
+    + `<button class="mini" id="esp-fouiller"${d.restant > 0 ? "" : " disabled"}>${d.restant > 0 ? "Fouiller notre réseau (1 essai aujourd'hui)" : "Fouille déjà faite aujourd'hui"}</button>`;
+}
+async function fouillerReseau(){
+  if(typeof enPrison==="function" && enPrison()){ journal("Impossible : tu es en prison.","alerte"); return; }
+  await _espConsigne("Fouiller notre réseau",
+    "Si une autre Ombre a posé une cible chez nous, elle y a laissé un signe de trop. Cinq grilles, de plus en plus serrées : plusieurs signes s'y mêlent et reviennent, sauf un. Touche-le avant la fin du temps. <b>Une seule erreur, ou une partie quittée, et la fouille est perdue jusqu'à demain.</b>");
+  /* L'essai est compté dès l'ouverture, côté serveur : recharger la page ne rend pas la partie. */
+  let o = null; try{ const r = await sb.rpc("fouille_ouvrir"); if(r.error) throw new Error(r.error.message); o = r.data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#fouille-ouvrir"); }
+  if(!o || !o.ok){ const err = o && o.err; journal(err==="limite" ? "Notre réseau a déjà été fouillé aujourd'hui. Reviens demain." : err==="pas_ombre" ? "Seule l'Ombre de ta faction peut fouiller." : err==="silence" ? _cibleRefus(err)
+    : ((typeof _gouvRefus==="function" && _gouvRefus(o)) || "Fouille impossible pour l'instant."),"alerte"); return; }
+  if(typeof noterEngagement==="function") noterEngagement("fouille");
+  const reussi = await _espIntrus();
+  if(reussi && typeof patienterMin==="function") await patienterMin("fouille", 5400);
+  let d = null; try{ const r = await sb.rpc("fouille_finir", { p_reussi:reussi }); if(r.error) throw new Error(r.error.message); d = r.data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#fouille-finir"); }
+  if(!d || !d.ok){ journal("La fouille n'a pas abouti.","alerte"); return; }
+  if(d.reussi && typeof gagnerXp==="function") gagnerXp(5);
+  if(d.resultat==="presence") journal(d.nb > 1 ? `Fouille réussie — ${d.nb} cibles sont posées sur nous.` : "Fouille réussie — une cible est posée sur nous. Reste à savoir par qui.","gain");
+  else if(d.resultat==="auteur") journal(`Fouille réussie — la cible ${d.pour_lundi ? "posée pour lundi" : "de cette semaine"} vient ${facNom(d.auteur, "de")}.`,"gain");
+  else if(d.resultat==="tout_su") journal("Fouille réussie — rien de nouveau dans notre réseau.","gain");
+  else if(d.resultat==="rien") journal("Fouille réussie — aucune cible sur nous aujourd'hui.","gain");
+  else journal("Fouille ratée. Reviens demain.","alerte");
+}
+/* ---------- Mini-jeu « L'intrus » ----------
+   Aucune grille n'est uniforme (l'intrus sautait aux yeux, essai du 29/12) : 3 à 7 signes cousins se mêlent, chacun au moins trois fois, et
+   chaque détail de l'intrus (forme, point, barre…) existe aussi ailleurs dans la grille. ⚠ Les signes viennent de GLYPHES_ANCIEN, sans leur son. */
+const INT_GRILLES = [ {n:4,k:3,s:7}, {n:5,k:4,s:8}, {n:5,k:6,s:10}, {n:6,k:5,s:11}, {n:6,k:7,s:12} ];
+const _intVus = INT_GRILLES.map(() => []);
+function _intTirer(g){
+  const hz = t => t[Math.floor(Math.random()*t.length)], pareil = (a,b) => a[0]===b[0] && a[1]===b[1];
+  const mele = t => { t=t.slice(); for(let i=t.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [t[i],t[j]]=[t[j],t[i]]; } return t; };
+  const formes = Object.values(GLYPHES_ANCIEN).filter((x,i,t) => t.findIndex(y => pareil(x,y))===i), { n, k } = INT_GRILLES[g], total = n*n;
+  for(;;){
+    const faux = hz(formes); if(_intVus[g].some(v => pareil(v.faux, faux))) continue;   // ni le même intrus, ni la même place que les dernières parties
+    const freres = formes.filter(x => x[0]===faux[0] && !pareil(x,faux)), cousins = formes.filter(x => x[0]!==faux[0] && x[1]===faux[1]); if(!freres.length || !cousins.length) continue;
+    const un = hz(freres), deux = hz(cousins), bases = [faux[0], deux[0]]; if(k>4) bases.push(hz(formes.map(x => x[0]).filter(b => !bases.includes(b))));
+    const reste = mele(formes.filter(x => bases.includes(x[0]) && ![faux,un,deux].some(y => pareil(x,y)))); if(reste.length < k-2) continue;
+    const presents = [un, deux, ...reste.slice(0,k-2)], ou = hz([...Array(total).keys()].filter(i => !_intVus[g].some(v => v.ou===i)));
+    _intVus[g].push({ ou, faux }); if(_intVus[g].length > 6) _intVus[g].shift();
+    const cases = mele([...Array(total-1).keys()].map(i => presents[i%k])); cases.splice(ou, 0, faux); return { n, ou, cases };
+  }
+}
+function _espIntrus(){
+  return new Promise(resolve => {
+    const m = document.createElement("div"); m.className = "modale"; m.id = "esp-intrus"; m.hidden = false; m.innerHTML = `<div class="membrane modale-boite"></div>`;
+    document.body.appendChild(m); const boite = m.firstChild; let g = 0;
+    const sortir = ok => { m.remove(); resolve(ok); };
+    const grille = () => {
+      const T = _intTirer(g), sec = INT_GRILLES[g].s;
+      boite.innerHTML = `<h2>L'intrus</h2><div class="int-tete"><span>Grille ${g+1} sur ${INT_GRILLES.length}</span><span class="int-pts">${INT_GRILLES.map((_,i) => `<i class="${i<g?"ok":""}"></i>`).join("")}</span></div>
+        <div class="int-temps"><i></i></div><div class="int-grille" style="grid-template-columns:repeat(${T.n},1fr);max-width:${Math.min(400,T.n*66)}px"></div><div class="int-msg itip-gris">Un seul signe n'a pas de semblable.</div>`;
+      const z = boite.querySelector(".int-grille"), barre = boite.querySelector(".int-temps i"), msg = boite.querySelector(".int-msg"), t0 = Date.now(); let clos = false;
+      const cases = T.cases.map((c,i) => { const b = document.createElement("button"); b.className = "int-case"; b.setAttribute("aria-label", "signe " + (i+1)); b.innerHTML = glypheFormeSVG(c); z.appendChild(b); b.onclick = () => fin(i===T.ou, i, "Ce n'était pas lui."); return b; });
+      const minuteur = setInterval(() => { const r = 1 - (Date.now()-t0)/(sec*1000); if(r <= 0) return fin(false, null, "Trop tard."); barre.style.transform = `scaleX(${r})`; }, 60);
+      function fin(ok, i, txt){
+        if(clos) return; clos = true; clearInterval(minuteur); cases.forEach(b => b.onclick = null); cases[T.ou].classList.add("ok"); if(!ok && i != null) cases[i].classList.add("ko");
+        if(!ok){ msg.className = "int-msg"; msg.innerHTML = `<b style="color:#ff5257">${txt}</b>`; setTimeout(() => sortir(false), 2200); return; }
+        g++; setTimeout(() => g >= INT_GRILLES.length ? sortir(true) : grille(), 450);
+      }
+    };
+    grille();
+  });
 }
 async function hackerProtocoleDepuisCarte(){
   if(typeof surAnneauProtocole==="function" && !surAnneauProtocole()){ journal("Approche-toi du mur du Protocole pour le hacker.","alerte"); return; }
@@ -149,8 +253,10 @@ async function hackerProtocoleDepuisCarte(){
   if(!d || !d.ombre){ journal("Seule l'Ombre de ta faction peut hacker le Protocole.","alerte"); return; }
   /* v1.09 — la limite n'est plus toujours 1 : les Veilleurs (50+ chez un membre
      du gouvernement) en donnent une seconde. Le serveur renvoie `limite`. */
-  if(d.restant<=0){ journal(`Ta faction a déjà fait ses ${d.limite||1} tentative(s) de hack du Protocole pour aujourd'hui.`,"alerte"); return; }
-  if(d.veilleurs && d.restant>1) journal("Les Veilleurs t'ouvrent une tentative de plus aujourd'hui.","gain","vol");
+  if(d.silence){ journal("Le Protocole ne transmet rien en ce moment : il n'y a rien à intercepter.","alerte"); return; }   // v4.05 (K416)
+  if(d.complet){ journal("Le relevé de ce cycle est déjà complet. Il se videra lundi.","alerte"); return; }
+  if(d.restant<=0){ journal(d.deja ? "Ta faction a déjà sa ligne du jour. Reviens demain." : "Tentative ratée aujourd'hui. Reviens demain.","alerte"); return; }
+  if(d.veilleurs && d.restant>1) journal("Les Veilleurs t'offrent un second essai aujourd'hui, si le premier rate.","gain","vol");
   /* v2.96 (v298, K270) — la partie s'ouvre au serveur avant le mini-jeu (3 s à 10 min). */
   let eng = null; try{ ({ data:eng } = await sb.rpc("jeu_engager",{ p_jeu:"hack", p_detail:"" })); }
   catch(e){ if(typeof _catchLog==="function") _catchLog(e, "espionnage.js#engager-hack"); }
@@ -159,88 +265,70 @@ async function hackerProtocoleDepuisCarte(){
   const reussi=await _lancerHackProto();
   if(reussi && typeof patienterMin==="function") await patienterMin("hack", 3400);
   const { data:res, error } = await sb.rpc("hacker_protocole",{ p_reussi:reussi });
-  if(error || !res || !res.ok){ if(res&&res.err==="limite") journal(`Déjà ${(res.limite||1)} tentative(s) faite(s) aujourd'hui.`,"alerte");
+  if(error || !res || !res.ok){ if(res&&res.err==="limite") journal("Ta faction a déjà eu sa tentative aujourd'hui.","alerte");
+    else if(res&&(res.err==="silence"||res.err==="complet")) journal("Plus rien à intercepter pour ce cycle.","alerte");
     else if(res&&res.err==="anneau") journal("Tu t'es éloigné du mur du Protocole : le hack n'a pas abouti.","alerte");   // v3.45 (v333)
     else journal((typeof _gouvRefus==="function" && _gouvRefus(res)) || "Hack impossible.","alerte"); return; }
   if(res.reussi && typeof gagnerXp==="function") gagnerXp(8);
   if(res.reussi){
-    const L=hpLecture(res.info, res.valeur);
-    journal(`${L.titre}${L.chiffre?` (${L.chiffre})`:""} — ${L.phrase} À transmettre au Stratège.`,"gain");
+    journal(`Une ligne du relevé est lisible — ${_releveNom(res.ligne)} : ${_releveValeur(res.ligne, res.valeur)}. Elle est notée au Bureau de l'Ombre.`,"gain");
   }
   else{   // v3.48 (v337, K360) : la patrouille (70 %) est tirée par le serveur (hacker_protocole → `patrouille`)
     journal(res.patrouille ? "Hack du Protocole raté ! Une patrouille t'a repéré…" : "Hack du Protocole raté ! Une patrouille rôde, mais elle ne t'a pas vu.","alerte");
     if(res.patrouille && typeof ouvrirPatrouille==="function") ouvrirPatrouille();
   }
 }
-function _hpInfoNom(i){ return {defense:"Défense",menace:"Offensive",cible:"Cible probable",puissance:"Puissance"}[i]||i; }   // v1.46 : plus forcément « du jour »
-
-/* ⚠ v0.68 — LIRE LE RENSEIGNEMENT. « Défense du jour : 78 » ne disait rien :
-   aucune échelle, aucun conseil. On traduit en clair, en gardant le chiffre
-   pour qui veut comparer d'un jour à l'autre.
-   BARÈMES RÉELS (à tenir à jour si le serveur change) :
-   · protocole_defense() = 40 + (hash % 41) → entre 40 et 80, SAUF les jours de
-     forteresse (v171) : 250. resoudre_expedition_auto y ajoute nb_attaquants×3
-     (plafond 150, 400 en forteresse), puis × (1 + priorité moyenne ÷ 200) :
-     le quai se barricade contre les factions qui le harcèlent (Registre).
-   · puissance ∈ faible | moyenne | forte | très forte (nova_protocole_planifier)
-   · menace : offensive à ~1-5 jours, ou aucune ce jour-là. */
-const HP_DEF_MIN = 40, HP_DEF_MAX = 80;
-function _hpFacNom(id){
-  const f=(typeof FACTIONS!=="undefined"?FACTIONS:[]).find(x=>x.id===id);
-  return f ? f.nom : (id||"—");
+/* ===========================================================
+   LE RELEVÉ DU CYCLE — v4.05 (v362, K416)
+   Chaque lundi, le Protocole fait son plan et n'en change plus de la semaine (nova_protocole_planifier). La faction en découvre UNE
+   ligne par jour, quand son Ombre pirate l'anneau. Le serveur ne rend que les lignes découvertes : rien d'autre n'arrive ici.
+   Le carnet : ce qu'une autre Ombre a raconté ; écrit par l'Ombre, lu par toute la faction, vidé avec le cycle.
+   =========================================================== */
+const RELEVE_LIGNES = [
+  ["anneau","Unités à l'anneau"], ["attaques","Unités en attaque"], ["patrouilles","Unités en patrouille"], ["correction","Renforcé depuis lundi"],
+  ["critere","Critère suivi"], ["premiere","Cible prioritaire"], ["epargnee","Faction épargnée"], ["chez_nous","Attaques chez nous"]
+];
+const RELEVE_CRITERES = { caisse:"caisses pleines", defense:"défenses faibles", absents:"joueurs hors de Silène", fragments:"fragments" };
+const RELEVE_CORRECTIONS = { anneau:"son anneau", attaques:"ses attaques", patrouilles:"ses patrouilles", aucune:"rien" };
+function _releveNom(l){ const x = RELEVE_LIGNES.find(z => z[0] === l); return x ? x[1] : String(l || ""); }
+function _releveJour(j){ return new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday:"long" }); }
+function _releveValeur(l, v){
+  if(l === "critere") return RELEVE_CRITERES[v] || String(v || "—");
+  if(l === "correction") return RELEVE_CORRECTIONS[v] || String(v || "—");
+  if(l === "premiere" || l === "epargnee") return (!v || v === "aucune") ? "aucune" : (typeof facNom === "function" ? facNom(v, "Le") : String(v));
+  if(l === "chez_nous") return Array.isArray(v) && v.length ? v.map(a => `${_releveJour(a.jour)}, ${a.force}`).join(" · ") : "aucune";
+  return String(v == null ? "—" : v);
 }
-/* → { icone, titre, phrase, chiffre } ; chiffre vide si l'info n'est pas chiffrée. */
-function hpLecture(info, valeur){
-  const v=String(valeur==null?"":valeur);
-  if(info==="defense"){
-    /* v1.46 (Registre, v171) : « défense|jour|forteresse ». La défense est celle
-       du JOUR de la prochaine expédition de la faction contre le Protocole (sinon
-       du jour même), quai barricadé compris ; puis plus d'info « défense » tant
-       que ce jour n'est pas passé. Les anciennes valeurs (un nombre seul) restent lues. */
-    const parts=v.split("|"), n=parseInt(parts[0],10), jour=parts[1]||"", fort=parts[2]==="forteresse", expe=parts[3]==="expedition";
-    const quand = jour ? new Date(jour+"T12:00:00").toLocaleDateString("fr-FR",{ weekday:"long", day:"numeric", month:"long" }) : "";
-    const verrou = !jour ? "" : expe ? ` Tes relais ne capteront plus la défense avant ce jour-là passé.`
-                                   : ` Tes relais ne capteront plus la défense avant demain.`;
-    if(fort) return { icone:"🏰", titre: expe ? `Le quai sera barricadé le ${quand}` : "Le quai est barricadé aujourd'hui",
-      phrase:`${expe ? "C'est le jour de votre expédition. Ce jour-là" : "Aujourd'hui"}, le Protocole tient le quai avec tout ce qu'il a : aucune expédition n'a de chance.${expe ? " Déplacez la vôtre." : ""}${verrou}`, chiffre:isNaN(n)?"":`défense ${n}` };
-    if(isNaN(n)) return { icone:"🛡️", titre:"Défense", phrase:v, chiffre:"" };
-    const p=(n-HP_DEF_MIN)/(HP_DEF_MAX-HP_DEF_MIN);        // 0 = au plus bas, 1 = au plus haut
-    let titre, phrase;
-    if(p<0.25){      titre="Le mur est mal tenu";        phrase="Les relèves se font attendre, des portiques restent ouverts. C'est le meilleur jour du moment pour un assaut."; }
-    else if(p<0.5){  titre="Garde ordinaire";           phrase="Rien d'inhabituel. Une expédition nombreuse peut passer."; }
-    else if(p<0.75){ titre="Le Protocole est sur ses gardes"; phrase="Les patrouilles sont doublées : il faudra du monde et de bons équipements."; }
-    else{            titre="Le périmètre est verrouillé"; phrase="Tout est tenu, relève après relève. Un assaut aujourd'hui serait un massacre — mieux vaut attendre."; }
-    if(expe) phrase = `Pour le ${quand}, jour de votre expédition. ${phrase}${verrou}`;
-    else if(jour) phrase = `${phrase}${verrou}`;
-    return { icone:"🛡️", titre, phrase, chiffre:`défense ${n}` };
-  }
-  if(info==="puissance"){
-    const k=v.toLowerCase();
-    if(k==="—"||!k)              return { icone:"⚔️", titre:"Rien en préparation", phrase:"Les ateliers du Protocole sont silencieux.", chiffre:"" };
-    if(k.indexOf("très")===0)    return { icone:"⚔️", titre:"Le Protocole arme tout ce qu'il a", phrase:"Ce qui se prépare est hors de proportion. La faction visée doit remplir ses quatre cases de défense et rappeler tout le monde en ville.", chiffre:"puissance très forte" };
-    if(k==="forte")              return { icone:"⚔️", titre:"Le Protocole prépare de puissantes armes", phrase:"L'offensive sera lourde. Défenses en place et défenseurs présents, sans quoi la caisse y passera.", chiffre:"puissance forte" };
-    if(k==="moyenne")            return { icone:"⚔️", titre:"Une offensive ordinaire se prépare", phrase:"Des défenses en place et trois défenseurs présents suffisent à tenir.", chiffre:"puissance moyenne" };
-    return { icone:"⚔️", titre:"Coup de sonde", phrase:"Peu de moyens engagés. Une défense même légère devrait suffire.", chiffre:"puissance faible" };
-  }
-  if(info==="menace"){
-    const m=v.match(/~?\s*(\d+)\s*j/);
-    if(!m) return { icone:"📡", titre:"Aucune offensive détectée", phrase:"Les relais ne portent aucun ordre de sortie aujourd'hui. Le répit ne dure jamais longtemps.", chiffre:"" };
-    const j=parseInt(m[1],10);
-    return { icone:"📡", titre: j<=1 ? "Une offensive part demain" : "Une offensive se prépare",
-      phrase: j<=1 ? "Il ne reste plus le temps de fabriquer : place ce que tu as déjà en réserve, et rassemble les défenseurs en ville."
-                   : "Il reste de quoi fabriquer des objets de défense et les placer sur les quatre cases.",
-      chiffre:`dans ~${j} j` };
-  }
-  if(info==="cible"){
-    if(v==="—"||!v) return { icone:"🎯", titre:"Aucune cible désignée", phrase:"Les registres du Protocole n'appellent aucun secteur aujourd'hui.", chiffre:"" };
-    const nom=(typeof facNom==="function") ? facNom(v) : _hpFacNom(v);   // v3.51 : « sur le Rhizome »
-    const moi=(typeof etat!=="undefined" && etat && etat.faction===v);
-    return { icone:"🎯", titre: moi ? `C'EST NOUS qu'ils viennent chercher` : `Ils marchent sur ${nom}`,
-      phrase: moi ? "Notre secteur figure sur leurs relevés. Défenses en place, membres rappelés en ville : la présence compte autant que le matériel."
-                  : `Leurs registres appellent ${nom}. À nous de voir si on prévient la régence — ou si on en profite.`,
-      chiffre:`cible : ${nom}` };
-  }
-  return { icone:"📄", titre:_hpInfoNom(info), phrase:v, chiffre:"" };
+function releveHtml(d, estOmbre){
+  let h = `<h4 class="gsec">Relevé du cycle</h4>`;
+  if(!d || !d.ok) return h + `<p class="vide">Le relevé est illisible pour le moment.</p>`;
+  if(d.silence) return h + `<p class="vide">Le Protocole ne transmet rien en ce moment.</p>`;
+  const connues = d.lignes || {}, n = Object.keys(connues).length;
+  h += `<div class="releve"><div class="releve-tete"><span>PROTOCOLE — CYCLE EN COURS</span><span>jusqu'à lundi · ${n} ligne${n > 1 ? "s" : ""} sur ${d.total || 8}</span></div>`
+    + RELEVE_LIGNES.map(([id, nom]) => `<div class="releve-ligne"><span>${nom}</span><i></i>${Object.prototype.hasOwnProperty.call(connues, id)
+        ? `<b>${echapper(_releveValeur(id, connues[id]))}</b>` : `<em aria-label="inconnu">▓▓▓▓</em>`}</div>`).join("") + `</div>`;
+  if(d.barricade) h += `<p class="releve-barricade">L'anneau est barricadé jusqu'à ${_releveJour(d.barricade)} compris : aucune expédition n'a de chance.</p>`;
+  h += `<p class="itip-gris" style="font-size:12px;margin:6px 0 0">${estOmbre
+      ? "Pirate le Protocole <b>au pied de son anneau</b> (sur la carte) : chaque réussite dévoile une ligne, une seule par jour. Un échec peut attirer une patrouille."
+      : "Ton Ombre en dévoile une ligne par jour, au pied de l'anneau."} Lundi, il refait ses calculs et la fiche se vide.</p>`;
+  h += `<div class="releve-carnet"><b>Carnet de l'Ombre</b>`;
+  if(estOmbre) h += `<textarea id="releve-carnet" class="gouv-textarea" maxlength="600" rows="3" placeholder="Ce qu'une autre Ombre t'a raconté…">${echapper(d.carnet || "")}</textarea>
+    <div class="actions"><button class="mini" id="releve-noter">Enregistrer</button><span class="itip-gris" id="releve-note-etat" style="font-size:12px"></span></div>`;
+  else h += d.carnet ? `<p>${echapper(d.carnet).replace(/\n/g, "<br>")}</p>` : `<p class="itip-gris">Rien de noté.</p>`;
+  return h + `</div>`;
+}
+function _releveCarnetBrancher(el){
+  const b = el.querySelector("#releve-noter"), t = el.querySelector("#releve-carnet"), z = el.querySelector("#releve-note-etat"); if(!b || !t) return;
+  t.addEventListener("input", () => { if(z) z.textContent = "Pas encore enregistré."; });
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    let d = null; try{ const r = await sb.rpc("releve_noter", { p_texte: t.value }); if(r.error) throw new Error(r.error.message); d = r.data; }
+    catch(e){ if(typeof _catchLog === "function") _catchLog(e, "espionnage.js#carnet"); }
+    b.disabled = false;
+    if(d && d.ok){ if(z) z.textContent = "Enregistré."; return; }
+    if(z) z.textContent = "";
+    journal(d && d.err === "pas_ombre" ? "Seule l'Ombre écrit dans ce carnet." : ((typeof _gouvRefus === "function" && _gouvRefus(d)) || "Le carnet n'a pas été enregistré — réessaie."), "alerte");
+  });
 }
 function _lancerHackProto(){ const j=[_hackP1,_hackP2,_hackP3]; return j[Math.floor(Math.random()*j.length)](); }
 function _hackP1(){

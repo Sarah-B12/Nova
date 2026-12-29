@@ -1230,7 +1230,7 @@ function _legendeDefense(ouvert){
   return `<details class="leg-def"${ouvert?" open":""}><summary>ℹ️ Comprendre la défense : 🛡️ ⚔️ 👁️ ✦</summary><dl>
     <dt>🛡️ Défense</dt><dd>C'est le <b>bouclier</b> de la faction : la somme des points de défense des objets mis en défense dans la réserve. Chaque point <b>ajoute 2,5 à la force que les assaillants doivent battre</b> — il ne sert qu'en défense, jamais quand c'est ta faction qui attaque. Il compte à plein avec <b>au moins 3 défenseurs présents</b> en ville, à moitié moins en dessous, et <b>pas du tout si personne n'est là</b> : un bouclier ne tient pas tout seul. +1 point si ta faction détient le Fragment de Rempart. <b>Être là pour défendre rapporte de la réputation de faction</b> : +1 toutes les 5 défenses, qu'elle tienne ou non.</dd>
     <dt>⚔️ Riposte</dt><dd>Quand un <b>Assaut</b> ennemi échoue, chaque point donne <b>5 %</b> de chance (50 % au plus) d'envoyer chaque assaillant <b>6 h en prison</b>. +1 avec le fragment de la Riposte.</dd>
-    <dt>👁️ Détection</dt><dd>Complique les mini-jeux de l'<b>Ombre</b> adverse qui espionne ta faction : 0 à 2 facile, 3 à 5 moyen, 6 et plus difficile. Le contre-espionnage ajoute +3.</dd>
+    <dt>👁️ Détection</dt><dd>Complique les mini-jeux de l'<b>Ombre</b> adverse qui espionne ou cible ta faction : 0 à 2 facile, 3 à 5 moyen, 6 et plus difficile. Le contre-espionnage ajoute +3.</dd>
     <dt>✦ Signature</dt><dd>Objet propre à ta faction : les autres factions ne peuvent pas le fabriquer.</dd>
     <dt>Cases</dt><dd><b>4 cases</b> de défense, un objet par type. Seuls les objets <b>placés</b> comptent ; ceux du coffre attendent. À la fabrication, l'objet va en défense s'il reste une case, sinon au coffre.</dd>
     <dt>Usure</dt><dd>Chaque objet expire au bout de sa durée. Un <b>Sabotage</b> ou un <b>Assaut</b> ennemi réussi ronge cette durée, jusqu'à détruire l'objet.</dd>
@@ -1246,7 +1246,7 @@ function _legendeDefense(ouvert){
 const CERCLE_EFFETS = {
   langues:     "Le Stratège peut engager des mercenaires (1 à 50, 2 à 70, 3 à 90), payés par la caisse, puis une solde de 1 500 ₡ chacun tous les 7 jours. +5 en attaque et en défense chacun.",
   assembleurs: "Quand notre défense est abîmée, le coffre récupère 1 pièce, parfois 2, dans les débris.",
-  veilleurs:   "L'Ombre a 2 tentatives de hack du Protocole par 24 h au lieu d'une.",
+  veilleurs:   "Si l'Ombre rate son hack du Protocole, elle a un second essai le même jour.",
   eclats:      "La caisse touche 25 % de plus sur chaque taxe du marché — sans que le vendeur paie davantage.",
   racines:     "Tous nos membres regagnent +1 % d'énergie toutes les 2 h, tant qu'ils restent dans notre cercle."
 };

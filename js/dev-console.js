@@ -129,8 +129,8 @@ async function _devChargerCalendrier(){
   for(const e of d.debris) L.push({ t:J(e.debut), quand:`${fj(e.debut)} → ${fj(e.fin)}`, quoi:"☄️ Chute de débris", detail:`${nomCarte(e.carte)}${e.test?" · <i>test dev</i>":""}${e.annonce?"":" · pas encore annoncée"}` });
   for(const p of d.poste) L.push({ t:J(p.debut), quand:`${fh(p.debut)} → ${fh(p.fin)}`, quoi:"📮 Poste perturbée", detail:"retard de 48 h au plus (jamais après la fin), taxe ×2" });
   for(const a of d.protocole) L.push({ t:J(a.date), quand:fh(a.date), quoi:"🤖 Attaque du Protocole", detail:`${echapper(String(a.cible||"?"))} · puissance ${a.puissance}` });
-  // v1.46 — Registre (v171) : jours de forteresse, secrets pour les joueurs.
-  for(const f of (d.forteresses || [])) L.push({ t:J(f), quand:fj(f), quoi:"🏰 Jour de forteresse", detail:"quai barricadé : défense du Protocole 250 (plafond 400), pour toutes les factions" });
+  // v1.46 — Registre (v171) ; v4.05 (v362) : la barricade, deux jours après deux défaites dans la semaine.
+  for(const f of (d.forteresses || [])) L.push({ t:J(f), quand:fj(f), quoi:"🏰 Anneau barricadé", detail:"quai barricadé : défense du Protocole 250 (plafond 400), pour toutes les factions" });
   for(const x of d.expeditions) L.push({ t:J(x.date), quand:fh(x.date), quoi:"⚔️ Expédition", detail:`${echapper(String(x.faction||"?"))} → ${echapper(String(x.cible||"?"))} (${echapper(String(x.objectif||"?"))})` });
   // v1.61 — missions (v182) : prévues (date secrète pour les joueurs), en recrutement, en cours.
   if(Array.isArray(d.missions)){
@@ -875,23 +875,43 @@ async function devViderLog(){
   }
   journal(`[DEV] journal admin vidé (${res.supprimes} entrée(s)).`,"alerte"); _devChargerLog();
 }
+/* v4.05 (v362, K416) — le plan de la semaine, en entier (staff seul). v4.06 : rangé en blocs (unités, attaques, factions). */
+const _DEV_FORCES = ["faible","moyenne","forte","très forte"], _DEV_FORCE_COUL = { faible:"gris", moyenne:"bleu", forte:"orange" };
+const _DEV_CRITERES = { caisse:"les caisses pleines", defense:"les défenses faibles", absents:"les joueurs hors de Silène", fragments:"les fragments" };
+function _devForce(f){ return `<span class="dev-pastille ${_DEV_FORCE_COUL[f]||"rouge"}">${echapper(String(f||"?"))}</span>`; }
+function _devCycleHtml(c, att, cib){
+  const nom = i => echapper(i ? ((typeof facNom==="function") ? facNom(i,"Le") : i) : "aucune");
+  const jour = d => new Date(d).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric"}), heure = d => new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const tAtt = `<div class="dev-bloc"><h4>Attaques de la semaine</h4>${att.length ? `<div class="dev-table-defile"><table class="dev-table"><thead><tr><th>Quand</th><th>Faction</th><th>Force</th><th>Résultat</th></tr></thead><tbody>${
+    att.map(a=>`<tr><td>${jour(a.quand)}, ${heure(a.quand)}</td><td>${nom(a.cible)}</td><td>${_devForce(a.puissance)}</td><td>${a.resolue ? (a.gagne ? `<span class="dev-pastille rouge">cédé</span>` : `<span class="dev-pastille vert">repoussée</span>`) : `<span class="dev-dim">à venir</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dev-note">Aucune.</p>`}</div>`;
+  /* v4.06 (K417) — les cibles que les Ombres se posent. */
+  const tCib = (cib||[]).length ? `<div class="dev-bloc"><h4>Cibles posées par les Ombres</h4><div class="dev-table-defile"><table class="dev-table"><thead><tr><th>Cycle du</th><th>Par</th><th>Sur</th><th>Trouvée</th></tr></thead><tbody>${
+    cib.map(x=>`<tr><td>${new Date(x.lundi+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</td><td>${nom(x.auteur)}</td><td>${nom(x.cible)}</td><td>${x.auteur_connu ? "oui, et par qui" : x.trouvee ? "oui" : `<span class="dev-dim">non</span>`}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+  if(!c) return `<p class="dev-note">Aucun cycle : il se crée la nuit suivant l'allumage du Protocole.</p>` + (att.length ? tAtt : "") + tCib;
+  const N = (typeof FACTIONS!=="undefined" ? FACTIONS : []).map(f=>f.id), notes = c.notes||{}, niv = c.niveaux||{};
+  const unite = (id, t, n) => `<div class="dev-unite"><span>${t}</span><b>${n}</b><i><u style="width:${Math.max(0,Math.min(100,n))}%"></u></i>${c.correction===id ? `<em>renforcé ce cycle</em>` : ""}</div>`;
+  return `<div class="dev-bloc"><h4>Cycle du ${new Date(c.lundi+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} — ses 100 unités</h4>
+      <div class="dev-unites">${unite("anneau","À l'anneau",c.u_anneau)}${unite("attaques","En attaque",c.u_attaques)}${unite("patrouilles","En patrouille",c.u_patrouilles)}</div></div>`
+    + tAtt
+    + `<div class="dev-bloc"><h4>Ce qu'il pense des factions</h4><p class="dev-note">Il vise <b>${echapper(_DEV_CRITERES[c.critere]||c.critere||"?")}</b> (${c.critere_depuis>1 ? c.critere_depuis+"ᵉ semaine de suite" : "1ʳᵉ semaine"}). Plus la note est haute, plus il attaque ; la force est celle qu'il leur envoie.</p>
+      <div class="dev-table-defile"><table class="dev-table"><thead><tr><th>Faction</th><th>Note</th><th>Force</th><th></th></tr></thead><tbody>${
+      N.slice().sort((a,b)=>(notes[b]==null?-1:+notes[b])-(notes[a]==null?-1:+notes[a])).map(i=>`<tr><td>${nom(i)}</td><td>${notes[i]==null ? "—" : String(notes[i]).replace(".",",")}</td><td>${_devForce(_DEV_FORCES[niv[i]])}</td><td>${
+        i===c.premiere ? `<span class="dev-pastille rouge">cible prioritaire</span>` : i===c.epargnee ? `<span class="dev-pastille vert">épargnée</span>` : ""}</td></tr>`).join("")}</tbody></table></div></div>`
+    + tCib
+    + `<div class="dev-bloc"><h4>Ses patrouilles</h4><p class="dev-note">${c.patr_gagnees} gagnées · ${c.patr_battues} perdues ou piratées</p></div>`;
+}
 async function _devChargerProto(){
   const z=document.querySelector("#dev-proto"); if(!z) return;
-  let def="?", actif=false, menace=null;
+  let def="?", actif=false, cyc=null, att=[], cib=[];
   /* v3.45 (v333) — protocole_defense / protocole_menace sont fermées au jeu (tout le monde lisait le secret de l'Ombre) :
      la console passe par admin_protocole_etat, qui vérifie est_admin. */
   let fort=false;
-  try{ const { data } = await sb.rpc("admin_protocole_etat"); if(data && data.ok){ def=data.defense; actif=(data.actif===true); menace=data.menace; fort=!!data.forteresse; } }
+  try{ const { data } = await sb.rpc("admin_protocole_etat"); if(data && data.ok){ def=data.defense; actif=(data.actif===true); fort=!!data.forteresse; cyc=data.cycle||null; att=data.attaques||[]; cib=data.cibles||[]; } }
   catch(e){ if(typeof _catchLog==="function") _catchLog(e, "dev-console.js#1"); }
-  const etatTxt = actif
-    ? `<b style="color:#ff5257">ATTAQUES ACTIVES</b>`
-    : `<b style="color:#8b95a8">attaques désactivées</b>`;
-  const mTxt = (menace && menace.active)
-    ? `Offensive en préparation : <b>${menace.cible}</b>, puissance <b>${menace.puissance}</b>, dans <b>${menace.jours} j</b>.`
-    : `Aucune offensive en préparation.`;
-  z.innerHTML = `<p class="dev-note">Défense de base aujourd'hui : <b>${def}</b>${fort?" — <b>jour de forteresse</b>":""} (40–80 par jour, 250 les 3 jours de forteresse du mois).<br>Défense effective = min(150, base + nb_attaquants×3) — 400 en forteresse — × (1 + Registre moyen de la faction ÷ 200).<br>Attaque = force moy. × √(nb attaquants) + 5 × mercenaires ; succès si Attaque > Défense × (0.85–1.15 aléa).<br>Butin réussite : <b>défense×15 ₡/joueur</b> + 5% chance de Cristal de Nyx.</p>
-    <p class="dev-note">État des attaques du Protocole : ${etatTxt}<br>${mTxt}</p>
-    <div class="dev-champ"><button class="mini" id="dev-proto-switch">${actif?"Désactiver les attaques":"Activer les attaques"}</button><button class="mini" id="dev-proto-test">Déclencher une attaque maintenant</button></div>`;
+  z.innerHTML = `<div class="dev-proto-tete"><span class="dev-pastille ${actif?"rouge":"gris"}">${actif?"allumé":"éteint"}</span><span>Défense de l'anneau aujourd'hui : <b>${def}</b>${fort?" (barricadé)":""}</span></div>
+    <div class="dev-champ" style="margin:0 0 14px"><button class="mini" id="dev-proto-switch">${actif?"Désactiver les attaques":"Activer les attaques"}</button><button class="mini" id="dev-proto-test">Déclencher une attaque maintenant</button></div>
+    ${_devCycleHtml(cyc, att, cib)}
+    <details class="dev-regles"><summary>Règles de calcul</summary><p class="dev-note">Défense de base = 1,5 × les unités à l'anneau ; 250 quand il est barricadé (deux jours après deux défaites dans la semaine).<br>Défense effective = min(150, base + nb d'attaquants × 3), ou 400 barricadé, × (1 + Registre moyen de la faction ÷ 200).<br>Attaque = force moyenne × √(nb d'attaquants) + 5 × mercenaires ; réussite si Attaque > Défense × (0,85 à 1,15 au hasard).<br>Butin : <b>défense × 15 ₡ par joueur</b> + 5 % de chance de Cristal de Nyx.<br>Note = Registre moyen ÷ 2 + rang au critère (0 à 50) + 25 par cible posée (deux au plus).<br>Force envoyée : un cran de plus avec 41 unités en attaque ou davantage, un de moins avec 30 ou moins.</p></details>`;
   const bsw=z.querySelector("#dev-proto-switch");
   if(bsw) bsw.addEventListener("click", async ()=>{
     if(actif && !confirm("Désactiver les attaques du Protocole ? Les offensives en préparation seront annulées.")) return;
@@ -961,6 +981,13 @@ function monterDev(){
     .dev-pastille.vert{ background:#1f4d2e; color:#9fe0b0; } .dev-pastille.rouge{ background:#4d1f22; color:#ffb0b4; }
     .dev-pastille.gris{ background:#2a3346; color:#c3cbda; } .dev-pastille.orange{ background:#4d3a1f; color:#ffd29a; }
     .dev-pastille.bleu{ background:#1f3550; color:#a9cdfa; }
+    #dev-proto .dev-bloc{ margin:0 0 18px; }
+    .dev-proto-tete{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; font-size:13px; margin:0 0 10px; }
+    .dev-unites{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .dev-unite{ border:1px solid #2a3550; border-radius:10px; background:#0f1830; padding:8px 10px; font-size:12px; } .dev-unite span{ color:#8b95a8; display:block; }
+    .dev-unite b{ font-size:20px; } .dev-unite i{ display:block; height:4px; border-radius:2px; background:#2a3550; margin-top:4px; } .dev-unite u{ display:block; height:100%; border-radius:2px; background:#ff8a3d; }
+    .dev-unite em{ display:block; margin-top:5px; font-style:normal; font-size:11px; color:#ffd29a; }
+    .dev-regles summary{ cursor:pointer; font-size:12px; color:#9fb0c4; } .dev-regles .dev-note{ margin-top:8px; }
     .dev-ip{ font-family:"Space Mono",monospace; font-size:12px; }
     .dev-vue[hidden]{ display:none; }
     .dev-note{ font-size:11.5px; color:#8b95a8; line-height:1.45; margin:0 0 10px; }
