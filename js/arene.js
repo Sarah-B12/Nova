@@ -114,7 +114,7 @@ async function majArene(){
   if(recus.length){
     html += `<h4 style="margin:14px 0 6px">Défis reçus</h4>`;
     html += recus.map(d => `
-      <div class="dist-ligne" style="align-items:center">
+      <div class="dist-ligne arene-ligne">
         <span><b>${d.de}</b> <span class="itip-gris">· niveau ${d.niveau} · ${_areneFacNom(d.faction)}</span></span>
         <span>
           <button class="mini" data-arene-oui="${d.id}">Accepter</button>
@@ -133,7 +133,7 @@ async function majArene(){
       const b = ARENE_BANDES[a.bande] || ARENE_BANDES.comparable;
       const bloque = a.en_attente;
       return `
-      <div class="dist-ligne" style="align-items:center">
+      <div class="dist-ligne arene-ligne">
         <span><b>${a.nom}</b> <span class="itip-gris">· niveau ${a.niveau} · ${_areneFacNom(a.faction)}</span><br>
           <span style="color:${b.couleur};font-size:12px">${b.txt}</span></span>
         <button class="mini" data-arene-defi="${a.id}" ${bloque?"disabled":""}>${bloque?"Défi en attente":"Défier"}</button>
@@ -198,7 +198,7 @@ async function rendreDuelsComm(z){
 
   html += `<h4 style="margin:12px 0 6px">Défis reçus</h4>`;
   html += recus.length ? recus.map(d => `
-      <div class="dist-ligne" style="align-items:center">
+      <div class="dist-ligne arene-ligne">
         <span><b>${d.de}</b> <span class="itip-gris">· niveau ${d.niveau} · ${_areneFacNom(d.faction)}</span></span>
         <span>
           <button class="mini" data-arene-oui="${d.id}">Accepter</button>

@@ -55,6 +55,12 @@
     background:rgba(16,41,78,.35); border:1px solid var(--line); border-radius:8px 3px 8px 3px; padding:7px 11px; }
   .dist-ligne span { font-family:"Space Mono",monospace; font-size:13px; color:var(--orange-hi); white-space:nowrap; }
   .dist-ligne.ko span { color:#ff6b6b; }
+  /* v4.04 — les lignes de l'arène (défis reçus, adversaires) : au téléphone, le texte passe à la ligne et les boutons dessous.
+     Le « nowrap » ci-dessus, fait pour la fenêtre des distances, les poussait hors de l'écran. */
+  .arene-ligne { align-items:center; flex-wrap:wrap; }
+  .arene-ligne span { white-space:normal; overflow-wrap:anywhere; }
+  .arene-ligne > span:first-child { flex:1 1 170px; min-width:0; }
+  .arene-ligne > :last-child { flex:none; margin-left:auto; }
   .dist-grille-boite { overflow-x:auto; }
   .dist-grille { border-collapse:collapse; width:100%; font-size:13px; }
   .dist-grille th, .dist-grille td { border:1px solid var(--line); padding:6px 9px; text-align:center; white-space:nowrap; }

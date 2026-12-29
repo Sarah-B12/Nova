@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.04 : ?v=507). Voir o_v404.js.
 // Banc v4.03 (K415) — bouton « Appeler les secours », seulement en panne ; secteur relu du serveur ; « Mes ventes » : périmé, bientôt retiré. Sans SQL.
 // Usage : NODE_PATH=…/jsdom node outils/o_v403.js <racine du jeu>
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
