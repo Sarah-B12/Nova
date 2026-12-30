@@ -286,7 +286,8 @@ async function hackerProtocoleDepuisCarte(){
    =========================================================== */
 const RELEVE_LIGNES = [
   ["anneau","Unités à l'anneau"], ["attaques","Unités en attaque"], ["patrouilles","Unités en patrouille"], ["correction","Renforcé depuis lundi"],
-  ["critere","Critère suivi"], ["premiere","Cible prioritaire"], ["epargnee","Faction épargnée"], ["chez_nous","Attaques chez nous"]
+  ["critere","Critère suivi"], ["premiere","Cible prioritaire"], ["epargnee","Faction épargnée"], ["chez_nous","Attaques chez nous"],
+  ["vues","Défenses vues chez nous"]   // v4.08 (v365, K420) : ce que le Protocole a lu de nos objets de défense
 ];
 const RELEVE_CRITERES = { caisse:"caisses pleines", defense:"défenses faibles", absents:"joueurs hors de Silène", fragments:"fragments" };
 const RELEVE_CORRECTIONS = { anneau:"son anneau", attaques:"ses attaques", patrouilles:"ses patrouilles", aucune:"rien" };
@@ -297,6 +298,7 @@ function _releveValeur(l, v){
   if(l === "correction") return RELEVE_CORRECTIONS[v] || String(v || "—");
   if(l === "premiere" || l === "epargnee") return (!v || v === "aucune") ? "aucune" : (typeof facNom === "function" ? facNom(v, "Le") : String(v));
   if(l === "chez_nous") return Array.isArray(v) && v.length ? v.map(a => `${_releveJour(a.jour)}, ${a.force}`).join(" · ") : "aucune";
+  if(l === "vues"){ if(typeof v === "string"){ try{ v = JSON.parse(v); }catch(_){ return v; } } return v && v.total ? `${v.vus} sur ${v.total}` : "rien à voir"; }
   return String(v == null ? "—" : v);
 }
 function releveHtml(d, estOmbre){

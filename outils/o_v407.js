@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.08 : ?v=511). Voir o_v408.js.
 // Banc v4.07 (K418, K419) — l'air des cités et les recharges (v364) ; confirmation de démolir ; cases du bio-dôme au téléphone.
 // Usage : NODE_PATH=…/jsdom node outils/o_v407.js <racine du jeu> [chemin de v364_oxygene.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

@@ -204,6 +204,7 @@ const DELAIS = {
   v400s:     { profil: 50, sac: 50, jauges: 50 },    // v4.00 : le lot, les noms, le marché et les lieux sans relecture (o_v400s.js)
   v402s:     { profil: 50, sac: 50, jauges: 50 },    // v4.02 : trop loin du comptoir, et la descente sur une planète (o_v402s.js)
   v403s:     { profil: 50, sac: 50, jauges: 50 },    // v4.03 : bouton des secours, secteur du serveur, ventes périmées (o_v403s.js)
+  v408s:     { profil: 50, sac: 50, jauges: 50 },    // v4.08 : le Protocole lit les défenses (o_v408s.js)
   v407s:     { profil: 50, sac: 50, jauges: 50 },    // v4.07 : air des cités, recharges, confirmation de démolir (o_v407s.js)
   v406s:     { profil: 50, sac: 50, jauges: 50 },    // v4.06 : cibles, fouille « L'intrus », console rangée (o_v406s.js)
   v405s:     { profil: 50, sac: 50, jauges: 50 },    // v4.05 : relevé du cycle, carnet, piratage, console (o_v405s.js)
