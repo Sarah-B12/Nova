@@ -202,12 +202,20 @@ async function batirParcelle(type){
   if(!r) return;
   journal(`${s.nom} bâti (−${r.prix} ₡).`,"gain"); apresAction();
 }
+/* v4.07 (K419) — ce que la démolition fait perdre, dit dans la confirmation (signalé : bouton trop près du pouce au téléphone). */
+function _pertesDemolition(p){
+  const n = Array.isArray(p.cases) ? p.cases.filter(Boolean).length : 0, s = n > 1 ? "s" : "";
+  if(p.type === "biodome" && n) return `${n} plante${s} encore dedans, perdue${s}.`;
+  if(p.type === "enclos" && n)  return n > 1 ? `${n} animaux encore dedans, perdus.` : "1 animal encore dedans, perdu.";
+  if(p.type === "mine" && (p.stock||0) > 0) return `${p.stock} minerais encore dans la mine, perdus.`;
+  return "";
+}
 async function demolir(i){
   if(refusPrison("démolir")) return;
   if(_refusTerrain()) return;
   const p=etat.terrain.parcelles[i]; if(!p) return;
   if(p.type==="hangar" && Array.isArray(p.drones) && p.drones.some(d=>d)){ journal(TERRAIN_REFUS.drones,"alerte"); return; }
-  if(!await confirmerJoli("Démolir la structure", "Démolir cette structure ? La parcelle sera libérée.", "Démolir", true)) return;
+  if(!await confirmerJoli(`Démolir : ${STRUCTURES[p.type].nom}`, `Démolir ce bâtiment ? C'est définitif : pour en avoir un autre, il faudra le rebâtir (${STRUCTURES[p.type].prix} ₡).`, "Démolir", true, false, _pertesDemolition(p))) return;
   const r=await terrainRpc("terrain_demolir", { p_plot:i }, { solde:true });
   if(!r) return;
   plotSel=null; fermerStruct();

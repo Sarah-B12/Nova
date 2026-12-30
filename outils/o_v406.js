@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.07 : ?v=510). Voir o_v407.js.
 // Banc v4.06 (K417) — la guerre des Ombres (v363) : poser une cible, fouiller son réseau, « L'intrus » ; console rangée, libellés du relevé.
 // Usage : NODE_PATH=…/jsdom node outils/o_v406.js <racine du jeu> [chemin de v363_cibles_ombres.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

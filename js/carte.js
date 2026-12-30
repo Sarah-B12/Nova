@@ -481,7 +481,7 @@ async function voyager(x, y){
   if(etat.pas) etat.pas.deplace=true;
   // v0.91 : les déplacements ont leur propre catégorie de journal.
   journal((dOpen<=0 ? `Déplacement dans la zone (gratuit).`
-                    : `Déplacement (${Math.round(dOpen)} u à découvert). −${coutE} % énergie, −${coutO} O₂.`)
+                    : `Déplacement (${Math.round(dOpen)} u à découvert). −${coutE} % énergie, −${coutO} O₂.${r.air ? " L'air de la cité remplit tes réserves : O₂ au maximum." : ""}`)   // v4.07 (v364, K418)
           + (surAnneauProtocole()?" Tu es sur l'anneau du Protocole.":""), "", "voyage");
   apresAction();
   if(typeof queteArrivee==="function") queteArrivee();

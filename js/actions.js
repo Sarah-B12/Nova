@@ -35,7 +35,9 @@ const SOIN_REFUS = {
   pause:  "Personnage en pause.",
   prison: "Tu es en prison — impossible d'agir jusqu'à ta libération.",
   item:   "Cet objet ne soigne pas.",
-  perime: "Cet objet était périmé : il est parti à la poubelle."   // v3.48 (v337)
+  perime: "Cet objet était périmé : il est parti à la poubelle.",   // v3.48 (v337)
+  air:    "Tu respires déjà ici : ton O₂ est au maximum. L'objet reste dans ton sac.",   // v4.07 (v364, K418)
+  plein:  "Tes jauges sont déjà au maximum. L'objet reste dans ton sac."
 };
 async function soinServeur(nom, args, muet){
   let d = null;
@@ -127,11 +129,13 @@ async function utiliser(art){
   // Gain RÉEL : le serveur plafonne à 100, annoncer le nominal serait mentir.
   const parts=[];
   for(const g in deltas){
-    const gagne = Math.round((etat.jauges[g] ?? 0) - (avant[g] ?? 0));
+    /* v4.07 (v364, K418) — le gain vient du SERVEUR (`gain`). Comparer à la jauge affichée, parfois en retard, créditait
+       l'air de la cité à la Recharge (« +82 O₂ » pour une Recharge de 25, signalé par une joueuse). */
+    const gagne = (res.gain && typeof res.gain[g] === "number") ? res.gain[g] : Math.round((etat.jauges[g] ?? 0) - (avant[g] ?? 0));
     parts.push(`+${gagne} ${labelJauge(g)}`);
   }
   const perdu = parts.every(p=>p.startsWith("+0"));
-  journal(`${item(id)?item(id).nom:(art.nom||id)} utilisé : ${parts.join(", ")}${perdu?" — jauges déjà au maximum":""}.`, perdu?"alerte":"gain");
+  journal(`${item(id)?item(id).nom:(art.nom||id)} : ${parts.join(", ")}${perdu?" — jauges déjà au maximum":""}.`, perdu?"alerte":"gain");
   apresAction();
 }
 function ameliorer(cle){ if(etat.pointsCompetence<=0)return; if(etat.competences[cle]>=CAP_COMP){journal("Compétence au maximum (200).","alerte");return;} etat.pointsCompetence--; etat.competences[cle]++; journal(`${COMPETENCES.find(c=>c.id===cle).nom} améliorée (${etat.competences[cle]}).`); afficher(); sauvegarder(); }

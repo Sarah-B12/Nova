@@ -111,7 +111,8 @@
   /* Modale d'une structure (mine / bio-dôme / enclos) */
   .cadre-struct { max-width:540px; }
   #struct-corps .actions { flex-wrap:wrap; gap:8px; }
-  .struct-grille { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .struct-grille { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }   /* v4.07 : minmax(0,…) + min-width:0, sinon les cases carrées débordaient au téléphone */
+  .struct-case.plot { min-width:0; }
   .struct-case.plot { aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:1px solid var(--line); background:rgba(16,41,78,.5); border-radius:12px; padding:6px; }
   .struct-case.plot:hover { border-color:var(--orange); background:rgba(255,158,84,.06); }
   .struct-case.plot.occupe { border:1px solid var(--line); background:rgba(16,41,78,.5); }
@@ -158,6 +159,12 @@ html.modale-ouverte, html.modale-ouverte body { overflow:hidden; }
   .cadre-struct { max-width:680px; }
   .struct-grille { grid-template-columns:repeat(4,1fr); gap:8px; }
   .struct-ic { max-width:80px; }
+}
+
+/* v4.07 (K419) — au téléphone : des vignettes un peu plus petites (les 4 cases tiennent dans la largeur) et « Démolir » plus loin des autres boutons. */
+@media (max-width:700px) and (orientation:portrait){
+  .struct-ic { max-width:104px; }
+  #modale-struct .cadre-struct > .actions { margin-top:26px !important; padding-top:12px; border-top:1px solid var(--line); }
 }
 
 /* v0.75 — place restante du sac, dans la barre des fenêtres de structure. */
