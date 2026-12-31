@@ -137,12 +137,13 @@ async function _chargerRelations(){
   _relCache={}; const out={ amis:[], envoyees:[], recues:[] };
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return out;
   const s=await sessionActuelle(); if(!s) return out; _monId=s.user.id;
-  const { data:rels, error } = await sb.from("amis").select("*");
+  const _R = await lirePage("relations_lire");   // v4.11 (v368, K423) : les relations et les fiches utiles, en un appel ; sinon les deux lectures d'avant
+  const { data:rels, error } = _R ? { data:_R.amis, error:null } : await sb.from("amis").select("*");
   if(error){ console.warn("[comm] amis:", error.message); return out; }
   const autres=(rels||[]).map(r=> r.demandeur===_monId ? r.destinataire : r.demandeur);
   const profs={};
   if(autres.length){
-    const { data:pubs } = await sb.from("profils_publics").select("*").in("id", autres);
+    const { data:pubs } = _R ? { data:_R.fiches } : await sb.from("profils_publics").select("*").in("id", autres);
     if(typeof nomsRetenir==="function") nomsRetenir(pubs);   // v4.00
     for(const p of (pubs||[])){ const m=_mapProf(p); profs[p.id]=m; _annuaire[p.nom]=m; }
   }
@@ -222,6 +223,7 @@ function _brancherActionsAmis(z){
 }
 async function _majListesAmis(){
   const zc=document.querySelector("#amis-listes"); if(!zc) return;
+  const _qInfos = sb.rpc("amis_infos").then(r => r, e => ({ data:null, error:e }));   // v4.11 : part avec les relations (un seul appel)
   const { amis, envoyees, recues } = await _chargerRelations();
   /* v0.91 — UN appel au lieu d'un par ami. `credits_ami` était appelée en
      boucle : dix amis faisaient dix allers-retours. `amis_infos()` renvoie
@@ -230,7 +232,7 @@ async function _majListesAmis(){
      n'est pas dans `profils_publics`, la fonction vérifie l'amitié côté
      serveur. Un joueur qu'on ne connaît pas ne révèle pas où il se trouve. */
   try{
-    const { data:infos } = await sb.rpc("amis_infos");
+    const { data:infos } = await _qInfos;
     if(infos) for(const a of amis){
       const i = infos[a.id];
       if(i){ if(i.credits!=null) a.credits = i.credits; a.secteur = i.secteur || "silene"; }
@@ -318,14 +320,22 @@ let _msgVus = { recus: MSG_MAX, envoyes: MSG_MAX };
 let _msgTotaux = { recus: 0, envoyes: 0 };
 function _msgDate(d){ const j=Math.floor((Date.now()-d)/86400000); if(j<=0) return "aujourd'hui"; if(j===1) return "hier"; return `il y a ${j} j`; }
 
+let _msgLu = null;   // v4.11 : la dernière boîte reçue (empreinte comprise)
 async function _chargerMessages(){
   const out={ recus:[], envoyes:[] };
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return out;
   const s=await sessionActuelle(); if(!s) return out; _monId=s.user.id;
   const lim = new Date(Date.now()-MSG_JOURS*86400000).toISOString();
+  /* v4.11 (v368, K423) — les deux boîtes, leurs totaux, les pseudos et les compteurs en UN appel (avant : quatre). Rien n'est renvoyé si rien n'a
+     changé depuis la dernière lecture (empreinte) : on garde celle qu'on a. */
+  const cleM = [_monId, _msgVus.recus, _msgVus.envoyes].join("|");
+  const M = await lirePage("messages_lire", { p_recus:_msgVus.recus, p_envoyes:_msgVus.envoyes, p_empreinte:(_msgLu && _msgLu.cle === cleM) ? _msgLu.emp : null });
+  if(M && M.boites) _msgLu = { cle:cleM, emp:M.empreinte, b:M.boites };
+  const B = (M && _msgLu && _msgLu.cle === cleM) ? _msgLu.b : null;
+  if(B && M.notifs) out.notifs = M.notifs;
   // `count:"exact"` donne le total en base : c'est lui qui décide d'afficher
   // ou non le bouton « Plus anciens ».
-  const [rq, eq] = await Promise.all([
+  const [rq, eq] = B ? [{ data:B.recus, count:B.n_recus }, { data:B.envoyes, count:B.n_envoyes }] : await Promise.all([
     /* ⚠ PAS de filtre sur 30 jours en réception : rien n'y est purgé, et un
        message ancien occupe quand même une place du plafond. Le filtrer
        afficherait « 30/30 » avec une boîte en apparence vide. */
@@ -411,12 +421,12 @@ function vueMessages(recus, envoyes){
   return h+`</div>` + _msgSectionSupprimes();   // v2.23
 }
 async function _rendreMessages(z){
-  const { recus, envoyes, supprimes } = await _chargerMessages();
+  const { recus, envoyes, supprimes, notifs } = await _chargerMessages();
   _msgRecusCache=recus; _msgEnvoyesCache=envoyes; _msgSupprimesCache = supprimes || [];   // v2.23
   z.innerHTML = vueMessages(recus, envoyes);
   brancherMessages(z);
   z.querySelectorAll("[data-open-supp]").forEach(b => b.addEventListener("click", () => _msgOuvrirSupprime(+b.dataset.openSupp)));   // v2.23
-  compterNotifs();
+  if(notifs) _notifsAppliquer(notifs); else compterNotifs();   // v4.11 : déjà dans la réponse
 }
 // Brouillons : les redessins de panneau ne doivent pas effacer une saisie en cours.
 let _msgForm = { dest:"", obj:"", txt:"" };

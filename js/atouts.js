@@ -55,7 +55,8 @@ async function majAtouts(){
   const t = [];
   if(etat.faction) t.push((async () => {
     try{
-      const { data, error } = await sb.from("fragments").select("id,nom,effet,detenteur").eq("detenteur", etat.faction);
+      const F = await lirePage("fragments_lire", { p_faction:etat.faction });   // v4.11 (v368, K423) : voyage avec les objets du Fléau
+      const { data, error } = F ? { data:F.fragments, error:null } : await sb.from("fragments").select("id,nom,effet,detenteur").eq("detenteur", etat.faction);
       if(!error) _atoutsFrags = (data || []).map(f => ({ id:f.id, nom:f.nom, effet:f.effet }));
     }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "atouts.js#fragments"); }
   })());

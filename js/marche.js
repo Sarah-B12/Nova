@@ -75,8 +75,17 @@ function _offreBadge(o){
 async function _syncCredits(){
   if(typeof pousserCredits==="function"){ const av=etat.credits; await pousserCredits(); if(etat.credits!==av && typeof afficher==="function") afficher(); }
 }
+let _marcheRecu = { faction:null, emp:null, l:[] };   // v4.11 : la dernière liste reçue, et son empreinte
 async function _chargerOffres(faction){
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return [];
+  /* v4.11 (v368, K423) — la réponse la plus lourde du jeu (44 Ko, à chaque ouverture et après chaque achat). Le serveur rend la même liste (marche_offres),
+     sans ce qui ne sert pas, chaque vendeur nommé une fois ; et rien du tout si elle n'a pas changé depuis la dernière lecture (empreinte). */
+  const d = await lirePage("marche_lire", { p_faction: faction, p_empreinte: _marcheRecu.faction === faction ? _marcheRecu.emp : null });
+  if(d && (Array.isArray(d.offres) || _marcheRecu.faction === faction)){
+    if(Array.isArray(d.offres)) _marcheRecu = { faction, emp:d.empreinte, l:d.offres.map(([id, v, item_id, quantite, prix, cree, acquis]) =>
+      ({ id, faction, vendeur_id:(d.noms[v]||{}).id, item_id, quantite, prix, cree_le:cree, acquis_le:acquis == null ? null : acquis, vendeurNom:(d.noms[v]||{}).nom || "(inconnu)" })) };
+    return _marcheRecu.l.map(o => ({ ...o }));
+  }
   /* v3.89 (K391) — le serveur choisit les lots à montrer (`marche_offres`) : jamais ceux d'un personnage lié à toi par
      l'adresse IP, sauf si un modérateur vous a déliés. Repli sur la table si la fonction manque (serveur pas encore à jour). */
   let { data, error } = await sb.rpc("marche_offres", { p_faction: faction });

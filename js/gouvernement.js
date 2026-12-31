@@ -171,9 +171,9 @@ document.addEventListener("click", e => {
   if(b) b.classList.toggle("ouvert");
 });
 const GOUV_ROLES = [ {id:"regent",nom:"Régent"}, {id:"architecte",nom:"Architecte"}, {id:"chef_guerre",nom:"Stratège"}, {id:"espion",nom:"Ombre"} ];
-async function _chargerGouvernement(fac){
+async function _chargerGouvernement(fac, G){
   try{
-    const { data:rows } = await sb.from("gouvernement").select("*").eq("faction", fac);
+    const { data:rows } = G ? { data:G.roles } : await sb.from("gouvernement").select("*").eq("faction", fac);
     const parRole={}; (rows||[]).forEach(r=>{ parRole[r.role]=r.profil_id; });
     const ids=[...new Set((rows||[]).map(r=>r.profil_id).filter(Boolean))];
     const noms = await nomsDe(ids);   /* v4.00 */
@@ -207,8 +207,11 @@ async function majGouvernement(el){
      hors de chez soi, la requête renvoie une liste vide sans erreur. Afficher
      0 ₡ laissait croire à une caisse épuisée — information fausse, et
      précieuse pour qui la croirait. */
-  let solde = null, donEtat = null;
-  try{ const { data } = await sb.from("caisses").select("solde").eq("faction", fac).maybeSingle(); if(data && typeof data.solde==="number") solde = data.solde; }catch(e){ console.warn("[gouv] caisse:", e.message); }
+  /* v4.11 (v368, K423) — toute la page en un appel (avant : jusqu'à sept). `caisse_voir` et les autres règles d'accès valent toujours. */
+  const G = await lirePage("gouv_page_lire", { p_faction:fac }); if(_perime()) return;
+  if(G && Array.isArray(G.regents)){ _regentsCache = G.regents; _regentsTs = Date.now(); }
+  let solde = (G && typeof G.solde === "number") ? G.solde : null, donEtat = (G && G.don && G.don.ok) ? G.don : null;
+  if(!G) try{ const { data } = await sb.from("caisses").select("solde").eq("faction", fac).maybeSingle(); if(data && typeof data.solde==="number") solde = data.solde; }catch(e){ console.warn("[gouv] caisse:", e.message); }
   /* ⚠ v0.92 — LE PLAFOND DE DON APPARTIENT AU SERVEUR. Il était écrit « 500 »
      en dur ici, et le déjà-donné se comptait sur une fenêtre GLISSANTE de 24 h
      (`Date.now() - 24*3600*1000`). Or `caisse_don()` applique 500 OU 750 selon
@@ -220,7 +223,7 @@ async function majGouvernement(el){
      une seule règle, plus aucune copie à tenir à jour.
      ⚠ En cas d'échec on n'affiche PAS « 0 » — leçon §4quindecies : « je ne sais
      pas » et « zéro » ne sont pas la même information. */
-  if(solde !== null){
+  if(!G && solde !== null){
     try{ const { data } = await sb.rpc("caisse_don_etat"); if(data && data.ok) donEtat = data; }
     catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#1"); }
   }
@@ -248,7 +251,7 @@ async function majGouvernement(el){
   /* ⚠ L'annonce du Régent a quitté ce panneau : elle a son propre onglet
      « Annonce » (majAnnonceFaction, plus bas). Un rectangle coincé en tête du
      Gouvernement passait inaperçu et alourdissait la vue. */
-  const gouv = await _chargerGouvernement(fac);
+  const gouv = await _chargerGouvernement(fac, G);
   const s2 = await sessionActuelle(); const moiId = s2?s2.user.id:null;
   const jeSuisRegent = gouv.parRole["regent"] && gouv.parRole["regent"]===moiId;
   /* v0.64 — « vacant » n'a de sens que chez soi : chez les autres, c'est un
@@ -289,13 +292,13 @@ async function majGouvernement(el){
      menée ; les attaques subies n'apparaissaient nulle part hors du journal. */
   if(chezMoi){
     try{
-      const { data:bt } = await sb.rpc("faction_batailles", { p_limite:5 });
+      const { data:bt } = G ? { data:G.batailles } : await sb.rpc("faction_batailles", { p_limite:5 });
       if(_perime()) return;
       const b3 = document.createElement("div"); b3.innerHTML = _bataillesHtml(bt); el.appendChild(b3);
     }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "gouvernement.js#batailles"); }
   }
   try{
-    const { data:frags } = await sb.from("fragments").select("*");
+    const { data:frags } = G ? { data:G.fragments } : await sb.from("fragments").select("*");
     if(_perime()) return;
     const tous=frags||[]; const mine=tous.filter(f=>f.detenteur===fac);
     let fh=`<h4 class="gsec">Fragments du Protocole (${mine.length}/2)</h4>`;
@@ -328,7 +331,8 @@ async function majPastillesCentre(force){
     if(b) b.innerHTML = libelle + (n ? `<span class="centre-pastille">${n}</span>` : "");
   };
   try{
-    const [a, e] = await Promise.all([
+    const C = await lirePage("centre_lire", { p_faction:fac });   // v4.11 (v368, K423) : avec mes charges, en un appel
+    const [a, e] = C ? [{ data:C.annonce_le ? { cree_le:C.annonce_le } : null }, { data:Array(C.expeditions||0).fill(0) }] : await Promise.all([
       sb.from("annonce_faction").select("cree_le").eq("faction",fac).maybeSingle(),
       sb.from("expeditions").select("id").eq("faction",fac).eq("resolue",false).limit(5)
     ]);
@@ -543,7 +547,8 @@ let _rolesLus = { faction:null, t:0, r:[] };
 async function _chargerMesRolesGouv(){
   if(_rolesLus.faction === etat.faction && Date.now() - _rolesLus.t < 120000) return _rolesLus.r.slice();
   try{ const s=await sessionActuelle(); if(!s) return [];
-    const { data } = await sb.from("gouvernement").select("role").eq("faction",etat.faction).eq("profil_id",s.user.id);
+    const C = await lirePage("centre_lire", { p_faction:etat.faction });   // v4.11 : le même appel que les pastilles du Centre
+    const { data } = C ? { data:(C.roles||[]).map(role=>({ role })) } : await sb.from("gouvernement").select("role").eq("faction",etat.faction).eq("profil_id",s.user.id);
     if(data) _rolesLus = { faction:etat.faction, t:Date.now(), r:data.map(r=>r.role) };
     return (data||[]).map(r=>r.role);
   }catch(e){ return []; }

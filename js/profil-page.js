@@ -230,13 +230,14 @@ async function ouvrirPageProfil(nom){
   /* v4.00 (K411) : ces trois lectures partent ensemble (un seul appel) au lieu de s'attendre l'une l'autre. */
   const _lire = (f,a) => p.id ? sb.rpc(f,a).then(r=>r, e=>({ data:null, error:e })) : null;
   const _qCred = moi ? null : _lire("credits_ami",{cible:p.id}), _qConj = _lire("profil_conjoint",{p_profil:p.id}), _qPris = moi ? null : _lire("profil_en_prison",{p_profil:p.id});
+  const _qBete = (!moi && p.id && typeof beteDe==="function") ? beteDe(p.id) : null;   // v4.11 : la bête part avec elles
   if(!moi && p.id){ try{ const {data}=await _qCred; credits=data; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#1"); } }
   const estAmi = !moi && credits!=null;
   const estBloque = etat.bloques.includes(nom);
   const enLigne = (typeof _presenceEnLigne==="function") ? _presenceEnLigne(p.derniere_activite) : false;
   // v1.00 — la bête (Q15). Pour soi : le reflet chargé à la connexion…
   // v1.36p : …et, s'il manque (chargement pas encore fait, téléphone), la table.
-  let bete = moi ? (etat.bete || null) : ((typeof beteDe==="function") ? await beteDe(p.id) : null);
+  let bete = moi ? (etat.bete || null) : (_qBete ? await _qBete : null);
   if(!bete && moi && p.id && typeof beteDe==="function") bete = await beteDe(p.id);
   // v1.36p — le conjoint, avec un lien vers sa page (v156, profil_conjoint).
   let conjoint = null;
@@ -342,7 +343,8 @@ async function _ppChargerMur(profilId, sel){
     const s=await sessionActuelle(); const moiId=s?s.user.id:null;
     /* v4.00 (K411) : le ménage de mon mur, une fois toutes les 6 h par page (il partait à chaque affichage ; la lecture filtre déjà les 48 h). */
     if(moiId===profilId && Date.now()-_murMenage > 6*3600000){ _murMenage=Date.now(); try{ await sb.from("mur").delete().eq("profil_id",profilId).lt("cree_le",lim); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "profil-page.js#2"); } }   // purge réelle sur mon propre mur
-    const { data:msgs } = await sb.from("mur").select("*").eq("profil_id",profilId).gte("cree_le",lim).order("cree_le",{ascending:false}).limit(50);
+    const W = await lirePage("mur_lire", { p_profil:profilId });   // v4.11 (v368, K423) : voyage avec les autres lectures de la page, pseudos compris
+    const { data:msgs } = W ? { data:W.messages } : await sb.from("mur").select("*").eq("profil_id",profilId).gte("cree_le",lim).order("cree_le",{ascending:false}).limit(50);
     const rows=msgs||[]; const ids=[...new Set(rows.map(r=>r.auteur_id))];
     const noms = await nomsDe(ids);   /* v4.00 */
     if(!rows.length){ z.innerHTML=`<p class="vide">Aucun message sur ce mur.</p>`; return; }

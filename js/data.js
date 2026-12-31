@@ -334,6 +334,7 @@ function beteNomValide(s){ const n=beteNomNormal(s); return n.length>=2 && n.len
 /* Lecture serveur (lisible par tout joueur connecté). Renvoie {espece,nom} ou null. */
 async function beteDe(profilId){
   if(!profilId || typeof sb==="undefined" || !sb) return null;
+  if(typeof lirePage==="function"){ const B = await lirePage("bete_lire", { p_profil:profilId }); if(B) return B.bete || null; }   // v4.11 (v368, K423) : dans le lot
   try{ const { data, error } = await sb.from("betes").select("espece,nom").eq("profil_id", profilId).maybeSingle();
        if(error){ console.warn("[bete] lecture:", error.message); return null; } return data || null; }
   catch(e){ if(typeof _catchLog==="function") _catchLog(e, "data.js#beteDe"); return null; }

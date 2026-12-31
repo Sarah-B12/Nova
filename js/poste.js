@@ -93,8 +93,10 @@ function _posteBanniere(){
 async function _chargerPoste(){
   if(typeof SERVEUR_DISPO==="undefined" || !SERVEUR_DISPO) return [];
   const s=await sessionActuelle(); if(!s) return []; _posteMonId=s.user.id;
-  try{ await sb.rpc("poste_purge"); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "poste.js#1"); }
-  try{ const { data } = await sb.rpc("poste_perturbee"); _postePert = data || null; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "poste.js#pert"); }
+  const P = await lirePage("poste_lire");   // v4.11 (v368, K423) : la purge, la perturbation, les envois et les pseudos en un appel (avant : quatre)
+  if(P) _postePert = P.perturbee || null;
+  if(!P) try{ await sb.rpc("poste_purge"); }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "poste.js#1"); }
+  if(!P) try{ const { data } = await sb.rpc("poste_perturbee"); _postePert = data || null; }catch(e){ if(typeof _catchLog==="function") _catchLog(e, "poste.js#pert"); }
   /* v1.52 — UNE seule ligne au journal par perturbation (et non à chaque passage,
      ni à chaque session) : on retient la perturbation déjà annoncée (début/fin). */
   if(_postePerturbee() && !_posteAvertiSession){
@@ -105,7 +107,7 @@ async function _chargerPoste(){
       journal("La Poste est perturbée : jusqu'à 48 h de retard sur les envois (tout est livré dès la fin des perturbations) et taxe doublée. Le marché, lui, reste immédiat.","alerte");
     }
   }
-  const { data, error } = await sb.from("poste").select("*").order("cree_le",{ascending:false});
+  const { data, error } = P ? { data:P.lignes, error:null } : await sb.from("poste").select("*").order("cree_le",{ascending:false});
   if(error){ console.warn("[poste]", error.message); return []; }
   const rows=data||[]; const ids=new Set(); rows.forEach(r=>{ ids.add(r.de_id); ids.add(r.a_id); });
   const noms = await nomsDe(ids);   /* v4.00 */

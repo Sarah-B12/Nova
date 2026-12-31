@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie depuis la v4.11 (o_v411.js) : la version attendue.
 // Banc v4.10 (K422) — la Combinaison pressurisée se porte, l'O₂ à bord s'arrête à 40 (v367).
 // Usage : NODE_PATH=…/jsdom node outils/o_v410.js <racine du jeu> [chemin de v367_combinaison_oxygene.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

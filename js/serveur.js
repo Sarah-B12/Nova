@@ -123,7 +123,8 @@ const LOT_FONCTIONS = new Set(`
   registre_lire patrouille_facteur debris_etat missions_lire vaisseau_modules_lire fleau_objets_lire niveaux_acquis_lire formation_lire munitions_lire 
   annonce_dev_lire cadeau_etat sonde_etat patrouille_etat consommer_effets consommer_evenements veille dons_pa_recevoir poste_perturbee 
   surveillance_niveau marche_offres amis_infos arene_mes_defis arene_adversaires profil_conjoint profil_jauges amis_de profil_en_prison credits_ami 
-  union_chat_lire gouv_chat_lire faction_etat apparence_etat notifs_lire solde_lire`.trim().split(/\s+/));
+  union_chat_lire gouv_chat_lire faction_etat apparence_etat notifs_lire solde_lire
+  marche_lire messages_lire poste_lire relations_lire mur_lire bete_lire gouv_page_lire centre_lire fragments_lire`.trim().split(/\s+/));
 const LOT_MS = 25, LOT_MAX = 25;
 let _lot = null, _lotHS = false, _rpcSeul = null;
 function _lotCopie(v){ return (v && typeof v === "object") ? JSON.parse(JSON.stringify(v)) : v; }
@@ -174,6 +175,20 @@ if(sb && typeof sb.rpc === "function"){
     }catch(_){}
     return b;
   };
+}
+/* v4.11 (v368, K423) — UNE PAGE, UN APPEL. Le Marché, la messagerie, la Poste, les amis, les murs et le gouvernement demandaient chacun de 2 à 8 lectures :
+   une fonction par page les rend ensemble, avec les pseudos. Rend l'objet {ok:true, …}, ou null : l'appelant fait alors comme avant la v4.11
+   (serveur sans la v368 : pour toute la session ; autre erreur : cette fois-là). */
+const _lireHS = new Set();
+async function lirePage(nom, args){
+  if(!sb || _lireHS.has(nom)) return null;
+  try{
+    const { data, error } = await sb.rpc(nom, args || {});
+    if(error){ if(String(error.code || "").startsWith("PGRST2")) _lireHS.add(nom); return null; }
+    if(!data || !data.ok) return null;
+    if(Array.isArray(data.noms)) nomsRetenir(data.noms);
+    return data;
+  }catch(e){ if(typeof _catchLog === "function") _catchLog(e, "serveur.js#lirePage"); return null; }
 }
 /* v4.00 (K411) — LES NOMS. Chaque écran (mur, marché, messages, Poste, gouvernement…) redemandait les pseudos des mêmes joueurs à
    chaque affichage : un appel sur dix. Gardés 30 min en mémoire (jamais dans la sauvegarde) ; seuls les inconnus sont demandés.
@@ -487,6 +502,8 @@ function appliquerColonnesProfil(prof){
     etat.credits = prof.credits;
     if(typeof initCredits === "function") initCredits(prof.credits);
   }
+  /* v4.11 (K423) — l'énergie aussi : la page montrait celle de sa dernière sauvegarde le temps que jauges_lire réponde. */
+  if(typeof prof.energie === "number"){ etat.energie = prof.energie; etat.energieMaj = Date.parse(prof.energie_maj) || Date.now(); }
   etat.reputation = (typeof prof.reputation === "number") ? prof.reputation : 0;
   etat.roleAdmin  = prof.role_admin || null;
   etat.cercles    = prof.cercles || {};
@@ -722,6 +739,7 @@ async function _sauverMaintenantInterne(){
     // re-sauvegardait. On les retire de la sauvegarde (le serveur fait foi).
     donnees: _etatSansStocks()
   };
+  const photo = _sauvePhoto(maj.donnees);   // v4.11 : ce qui part, tel qu'il part
   let { data:res, error } = await sb.rpc("sauver_profil", { p_maj: maj, p_rev: _rev, p_sid: _SID });
   if(error){ console.warn("[serveur] sauvegarde ÉCHEC:", error.message); return; }
   /* Même onglet que le dernier écrivain (même _SID) : ce n'est pas une autre
@@ -760,6 +778,7 @@ async function _sauverMaintenantInterne(){
   if(res && res.ok){
     _rev = Number(res.rev) || (_rev + 1); _conflitSignale = false;
     _majSync = Number(res.maj) || _majSync;   // v0.92 : je suis à jour avec ce que je viens d'écrire
+    _sauveVu = photo;   // v4.11 (K423)
     _presenceDer = Date.now();   // elle écrit derniere_activite : inutile de doubler
     if(res.corrige && typeof res.corrige === "object") _appliquerCorrectionFiche(res.corrige);   // v2.94 (v296, K269)
     if(res.pos && typeof res.pos === "object") _adopterPositionServeur(res.pos, maj);        // v2.98 (v300, K271)
@@ -792,12 +811,41 @@ async function _sauverMaintenantInterne(){
   console.warn("[serveur] sauvegarde refusée :", res);
 }
 
-/* Sauvegarde serveur « débounce » : appelée par sauvegarder(), max 1 écriture toutes ~2,5 s. */
-let _sauveTimer = null;
+/* Sauvegarde serveur « débounce » : appelée par sauvegarder(), max 1 écriture toutes ~2,5 s.
+   v4.11 (K423) — UNE SAUVEGARDE SUR HUIT APPELS, SOUVENT POUR RIEN : le sac, les crédits, les jauges, l'XP, le terrain sont au serveur depuis
+   longtemps ; bien des actions ne changent plus ici que le JOURNAL. On compare donc à la dernière sauvegarde ACCEPTÉE (_sauveVu) :
+     0 rien de neuf            → rien ne part (au moins une toutes les 5 min quand on joue : elle dit aussi si la page est périmée) ;
+     1 des lignes de journal   → 10 s après la dernière, 20 s au plus après la première ;
+     2 le reste (quêtes, aptitudes, réglages, nouvelles reçues…) → 2,5 s, exactement comme avant.
+   Quitter la page, la cacher, ou sauverMaintenant() : tout de suite, comme avant. */
+let _sauveTimer = null, _sauveVu = null, _sauveJrnDepuis = 0, _sauveCredTimer = null;
+const SAUVE_MS = 2500, SAUVE_JRN_MS = 10000, SAUVE_JRN_MAX = 20000, SAUVE_VEILLE_MS = 5 * 60000;
+function _sauvePhoto(donnees){
+  /* Des REFLETS, que le serveur tient lui-même et n'écrit jamais d'après la sauvegarde (positions v300 et v303, coque v302, réservoir v303, crédits et énergie en
+     colonnes, relues par appliquerColonnesProfil) : l'énergie remonte à chaque seconde, elle aurait fait partir une sauvegarde à chaque fois. */
+  const { journal, pos, posEspace, vaisseauPv, carburant, energie, energieMaj, credits, _rev:_r, _maj:_m, ...reste } = donnees || _etatSansStocks();
+  return { t:Date.now(), jrn:JSON.stringify(journal || null), reste:JSON.stringify([etat.nom, etat.murOuvertA, etat.secteur, reste]) };
+}
+function _sauveEcart(){
+  if(!_sauveVu || Date.now() - _sauveVu.t > SAUVE_VEILLE_MS) return 2;
+  const p = _sauvePhoto();
+  return p.reste !== _sauveVu.reste ? 2 : (p.jrn !== _sauveVu.jrn ? 1 : 0);
+}
+function _sauveParMinuterie(){
+  _sauveTimer = null; _sauveJrnDepuis = 0;
+  if(_sauveEcart() === 0){ if(typeof pousserCredits === "function") pousserCredits(); return Promise.resolve(); }
+  return sauverSurServeur();
+}
 function planifierSauveServeur(){
   if(!SERVEUR_DISPO) return;
   clearTimeout(_sauveTimer);
-  _sauveTimer = setTimeout(sauverSurServeur, 2500);
+  let ms = SAUVE_MS;
+  if(_sauveEcart() === 1){
+    if(!_sauveJrnDepuis) _sauveJrnDepuis = Date.now();
+    ms = Math.max(0, Math.min(SAUVE_JRN_MS, _sauveJrnDepuis + SAUVE_JRN_MAX - Date.now()));
+    clearTimeout(_sauveCredTimer); if(_creditsEnAttente() !== 0) _sauveCredTimer = setTimeout(() => { pousserCredits(); }, SAUVE_MS);   // les crédits, eux, n'attendent pas plus qu'avant
+  } else _sauveJrnDepuis = 0;
+  _sauveTimer = setTimeout(_sauveParMinuterie, ms);
 }
 /* ⚠ v0.65 — SAUVEGARDE IMMÉDIATE. Le terrain n'existait qu'en mémoire pendant
    2,5 s avant de partir au serveur. Sur téléphone, fermer l'onglet ou changer
@@ -888,7 +936,7 @@ let _filetFait = false;
 function _filetSauvegarde(){
   // pagehide ET visibilitychange se déclenchent tous deux en quittant : une seule fois suffit.
   if(_filetFait) return; _filetFait = true; setTimeout(()=>{ _filetFait = false; }, 1500);
-  if(SERVEUR_DISPO && etat && etat.inscrit){ clearTimeout(_sauveTimer); sauverSurServeur(); if(typeof pousserCredits==="function") pousserCredits(); }
+  if(SERVEUR_DISPO && etat && etat.inscrit){ clearTimeout(_sauveTimer); _sauveTimer = null; if(_sauveEcart() !== 0) sauverSurServeur(); /* v4.11 : rien de neuf, rien à envoyer */ if(typeof pousserCredits==="function") pousserCredits(); }
 }
 window.addEventListener("beforeunload", _filetSauvegarde);
 window.addEventListener("pagehide", _filetSauvegarde);
