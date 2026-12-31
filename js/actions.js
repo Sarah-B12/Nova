@@ -36,7 +36,7 @@ const SOIN_REFUS = {
   prison: "Tu es en prison — impossible d'agir jusqu'à ta libération.",
   item:   "Cet objet ne soigne pas.",
   perime: "Cet objet était périmé : il est parti à la poubelle.",   // v3.48 (v337)
-  air:    "Tu respires déjà ici : ton O₂ est au maximum. L'objet reste dans ton sac.",   // v4.07 (v364, K418)
+  air:    "Tu respires déjà ici : ton O₂ est au maximum. L'objet reste dans ton sac.",   // v4.07 (v364, K418) ; v4.10 : cité, Perchoir, Nid (à bord, c'est permis)
   plein:  "Tes jauges sont déjà au maximum. L'objet reste dans ton sac."
 };
 async function soinServeur(nom, args, muet){

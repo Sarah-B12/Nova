@@ -912,7 +912,7 @@ const QUETES = [
   /* ===========================================================
      Q8 — LA DESCENTE (v0.98). La Braise (officiel : Souci), sous-carte.
      Donneuse : GALM (prise à La Carcasse). Six étapes : une en orbite, cinq au sol.
-     Le joueur apprend : survivre en bas (O₂ ×2, zone chaude, retour au vaisseau
+     Le joueur apprend : survivre en bas (O₂ ×1,5 depuis la v4.10, zone chaude, retour au vaisseau
      payant) — et la planète n'a pas toujours été morte : une carotte de sol
      montre de la VERDURE, puis UNE couche de cendre uniforme, partout à la même
      profondeur. Rien de naturel. (Q9 dira : stérilisée — « fermer le secteur ».)
@@ -941,7 +941,7 @@ const QUETES = [
         image:"images/quetes/q8/1.png",
         arrivee:[
           "Galm a déjà démonté une trappe sous ton vaisseau. Elle est couchée dessous, une lampe entre les dents, et elle parle sans l'enlever.",
-          "« Tes patins, ils fondent en dix minutes, là-bas. Faut les doubler. Du lingot pour la structure, de la givrite pour isoler : ça garde le froid, ce truc, même au fond d'un four. » Elle recrache la lampe. « Et t'as pris des recharges d'O₂ ? Là-bas, chaque pas te coûte le double. Ton vaisseau, c'est le seul endroit où tu respires. »"
+          "« Tes patins, ils fondent en dix minutes, là-bas. Faut les doubler. Du lingot pour la structure, de la givrite pour isoler : ça garde le froid, ce truc, même au fond d'un four. » Elle recrache la lampe. « Et t'as pris des recharges d'O₂ ? Là-bas, chaque pas te coûte bien plus cher. Ton vaisseau, c'est le seul endroit où tu respires. »"
         ],
         defi:{ type:"livraison",
           objets:{ fab_lingot_de_cendrite:2, givrite:3 },
@@ -2845,7 +2845,7 @@ const QUETES = [
      (K25). Chaque quête : un acte principal en Ancolie + un fil comique (ce qu'il
      exige), livré à LA TRAPPE (Silène, au dos de l'anneau, côté mer : K46).
      ⚠ Le joueur ne parle jamais entre guillemets (v1.86f) : des gestes, des actes.
-     ⚠ L'air d'Ancolie est mince (K47) : on ne respire qu'à la station.
+     ⚠ L'air d'Ancolie est mince (K47) ; v4.10 (K422) : la station n'en donne pas, le vaisseau devant la porte le remonte à 40.
      Épreuves : Q21 labyrinthe · tir · attente · Q22 traversée · réaction · livraison
      · Q23 triangulation · goupilles · (choix payé en sporelle) · Q24 rangement ·
      mémoire · livraison · Q25 attente · calques · énigme. Jamais deux fois le même

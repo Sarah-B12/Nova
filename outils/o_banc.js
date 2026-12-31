@@ -204,6 +204,7 @@ const DELAIS = {
   v400s:     { profil: 50, sac: 50, jauges: 50 },    // v4.00 : le lot, les noms, le marché et les lieux sans relecture (o_v400s.js)
   v402s:     { profil: 50, sac: 50, jauges: 50 },    // v4.02 : trop loin du comptoir, et la descente sur une planète (o_v402s.js)
   v403s:     { profil: 50, sac: 50, jauges: 50 },    // v4.03 : bouton des secours, secteur du serveur, ventes périmées (o_v403s.js)
+  v410s:     { profil: 50, sac: 50, jauges: 50 },    // v4.10 : la Combinaison portée, l'O₂ à bord (o_v410s.js)
   v409s:     { profil: 50, sac: 50, jauges: 50 },    // v4.09 : la tournée du Nouvel An (o_v409s.js)
   v408s:     { profil: 50, sac: 50, jauges: 50 },    // v4.08 : le Protocole lit les défenses (o_v408s.js)
   v407s:     { profil: 50, sac: 50, jauges: 50 },    // v4.07 : air des cités, recharges, confirmation de démolir (o_v407s.js)

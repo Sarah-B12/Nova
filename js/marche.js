@@ -26,7 +26,7 @@ function categorieMarche(id){
   const it = item(id); if(!it) return "composants";
   const n = (it.nom||"").toLowerCase();
   if(it.cat==="minerai" || /lingot/.test(n)) return "minerais";
-  if(/casque|plastron|jambi/.test(n)) return "armures";
+  if(/casque|plastron|jambi|combinaison/.test(n)) return "armures";   // v4.10 : la Combinaison se porte
   if(/implant|drone/.test(n)) return "implants";
   if(/couteau|pistolet|lame|fusil|canon|munition|tourelle/.test(n)) return "armes";
   if(/^vaisseau|^navette/.test(n)) return "vaisseaux";

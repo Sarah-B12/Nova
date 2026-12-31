@@ -14,7 +14,7 @@ const EQUIP_SLOTS = [
   { id:"drone",   nom:"Drone",    cat:"drone",   x:88, y:14 },
   { id:"arme",    nom:"Arme",     cat:"arme",    x:12, y:36 },
   { id:"arme2",   nom:"Arme",     cat:"arme",    x:88, y:36 },
-  { id:"torse",   nom:"Plastron", cat:"torse",   x:50, y:40 },
+  { id:"torse",   nom:"Torse",    cat:"torse",   x:50, y:40 },   // v4.10 : « Plastron » → « Torse » (plastron, cape ou Combinaison)
   { id:"jambes",  nom:"Jambières",cat:"jambes",  x:50, y:62 }
 ];
 // Armes à deux mains : occupent les deux emplacements (pas de double).
@@ -26,6 +26,7 @@ function armeSlotBloque(slotId){ const a=autreArme(slotId); return !!(a && etat.
 // À quel emplacement va un objet (ou null si non équipable).
 function slotEquip(id){
   const it = item(id); if(!it) return null;
+  if(id === "fab_combinaison_pressurisee") return "torse";   // v4.10 (v367, K422) : elle prend la place du plastron
   if(id === "cape_voleur") return "torse";   // v1.67 : à la place du plastron (H63)
   const n = (it.nom||"").toLowerCase();
   if(n.includes("casque")) return "tete";
@@ -48,6 +49,7 @@ const EQUIP_EFFETS = {
   fab_casque_lourd:        { degats:0.88, o2:1 },
   fab_plastron_leger:      { degats:0.90 },
   fab_plastron_lourd:      { degats:0.80, o2:1 },
+  fab_combinaison_pressurisee: { o2m:0.75 },      // v4.10 (v367, K422) : −25 % d'O₂ sur tout déplacement ; ne protège pas. ⚠ Au serveur : _combinaison_mult
   fab_jambieres_legeres:   { esquive:8 },
   fab_jambieres_lourdes:   { degats:0.92, o2:1 },
   fab_couteau_de_survie:   { force:2, agi:2 },
@@ -177,6 +179,7 @@ function effetTexte(id){
   if(e.esquive) p.push(`+${e.esquive} % esquive`);
   if(e.double)  p.push(`+${e.double} % de trouvailles doublées (mine, récolte, tonte)`);
   if(e.o2)      p.push(`+${e.o2} O₂/action`);
+  if(e.o2m)     p.push(`−${Math.round((1-e.o2m)*100)} % d'O₂ en déplacement`);
   const m = munitionDe(id);
   if(m && typeof item==="function" && item(m)){
     const b = balles(m);
@@ -188,6 +191,7 @@ function equipForce(){ return _equipEffets().reduce((s,e)=>s+(e.force||0),0); }
 function equipAgi(){ return _equipEffets().reduce((s,e)=>s+(e.agi||0),0); }
 function equipInt(){ return _equipEffets().reduce((s,e)=>s+(e.int||0),0); }
 function equipO2(){ return _equipEffets().reduce((s,e)=>s+(e.o2||0),0); }
+function equipO2Mult(){ return _equipEffets().reduce((m,e)=>m*(e.o2m||1),1); }   // v4.10 (K422) : la Combinaison pressurisée
 function equipDegatsMult(){ return _equipEffets().reduce((m,e)=>m*(e.degats||1),1); }
 function equipEsquive(){ return _equipEffets().reduce((s,e)=>s+(e.esquive||0),0); }
 function equipDouble(){ return _equipEffets().reduce((s,e)=>s+(e.double||0),0); }

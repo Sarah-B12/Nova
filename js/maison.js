@@ -19,7 +19,7 @@ const MAISON_PALIERS = [
   { nom:"Cabane",        storage:5,  travail:8,   recette:{ sylve:6, biofibre:4, cendrite:4 } },
   { nom:"Petite maison", storage:10, travail:20,  recette:{ cendrite:10, sylve:8, fab_panneau_de_sylve:3, fab_fil:2 } },
   { nom:"Maison",        storage:18, travail:40,  recette:{ fab_lingot_de_cendrite:6, fab_panneau_de_sylve:6, fab_panneau_renforce:3, fab_plaque_de_coque:3, fab_fil:4, cuir:6 } },
-  { nom:"Villa",         storage:28, travail:70,  recette:{ fab_panneau_composite:5, fab_plaque_de_coque:6, fab_cablage:4, fab_biofil_renforce:4, fab_servomoteur:2, fab_lingot_de_givrite:4 } },
+  { nom:"Villa",         storage:28, travail:70,  recette:{ fab_panneau_composite:5, fab_plaque_de_coque:6, fab_cablage:4, fab_biofil_renforce:4, fab_servomoteur:2, fab_lingot_de_givrite:4, fab_combinaison_pressurisee:1 } },   // v4.10 (v367, K422) : + la Combinaison
   { nom:"Palace",        storage:40, travail:110, recette:{ fab_panneau_composite:8, fab_coque_blindee:4, fab_supraconducteur:2, fab_lingot_de_givrite:4, fab_combinaison_pressurisee:1, fab_noyau_de_calcul:1, fab_biofil_renforce:6, cristal:2 } }
 ];
 const MAISON_IMG_STD = ["cabane","petite_maison","maison","villa","palace"];
@@ -96,7 +96,7 @@ function deposeTotal(c){ return c ? Object.values(c.depose).reduce((a,b)=>a+b,0)
    ⚠ Et la formule elle-même bloquait les trois derniers paliers. Elle bornait
    le travail par le NOMBRE D'UNITÉS déposées, or dès le palier 3 une recette
    contient moins d'unités qu'il n'y a d'actions à faire :
-       Maison 40 actions / 28 unités · Villa 70 / 25 · Palace 110 / 28
+       Maison 40 actions / 28 unités · Villa 70 / 26 · Palace 110 / 28
    Tout déposer n'ouvrait que 28 actions sur 40 : chantier complet, plus aucun
    moyen d'avancer. Les deux premiers paliers (8/14 et 20/23) le masquaient.
    La bonne mesure est une PROPORTION : le travail ouvert suit la part de la

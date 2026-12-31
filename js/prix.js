@@ -106,7 +106,7 @@ const PRIX_ITEM = {
   fab_navette_legere: { min:969, moy:1384, max:2491 }, // Navette légère
   fab_bloc_de_propulsion: { min:1287, moy:1839, max:3310 }, // Bloc de propulsion
   fab_soute_cargo: { min:247, moy:353, max:635 }, // Soute cargo
-  fab_vaisseau_cargo: { min:2124, moy:3034, max:5461 }, // Vaisseau Cargo
+  fab_vaisseau_cargo: { min:2481, moy:3544, max:6379 }, // Vaisseau Cargo (v4.10, K422 : + la Combinaison pressurisée ; avant 3 034)
   fab_coque_blindee: { min:1730, moy:2471, max:4448 }, // Coque blindée
   fab_cockpit_blinde: { min:5377, moy:7681, max:13826 }, // Cockpit blindé
   fab_moteur_a_distorsion: { min:853, moy:1219, max:2194 }, // Moteur à distorsion

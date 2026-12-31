@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie depuis la v4.10 (o_v410.js) : la version attendue.
 // Banc v4.09 (K421) — la tournée du Nouvel An (v366).
 // Usage : NODE_PATH=…/jsdom node outils/o_v409.js <racine du jeu> [chemin de v366_tournee_nouvel_an.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

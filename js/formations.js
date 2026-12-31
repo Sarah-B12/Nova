@@ -90,7 +90,7 @@ const FORMATIONS = {
       [70,"Navette légère","2 Plaque de coque, 1 Cockpit léger, 1 Moteur basique, 1 Propulseur d'appoint, 1 Réservoir"],
       [80,"Bloc de propulsion","2 Moteur basique, 1 Réservoir, 1 Composant avancé, 1 Lingot de Silite, 1 Cristal de Nyx"],   // v2.82 (K254) : + 1 Nyx
       [90,"Soute cargo","3 Plaque de coque, 1 Panneau renforcé"],
-      [100,"Vaisseau Cargo","3 Plaque de coque, 1 Cockpit léger, 1 Bloc de propulsion, 1 Soute cargo"],   // v2.82 (K254) : sans le Moteur basique
+      [100,"Vaisseau Cargo","3 Plaque de coque, 1 Cockpit léger, 1 Bloc de propulsion, 1 Soute cargo, 1 Combinaison pressurisée"],   // v4.10 (v367, K422) : + la Combinaison   // v2.82 (K254) : sans le Moteur basique
       [110,"Coque blindée","3 Plaque de coque, 1 Panneau composite, 1 Cristal de Sélénite"],
       [120,"Cockpit blindé","1 Coque blindée, 1 Lingot de Givrite, 1 IA d'assistance, 4 Cuir"],   // v2.82 (K254) : sans la Sélénite ; v2.84 (K256) : 2 → 1 Coque blindée
       [130,"Moteur à distorsion","1 Moteur basique, 3 Lingot de Givrite, 1 Cristal de Nyx"],

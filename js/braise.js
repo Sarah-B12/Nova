@@ -24,10 +24,15 @@
    bord, décollage, déplacement, carte, onglet. La Braise ne change pas.
    ⚠ Ajouter une planète = une entrée ici + sa valeur dans sauver_profil /
      air_respirable (serveur, déjà prêts pour 'suaire') + enZone* (data.js). */
+/* v4.10 (v367, K422) — À BORD, L'AIR REMONTE JUSQU'À 40, PAS PLUS (avant : 100) : 100 dans les cités de Silène, au Perchoir et au Nid. Le serveur décide
+   (_air_plafond) ; ce nombre-ci ne sert qu'aux phrases. La difficulté vient du prix du pas (o2Mult) : La Braise 1,5, Le Suaire 2, Ancolie 2,5 (⚠ même
+   table au serveur : _surfaces_cfg). Une Recharge (25) au plus pour l'aller-retour le plus long depuis le vaisseau. */
+const AIR_BORD = 40;
+const PHRASE_AIR_BORD = `À bord, ton O₂ ne remonte que jusqu'à ${AIR_BORD}. Prépare-toi bien avant de t'éloigner : emporte des Recharges.`;
 const SURFACES = {
   braise: {
     nom:"La Braise", orbite:"planete_chaude", planete:true, img:"images/carte_braise.png", w:2400, h:1600,   // v3.82 (v346) : planete = descente et remontée à 8 L ; ⚠ v3.83 : le commentaire avalait img, w, h (carte vide)
-    o2Mult:2,                                     // O₂ ×2 : pas d'air, chaleur, cendre
+    o2Mult:1.5,                                   // v4.10 (K422) : 2 → 1,5 (la première planète) ; pas d'air, chaleur, cendre
     vaisseau:{ x:1656, y:875, r:70 },
     lieux:[
       { id:"atterrissage", nom:"Aire d'atterrissage", x:1656, y:875,  r:70,  desc:"La seule plaine assez lisse pour se poser." },
@@ -36,7 +41,7 @@ const SURFACES = {
       { id:"cuvette",      nom:"La Cuvette",          x:422,  y:1359, r:100, desc:"Un cratère ancien, trop rond pour être tout à fait naturel." },
       { id:"failles",      nom:"Les Failles",         x:1297, y:1094, r:100, desc:"Un réseau de fissures où la lave affleure encore." }
     ],
-    descente:"Une planète brûlée, orange sous sa croûte. Les équipages disent qu'elle n'a pas toujours été comme ça. En bas : <b>pas d'air</b>. L'O₂ ne se recharge qu'à bord de ton vaisseau — emporte des recharges.",
+    descente:"Une planète brûlée, orange sous sa croûte. Les équipages disent qu'elle n'a pas toujours été comme ça. En bas : <b>pas d'air</b>. À bord, ton O₂ ne remonte que jusqu'à <b>40</b>. Prépare-toi bien avant de t'éloigner : emporte des Recharges.",
     arrivee:"Le vaisseau se pose dans un nuage de cendre. Dehors, tout est noir, rouge et silencieux. À bord, l'air tient ; dehors, il n'y en a pas.",
     depart:"Le vaisseau s'arrache à la cendre. En dessous, La Braise redevient une boule orange, lointaine.",
     couleur:"#f59e0b"
@@ -56,7 +61,7 @@ const SURFACES = {
       { id:"dents",        nom:"Les Dents",           x:2150, y:320,  r:110, desc:"Des pics noirs qui percent la neige comme une mâchoire." },
       { id:"pics",         nom:"Les Pics blancs",     x:470,  y:1330, r:110, desc:"Une chaîne de sommets où le vent ne s'arrête jamais." }
     ],
-    descente:"Une planète blanche, entièrement couverte de glace, comme d'un drap. En bas : <b>pas d'air</b>, et un froid qui mord à travers la combinaison. L'O₂ ne se recharge qu'à bord de ton vaisseau — emporte des recharges.",
+    descente:"Une planète blanche, entièrement couverte de glace, comme d'un drap. En bas : <b>pas d'air</b>, et un froid qui mord à travers la combinaison. À bord, ton O₂ ne remonte que jusqu'à <b>40</b>. Prépare-toi bien avant de t'éloigner : emporte des Recharges.",
     arrivee:"Le vaisseau se pose dans une gerbe de neige. Dehors, tout est blanc, bleu et silencieux. À bord, l'air tient ; dehors, il n'y en a pas.",
     depart:"Le vaisseau arrache ses patins à la glace. En dessous, Le Suaire redevient une bille blanche.",
     couleur:"#7dd3fc"
@@ -66,10 +71,10 @@ const SURFACES = {
      l'orbite. Deux zones thermiques (enZoneChaude / enZoneFroide, data.js). Pas de
      Protocole, pas de patrouille. Fond carte_ancolie.png (1536 × 1024 → monde × 1,5625).
      ⚠ v1.87 — K47 : UN HAUT PLATEAU. L'air y est bon, mais mince : dehors, l'O₂
-     coûte DEUX FOIS plus que sur Silène et ne se refait jamais. Il ne se recharge
-     que dans la zone de la station (`abri`, qui englobe le quai : la station EST le
-     quai, K23), où les automates tiennent l'air au standard du personnel ; ailleurs,
-     Recharges et Tanks. Serveur : air_respirable (v204), même centre, même rayon.
+     coûte DEUX FOIS ET DEMIE plus que sur Silène (v4.10 ; avant : deux) et ne se refait
+     jamais. v4.10 (K422) : la station ne donne pas d'air (des automates y travaillent) ;
+     dans sa zone (`abri`, qui englobe le quai : la station EST le quai, K23), c'est le
+     vaisseau, devant la porte, qui le remonte à 40 ; ailleurs, Recharges et Tanks. Serveur : air_respirable (v204), même centre, même rayon.
      ⚠ `abri` existe des DEUX côtés (ici et dans v204) : un rayon changé d'un côté =
      un joueur qui suffoque devant une porte que le client croit ouverte. */
   ancolie: {
@@ -77,7 +82,7 @@ const SURFACES = {
     /* v1.87m — retour de l'autrice : 27 L pour Silène ⇄ Ancolie (un saut × 1,5) contre
        18 L pour monter à Triptolème, c'était à l'envers. C'est un trajet sur la même
        planète, sans sortir en orbite : la moitié d'un saut. */
-    o2Mult:2, depuisSilene:true, coutMult:0.5,
+    o2Mult:2.5, depuisSilene:true, coutMult:0.5,   // v4.10 (K422) : 2 → 2,5 (la plus dure)
     abri:{ x:1031, y:880, r:160 },
     /* v1.87j — retour de l'autrice : pas de quai à part. On se pose et on décolle À LA
        STATION (la station EST le quai, K23), où l'on respire. Rayon 120 : couvre aussi
@@ -96,7 +101,7 @@ const SURFACES = {
          l'a pas fait trouver (`si` : drapeau de etat). Mécanique : selenite.js. */
       { id:"selenite",     nom:"Le lac gelé", x:1780, y:600, r:70, si:"seleniteConnue", desc:"Des aiguilles pâles poussent dans la glace bleue. Quand le vent passe, elles brillent." }
     ],
-    arrivee:"Le vaisseau se pose devant la station, dans un souffle de pétales. Dehors, l'ancolie à perte de vue, bleue sous la lumière. L'air est bon, mais il est mince : au bout de dix pas, on a le souffle court. Seule la station le tient au standard.",
+    arrivee:"Le vaisseau se pose devant la station, dans un souffle de pétales. Dehors, l'ancolie à perte de vue, bleue sous la lumière. L'air est bon, mais il est mince : au bout de dix pas, on a le souffle court. La station n'y change rien : ses automates n'ont pas de poumons.",
     depart:"Le vaisseau décolle de devant la station. En dessous, Ancolie s'efface : une tache bleue, puis plus rien. Silène est loin.",
     couleur:"#8fb8ff"
   }
@@ -129,7 +134,7 @@ function posSurface(){
   const c=surfaceCfg()||BRAISE;
   return { x:c.vaisseau.x, y:c.vaisseau.y, abord:true };
 }
-/* v1.87 — K47 : la zone de la station d'Ancolie (quai compris). On y respire ; on y
+/* v1.87 — K47 : la zone de la station d'Ancolie (quai compris). Le vaisseau y attend (v4.10 : 40 d'O₂) ; on y
    prend les quêtes de 42-U1F (_priseIci, quetes.js). */
 function aLaStation(depuis){
   if(!(etat && etat.secteur === "ancolie")) return false;
@@ -189,6 +194,7 @@ async function descendreBraise(){
   etat.secteur = cle;
   etat.surface = { x:c.vaisseau.x, y:c.vaisseau.y, abord:true };
   journal(c.arrivee,"gain","voyage");
+  journal(PHRASE_AIR_BORD,"","voyage");   // v4.10 (K422)
   if(typeof sauverMaintenant==="function") await sauverMaintenant();
   if(typeof fermerOrbite==="function") fermerOrbite();
   if(typeof majApresDeplacement==="function") majApresDeplacement();
@@ -200,9 +206,11 @@ async function monterABord(){
   etat.surface = { ...posSurface(), abord:true };
   if(_viseeSol) _viseeSol.effacer();   // v1.34f : plus de cercle orange oublié
   if(typeof sauverMaintenant==="function") await sauverMaintenant();
-  // L'O₂ est une jauge serveur : un appel sans coût la fait remonter (air_respirable = à bord).
+  // L'O₂ est une jauge serveur : un appel sans coût la fait remonter (v4.10 : jusqu'à 40, _air_plafond ; jamais baisser).
+  const o2Av = etat.jauges ? (etat.jauges.o2|0) : 0;
   await agirServeur({ motif:"bord_braise" });
-  journal("Le sas se referme derrière toi. Tu retires ton casque : l'air du bord, enfin.","gain","voyage");
+  const o2Ap = etat.jauges ? (etat.jauges.o2|0) : 0;
+  journal(`Le sas se referme derrière toi. Tu retires ton casque : l'air du bord, enfin.${o2Ap > o2Av ? ` Ton O₂ remonte à ${o2Ap}.` : ""}`,"gain","voyage");
   apresBraise();
 }
 async function decollerBraise(){
@@ -258,6 +266,7 @@ async function partirVersAncolie(){
   etat.secteur = "ancolie";
   etat.surface = { x:c.vaisseau.x, y:c.vaisseau.y, abord:true };
   journal(c.arrivee,"gain","voyage");
+  journal(PHRASE_AIR_BORD,"","voyage");   // v4.10 (K422)
   if(typeof sauverMaintenant==="function") await sauverMaintenant();
   /* v1.87 — K47 : on se pose à la station (v1.87j). L'O₂ est une jauge serveur :
      un appel sans coût la fait remonter tout de suite (comme « Monter à bord »). */
@@ -324,8 +333,9 @@ async function partirAncolieDepuisEcart(){
   etat.secteur = "ancolie";
   etat.surface = { x:c.vaisseau.x, y:c.vaisseau.y, abord:true };
   journal(c.arrivee,"gain","voyage");
+  journal(PHRASE_AIR_BORD,"","voyage");   // v4.10 (K422)
   if(typeof sauverMaintenant === "function") await sauverMaintenant();
-  await agirServeur({ motif:"air_station" });   // K47 : on se pose à la station, où l'on respire
+  await agirServeur({ motif:"air_station" });   // K47 : on se pose à la station (v4.10 : à bord, 40 d'O₂)
   if(typeof fermerOrbite === "function") fermerOrbite();
   if(typeof majApresDeplacement === "function") majApresDeplacement();
   ouvrirCarteBraise();
@@ -349,10 +359,11 @@ async function voyagerBraise(x, y){
      l'air (« station »). La sauvegarde ne change plus la position au sol. Les deux
      gardes (O₂, point de non-retour) sont au serveur, qui voit le vrai O₂ ; mêmes
      phrases qu'avant. coutBraise reste ici pour l'aperçu. */
+  const o2Av = etat.jauges ? (etat.jauges.o2|0) : 0;   // v4.10
   let r = await _deplacerSolServeur(x, y, false);
   if(r && r.err === "non_retour"){
     // Point de non-retour : on AVERTIT (comme sur Silène), on n'interdit pas.
-    if(!await confirmerJoli("Point de non-retour", `Après ce trajet il te restera ${Math.max(0, r.reste|0)} d'O₂, et il en faut ${r.retour|0} pour revenir ${r.abri ? "à la station" : "au vaisseau"}.\n\nSans recharge dans ton sac, tu ne reviendras pas. Continuer ?`, "Continuer", true)) return;
+    if(!await confirmerJoli("Point de non-retour", `Après ce trajet, il te restera ${Math.max(0, r.reste|0)} d'O₂, et il en faut ${r.retour|0} pour revenir ${r.abri ? "à la station" : "au vaisseau"}.\n\nNe pars pas si loin sans être bien préparé : sans Recharge dans ton sac, tu ne reviendras pas. Continuer ?`, "Continuer", true)) return;
     r = await _deplacerSolServeur(x, y, true);
   }
   if(!r) return;
@@ -368,9 +379,8 @@ async function voyagerBraise(x, y){
   if(typeof sauvegarder==="function") sauvegarder();
   const l = lieuBraiseIci();
   journal(`Déplacement — ${cfg.nom} (${Math.round(Number(r.d)||0)} u). −${r.cout_e|0} % énergie, −${r.cout_o|0} O₂.${l?` Tu es à ${l.nom}.`:""}`,"","voyage");
-  /* v1.87 — K47 : en entrant dans la zone de la station, l'air se refait (le serveur
-     l'a fait dans le même appel, v301). */
-  if(r.station) journal("Tu passes sous l'auvent de la station. L'air y est épais, tiède, réglementaire : tu respires enfin à fond.","gain","voyage");
+  /* v1.87 — K47, v4.10 (K422) : en revenant devant la station, le vaisseau remonte l'air à 40 (le serveur l'a fait dans le même appel, v301). */
+  if(r.station) journal(`Te revoilà devant la station, où ton vaisseau t'attend.${r.jauges && (r.jauges.o2|0) > o2Av - (r.cout_o|0) ? ` Le temps de souffler à bord, ton O₂ remonte à ${r.jauges.o2|0}.` : ""}`,"gain","voyage");
   if(typeof queteArrivee==="function") queteArrivee();
   apresBraise();
   /* v1.31 — au sol, AUCUNE patrouille d'ordinaire. Pendant une chute de débris,
@@ -480,13 +490,13 @@ function majCarteBraise(){
        juste après le nom ; #braise-info coupe proprement si l'écran est trop étroit. */
     const nomIci = ici ? `<b title="${ici.desc.replace(/"/g,"&quot;")}">${ici.nom}</b>` : "";
     info.innerHTML = cfg.abri   /* v1.87 — K47 : Ancolie */
-      ? (aLaStation() ? `<b>${abord ? "À bord de ton vaisseau, devant la station." : "À la station."}</b> <span class="itip-gris">· l'air y est au standard : ton O₂ se refait</span>`
+      ? (aLaStation() ? `<b>${abord ? "À bord, devant la station." : "À la station."}</b> <span class="itip-gris">· O₂ ${abord ? "" : "à bord "}: ${AIR_BORD} au plus</span>`
                       : `${nomIci || "<b>Dans l'ancolie.</b>"} <span class="itip-gris">· retour à la station : ${ret} O₂ · l'air est mince</span>`)
       : cfg.air
       ? (abord ? `<b>À bord de ton vaisseau.</b> <span class="itip-gris">· l'air est bon</span>`
                : `${nomIci || "<b>Dans l'ancolie.</b>"} <span class="itip-gris">· l'air est respirable</span>`)
       : abord
-      ? `<b>À bord de ton vaisseau.</b> <span class="itip-gris">· ici tu respires ; dehors, chaque pas coûte de l'O₂</span>`
+      ? `<b>À bord de ton vaisseau.</b> <span class="itip-gris">· O₂ : ${AIR_BORD} au plus</span>`
       : `${nomIci || ((typeof missionsLieuIci==="function" && missionsLieuIci()) || "<b>À découvert.</b>")} <span class="itip-gris">· retour au vaisseau : ${ret} O₂</span>`;
   }
   const bb = document.querySelector("#braise-bord"), bd = document.querySelector("#braise-decoller");

@@ -63,7 +63,8 @@ function intelBonusVaisseau(){
 }
 function aptCarburant(litres){ return Math.max(1, Math.ceil(litres * (_apt("no4") ? 0.8 : 1) * (1 - intelBonusVaisseau()))); }
 /* O₂ d'un déplacement à découvert : Repérage (om2) −10 %, zones thermiques −15 %. */
-function aptO2Deplacement(c){ return Math.max(1, Math.round(c * (_apt("om2") ? 0.9 : 1) * aptZoneThermique() * _boi("o2_cout"))); }
+/* v4.10 (v367, K422) : × 0,75 avec la Combinaison pressurisée portée (equipO2Mult), en dernier, comme _deplacement_cout / _deplacement_prix. */
+function aptO2Deplacement(c){ return Math.max(1, Math.round(c * (_apt("om2") ? 0.9 : 1) * aptZoneThermique() * _boi("o2_cout") * (typeof equipO2Mult==="function" ? equipO2Mult() : 1))); }
 function aptRegenEnergie(){ return (_apt("sv2") ? APT_RECUP_H : 0) + (_apt("cu4") ? 1 : 0); }                                                   // Récupération + Organisme (+%/h)
 
 /* ---------- Oxygène ---------- */
