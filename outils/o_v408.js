@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.09 : ?v=512). Voir o_v409.js.
 // Banc v4.08 (K420) — le Protocole lit les défenses (v365) : neuvième ligne du relevé, console, aide de l'Architecte.
 // Usage : NODE_PATH=…/jsdom node outils/o_v408.js <racine du jeu> [chemin de v365_lecture_defenses.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

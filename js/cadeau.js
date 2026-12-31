@@ -13,16 +13,20 @@
 const CADEAU_IMG = n => `images/cadeau/${n}.webp`;
 let _cadeauAttente = 3000;          // on repasse toutes les 3 s tant qu'une autre fenêtre est ouverte
 let _cadeauImgMax = 5000;           // au plus 5 s pour charger les images : la fenêtre s'ouvre quand même
+let _cadeauTournee = null;
+function _cadeauPuisTournee(){ const t = _cadeauTournee; _cadeauTournee = null; if(t) tourneeProposer(t); }
 let _cadeauInfo = null, _cadeauVue = "ferme", _cadeauEnCours = false, _cadeauMinuterie = null, _cadeauNeige = 0;
 
 /* À la connexion. Sans la v355 au serveur, ou sans cadeau : silence. */
 async function cadeauVerifier(){
   if(typeof NOVA_CONTROLE !== "undefined" && NOVA_CONTROLE) return;
   if(typeof sb === "undefined" || !sb || !etat || !etat.inscrit) return;
-  if(document.querySelector("#cadeau-noel") || _cadeauMinuterie) return;
+  if(document.querySelector("#cadeau-noel, #tournee") || _cadeauMinuterie) return;
   try{
     const { data, error } = await sb.rpc("cadeau_etat");
-    if(error || !data || !data.ok || !data.dispo) return;
+    if(error || !data || !data.ok) return;
+    _cadeauTournee = (data.tournee && typeof tourneeProposer === "function") ? data.tournee : null;   // v4.09 (K421) : la tournée du Nouvel An, après le cadeau s'il en reste un
+    if(!data.dispo) return _cadeauPuisTournee();
     _cadeauInfo = data;
     _cadeauStyle();
     await _cadeauImages();
@@ -145,6 +149,7 @@ function cadeauFermer(){
   cancelAnimationFrame(_cadeauNeige); _cadeauNeige = 0;
   const m = document.querySelector("#cadeau-noel"); if(m) m.remove();
   if(_cadeauVue === "plein") _cadeauRappel(); else _cadeauInfo = null;
+  _cadeauPuisTournee();
 }
 /* Sac plein : le bouton qui attend. */
 function _cadeauRappel(){
