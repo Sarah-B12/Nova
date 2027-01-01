@@ -377,7 +377,7 @@ function _msgOuvrirSupprime(i){
   const quand = ts => new Date(ts).toLocaleString("fr-FR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
   modal.innerHTML = `<div class="picker-cadre msg-cadre"><div class="picker-tete"><b>${(m.objet||"(sans objet)").replace(/</g,"&lt;")}</b><button class="mini" data-fermer="1">Fermer</button></div>
     <div class="msg-corps"><p class="itip-gris">De <b>${echapper(m.de||"?")}</b> · reçu le ${quand(m.ts)} · <b style="color:#ff8a3d">supprimé par le joueur le ${quand(m.tsSupp)}</b></p>
-    <p style="white-space:pre-wrap; line-height:1.55">${(m.texte||"").replace(/</g,"&lt;")}</p></div></div>`;
+    <p class="msg-txt">${_formatMur(m.texte)}</p></div></div>`;
   modal.hidden = false;
   modal.querySelector("[data-fermer]").addEventListener("click", () => { modal.hidden = true; });
 }
@@ -393,12 +393,12 @@ function vueMessages(recus, envoyes){
     ? `<p class="itip-gris" style="margin:0 0 8px">Ta réception garde <b>${MSG_BOITE} messages</b> au maximum, sans limite de durée : à toi de faire le tri. <b>Pleine, plus personne ne peut t'écrire.</b></p>`
     : `<p class="itip-gris" style="margin:0 0 8px">Tes envois quittent cette liste au bout de <b>${MSG_JOURS} jours</b>. Le destinataire, lui, garde le message tant qu'il ne le supprime pas.</p>`;
   if(msgVue==="ecrire"){
-    return h+`<div class="msg-ecrire">
+    return h+`<div class="msg-ecrire mur-ecrire">
       <input id="msg-dest" placeholder="Destinataire (pseudo)" maxlength="24">
       <input id="msg-obj" placeholder="Objet" maxlength="60">
       <div class="mur-outils" id="msg-outils"></div>
       <textarea id="msg-texte" placeholder="Ton message…" maxlength="4000" rows="8"></textarea>
-      <button class="mini" id="msg-envoyer">Envoyer</button></div>`;
+      <div class="mur-bas"><span></span><button class="mini" id="msg-envoyer">Envoyer</button></div></div>`;
   }
   const liste = msgVue==="recus"?recus:envoyes;
   if(!liste.length) return h+`<p class="vide">Aucun message ${msgVue==="recus"?"reçu":"envoyé"}.</p>` + _msgSectionSupprimes();   // v2.23
@@ -464,7 +464,8 @@ function brancherMessages(z){
   _commBrouillon(z, "#msg-dest", "dest", _msgForm);
   _commBrouillon(z, "#msg-obj",  "obj",  _msgForm);
   _commBrouillon(z, "#msg-texte","txt",  _msgForm);
-  if(typeof _paletteEmoji==="function") _paletteEmoji("#msg-outils", "#msg-texte");
+  if(typeof _paletteEmoji==="function") {   // v4.12 (K424) : gras, italique, souligné et aperçu, comme sur les murs
+    _paletteEmoji("#msg-outils", "#msg-texte", true); _brancherApercuMur("#msg-texte", "Aperçu — comme dans sa messagerie", true); }
   // Le préremplissage (« Écrire à ce joueur ») a priorité sur le brouillon.
   if(_msgPrefill){ const d=z.querySelector("#msg-dest"), o=z.querySelector("#msg-obj");
     if(d){ d.value=_msgPrefill.dest||""; _msgForm.dest=d.value; }
@@ -522,7 +523,7 @@ async function ouvrirMessage(type, i){
   const suppLabel = (type==="envoyes" && !m.lu) ? "Supprimer pour tous" : "Supprimer";
   modal.innerHTML=`<div class="picker-cadre msg-cadre"><div class="picker-tete"><b>${(m.objet||"(sans objet)").replace(/</g,"&lt;")}</b><button class="mini" data-fermer="1">Fermer</button></div>
     <div class="msg-corps"><p class="itip-gris">${qui} · ${_msgDate(m.ts)}${statut}</p>
-    <p style="white-space:pre-wrap; line-height:1.55">${(m.texte||"").replace(/</g,"&lt;")}</p></div>
+    <p class="msg-txt">${_formatMur(m.texte)}</p></div>
     <div class="actions" style="margin-top:10px">${type==="recus"?`<button class="mini" data-rep="1">Répondre</button>`:""}<button class="mini danger" data-suppr="1">${suppLabel}</button></div></div>`;
   modal.hidden=false;
   modal.querySelector("[data-fermer]").addEventListener("click",()=>{ modal.hidden=true; majComm(); });

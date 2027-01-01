@@ -1,3 +1,4 @@
+// ⚠ PÉRIMÉ en partie (v4.12) : voir o_v412.js.
 // Banc v4.11 (K423) — une page, un appel ; la sauvegarde ne part que pour quelque chose (v368).
 // Usage : NODE_PATH=…/jsdom node outils/o_v411.js <racine du jeu> [chemin de v368_une_page_un_appel.sql]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");

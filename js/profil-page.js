@@ -10,6 +10,7 @@
   st.textContent = `
     .comm-nom{ background:none!important; border:none!important; color:var(--bleu,#5aa8e6); cursor:pointer; font:inherit; text-decoration:underline; padding:0; font-weight:700; }
     .comm-nom:hover{ filter:brightness(1.2); }
+    .msg-txt{ line-height:1.55; overflow-wrap:anywhere; } .comm-dot.pause{ background:#ffc061; } .pp-pause{ color:#ffc061; }   /* v4.12 (K424) */
     .pp-ami{ white-space:nowrap; }   /* v3.74 : un nom et son « · » ne se séparent pas */
     .mur-x{ background:none!important; border:none!important; color:#ff5257; cursor:pointer; font-size:15px; float:right; padding:0 4px; line-height:1.2; }
     .mur-ecrire{ margin-top:16px; }
@@ -102,22 +103,23 @@ function _ppStyle(){
 }
 const MUR_EMOS = ["🙂","😀","😂","😍","😘","🥰","😎","😢","😠","😅","😏","❤️","🔥","🎉"];
 
-/* Palette dépliable, pour les champs SANS mise en forme (messages privés).
-   ⚠ Ne pas y remettre les boutons B/I/U : les MP sont rendus bruts
-   (comm.js ~328, simple échappement), les balises [b] s'y afficheraient
-   littéralement. Seul le mur passe par _formatMur(). */
+/* Palette dépliable. v4.12 (K424) — `format` : ajoute B / I / U devant, pour les champs dont le texte passe par _formatMur() à l'affichage
+   (messages privés, comm.js). ⚠ Sans lui pour un champ rendu brut (le mot de la demande en mariage, couple.js) : les balises [b] s'y
+   afficheraient littéralement. */
 const EMOJIS_PALETTE = [
   "🙂","😀","😂","🤣","😅","😉","😍","😘","😎","🤔",
   "😐","😴","😢","😭","😡","😱","🤗","🙏","👍","👎",
   "👋","💪","🎉","🔥","❤️","💔","⭐","✅","❌","⚠️",
   "💰","⚙️","🌿","🍖","🔧","🚀"
 ];
-function _paletteEmoji(outilsSel, champSel){
+const _BOUTONS_FORMAT = ["b", "i", "u"].map(t => `<button type="button" class="mur-b" data-wrap="${t}" title="${{ b:"Gras", i:"Italique", u:"Souligné" }[t]}"><${t}>${t.toUpperCase()}</${t}></button>`).join("");
+function _paletteEmoji(outilsSel, champSel, format){
   const z=document.querySelector(outilsSel); if(!z) return;
-  z.innerHTML = `<button type="button" class="mur-b emo-toggle" title="Emoji">😊</button>`
+  z.innerHTML = (format ? _BOUTONS_FORMAT : "") + `<button type="button" class="mur-b emo-toggle" title="Emoji">😊</button>`
     + `<div class="emo-panneau" hidden>${EMOJIS_PALETTE.map(e=>`<button type="button" class="mur-emo" data-emo="${e}">${e}</button>`).join("")}</div>`;
   const champ=document.querySelector(champSel); if(!champ) return;
   const bt=z.querySelector(".emo-toggle"), pan=z.querySelector(".emo-panneau");
+  z.querySelectorAll("[data-wrap]").forEach(b=>b.addEventListener("click",()=>{ const t=b.dataset.wrap; _wrapSelection(champ,`[${t}]`,`[/${t}]`); champ.dispatchEvent(new Event("input")); }));
   bt.addEventListener("click", ()=>{ pan.hidden = !pan.hidden; if(!pan.hidden) champ.focus(); });
   pan.querySelectorAll("[data-emo]").forEach(b=>b.addEventListener("click",()=>{
     _insertAtCursor(champ, b.dataset.emo);
@@ -158,7 +160,7 @@ function _formatMur(t){
 /* v3.90 (K393) — bouton « Aperçu » d'un mur (idée d'une joueuse : « mes textes longs s'affichent tout moches »). Le champ
    est remplacé par le message tel qu'il paraîtra sur le mur (même rendu, même taille de texte) ; « Modifier » revient au
    champ. Publier marche depuis les deux, et revient au champ. Rien n'est envoyé au serveur. */
-function _brancherApercuMur(champSel){
+function _brancherApercuMur(champSel, titre, message){   // v4.12 : `message` = un message privé (le texte seul, comme dans sa fenêtre)
   const champ=document.querySelector(champSel); if(!champ) return;
   const bloc=champ.closest(".mur-ecrire"); const bas=bloc && bloc.querySelector(".mur-bas"); if(!bas || bas.querySelector(".mur-apercu-b")) return;
   const pub=bas.querySelector("button");
@@ -172,7 +174,7 @@ function _brancherApercuMur(champSel){
     if(!ap.hidden){ edition(); champ.focus(); return; }
     const t=(champ.value||"").trim();
     const nom=(typeof etat!=="undefined" && etat.nom) ? etat.nom : "Toi";
-    ap.innerHTML=`<div class="mur-apercu-titre">Aperçu — comme sur le mur</div>`+(t
+    ap.innerHTML=`<div class="mur-apercu-titre">${titre || "Aperçu — comme sur le mur"}</div>`+(t && message ? `<p class="msg-txt">${_formatMur(t)}</p>` : t
       ? `<div class="mur-msg"><span class="mur-date itip-gris">maintenant</span> <span class="comm-nom">${echapper(nom)}</span> <span class="mur-txt">${_formatMur(t)}</span></div>`
       : `<p class="vide">Rien à montrer : écris d'abord ton message.</p>`);
     ap.hidden=false; champ.hidden=true; if(outils) outils.hidden=true; b.textContent="Modifier";
@@ -260,7 +262,7 @@ async function ouvrirPageProfil(nom){
       <div class="pp-portraits"><div class="pp-cadre"><div class="pp-portrait av-portrait${enPr?" enprison":""}">${portrait}</div>${(typeof cadreAvatarHtml==="function") ? cadreAvatarHtml(p.avatar) : ""}${(bete && typeof beteVignetteHtml==="function") ? beteVignetteHtml(bete) : ""}</div></div>
       <div class="pp-info">
         <div class="pp-nom">${echapper(p.nom)}${moi?" (toi)":(estAmi?` <span class="pp-ami">Ami(e) ✓</span>`:"")}</div>
-        <p class="itip-gris"><span class="comm-dot ${enLigne?"on":"off"}"></span> ${enLigne?"En ligne":"Hors ligne"} · dernière activité le ${_dateHeure(p.derniere_activite)}</p>
+        <p class="itip-gris">${p.en_pause && !moi ? `<span class="comm-dot pause"></span> <b class="pp-pause">En pause</b>` : `<span class="comm-dot ${enLigne?"on":"off"}"></span> ${enLigne?"En ligne":"Hors ligne"}`} · dernière activité le ${_dateHeure(p.derniere_activite)}</p>
         ${enPr?`<p class="pp-prison"><b>En prison.</b></p>`:""}
         <p>Faction : <b>${_facNomComm(p.faction)}</b></p>
         <p>Formation : <b>${p.formation||"—"}</b></p>
